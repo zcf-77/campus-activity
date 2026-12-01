@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}首页{% endblock %} · 校园活动报名、签到与积分管理系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  {% block styles %}{% endblock %}
+  <script defer src="{{ url_for('static', filename='js/http.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/dialog.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body data-server-time="{{ server_now }}">
+  {% if user %}{% include 'components/nav.html' %}{% endif %}
+  <main class="{{ 'container' if user else 'guest' }}">
+    <div id="feedback" role="alert" data-testid="feedback" hidden></div>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

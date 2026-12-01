@@ -1,12 +1,65 @@
-from flask import Flask
+from flask import Flask, g, request, session
 
 from config import configuration
+from . import auth, db
+from .auth.repository import profile
+from .common import csrf, responses
+from .common.access import login_required
+from .common.errors import BusinessError
+
+
+def _unique(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise BusinessError("REQ01")
+    return data
+
+
+def prepare():
+    g.user = None
+    if request.routing_exception or request.endpoint == "static":
+        return
+    if "user_id" in session:
+        g.user = profile(session["user_id"])
+    if not g.user and request.endpoint not in {"auth.index", "auth.login"}:
+        return login_required()
+    if not 1 <= request.view_args.get("id", 1) <= 2**63 - 1:
+        raise BusinessError("RES01")
+    if any(len(request.args.getlist(k)) != 1 for k in request.args):
+        raise BusinessError("REQ01")
+    if request.method == "POST":
+        if request.path.startswith("/api/"):
+            if request.mimetype != "application/json":
+                raise BusinessError("REQ03")
+            if not isinstance(request.get_json(), dict):
+                raise BusinessError("REQ01")
+        else:
+            if request.mimetype != "application/x-www-form-urlencoded":
+                raise BusinessError("REQ03")
+            if any(len(request.form.getlist(k)) != 1 for k in request.form):
+                raise BusinessError("REQ01")
+        csrf.validate()
 
 
 def create_app(mode="demo", overrides=None):
     app = Flask(__name__)
     app.config.update(configuration(mode, overrides))
     app.json.ensure_ascii = False
-    from . import db
+    loads = app.json.loads
+    app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)
+    app.register_blueprint(auth.bp)
+    app.before_request(prepare)
+    app.register_error_handler(Exception, responses.failure)
+
+    @app.context_processor
+    def common():
+        return {"user": g.get("user"), "csrf_token": csrf.token()}
+
+    @app.after_request
+    def protect(response):
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     return app

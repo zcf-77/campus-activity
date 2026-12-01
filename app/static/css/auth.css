@@ -1,0 +1,18 @@
+.login {min-height:100vh;display:grid;grid-template-columns:51.4% 1fr;background:white;align-items:center}
+.login section {align-self:stretch;position:relative;background:#e8f2ff;display:grid;place-items:center;padding:70px 8% 0}
+.login .brand {position:absolute;left:12.4%;top:9.5%;font-size:clamp(16px,1.7vw,24px)}
+.login img {width:100%;max-width:680px}
+.login form {width:min(376px,86%);margin:auto;position:relative;left:4%}
+.login h1 {font-size:34px;margin-bottom:44px}
+.login label {display:block;margin-top:31px}
+.login input {margin-top:7px}
+.login .error {display:block;min-height:51px;padding-top:7px}
+.login button {width:100%;height:52px}
+@media(max-width:850px){
+  .login {display:flex;flex-direction:column}
+  .login section {padding:26px 10px}
+  .login .brand {position:static;white-space:normal}
+  .login img {width:min(260px,72vw);margin-top:30px}
+  .login h1 {font-size:26px;margin-bottom:20px}
+  .login form {left:0;margin:32px auto}
+}
