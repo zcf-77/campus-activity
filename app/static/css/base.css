@@ -1,0 +1,103 @@
+* {box-sizing:border-box}
+:root {--blue:#235cd9;--ink:#192d44;--mute:#546981;--border:#dce4ed;--red:#b93343;--green:#087658;--bg:#f3f6fa}
+body {margin:0;color:var(--ink);background:var(--bg);font:17px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;overflow-wrap:anywhere}
+[hidden] {display:none!important}
+a {color:var(--blue);text-decoration:none}
+a:hover,.plain:hover {color:#104cbf;text-decoration:underline}
+h1,h2,h3,p,dl,dd {margin:0}
+h1 {font-size:32px;line-height:1.35}
+h2 {font-size:22px}
+h3 {font-size:18px}
+button,.button,input,textarea {color:inherit;font:inherit}
+button,.button {cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:var(--blue);border:1px solid transparent;color:white;min-height:46px;border-radius:9px;padding:0 26px;font-size:17px;font-weight:bold;white-space:nowrap}
+button:hover,.button:hover {background:#194fc4;color:white;text-decoration:none}
+button:disabled,.button:disabled,form[data-sending] button {pointer-events:none;opacity:.65}
+button:disabled {cursor:wait}
+.secondary {border-color:#7789a1;color:var(--blue);background:white}
+.secondary:hover {color:var(--blue);background:#eef4ff}
+.plain {border:0;padding:0;min-height:0;color:var(--mute);background:transparent;font-weight:normal;font-size:16px}
+.plain:hover {background:transparent}
+button:focus-visible,a:focus-visible {outline:3px solid #71a0ff;outline-offset:3px}
+input,textarea {width:100%;background:white;border-radius:8px;border:1px solid #7789a1;color:var(--ink);height:48px;padding:9px 15px;font-size:17px;font-weight:normal;min-width:0}
+textarea {resize:vertical;min-height:48px}
+input:focus,textarea:focus {outline:2px solid var(--blue);outline-offset:-1px}
+input[aria-invalid=true],textarea[aria-invalid=true] {border-color:var(--red);outline-color:var(--red)}
+label {font-size:16px;font-weight:bold;color:var(--mute)}
+.error {display:block;color:var(--red);font-size:15px;font-weight:normal}
+#feedback {background:#fce8eb;color:var(--red);border-radius:10px;padding:14px 18px;margin:20px 0}
+.container {width:min(1216px,94%);margin:auto}
+main.container {padding-bottom:56px}
+.masthead {border-bottom:1px solid var(--border);background:white}
+.bar,.brand,.bar nav,.person,.between,.toolbar,.actions,.filters {display:flex;align-items:center}
+.bar {height:79px;gap:40px}
+.brand {gap:14px;font-weight:bold;color:var(--ink);font-size:20px;white-space:nowrap}
+.brand:hover {color:var(--ink);text-decoration:none}
+.brand i {flex:none;display:flex;justify-content:center;align-items:flex-end;padding-bottom:10px;width:42px;height:42px;border-radius:12px;background:var(--blue)}
+.brand i:before {content:"";width:6px;height:24px;border-radius:3px;background:white;box-shadow:-9px 10px white,9px 6px white;clip-path:inset(0 -12px 0 -12px)}
+.bar nav {align-self:stretch;margin-left:12px}
+.bar nav a {position:relative;width:clamp(96px,9.72vw,140px);height:100%;display:grid;place-items:center;font-size:18px;color:var(--mute)}
+.bar nav a[aria-current] {font-weight:bold;color:var(--blue)}
+.bar nav a[aria-current]:after {content:"";position:absolute;bottom:-1px;width:56px;height:4px;background:var(--blue);border-radius:2px}
+.person {gap:12px;margin-left:auto;font-size:16px}
+.person span {max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person b {display:grid;place-items:center;background:#dde9ff;color:var(--blue);width:38px;height:38px;border-radius:50%}
+.between,.toolbar {justify-content:space-between;gap:16px}
+.toolbar {margin:40px 0 36px;min-height:46px}
+.filters {gap:6px;flex-wrap:wrap}
+.filters a {background:white;color:var(--mute);min-width:92px;border-radius:9px;padding:8px 16px;text-align:center;font-size:16px}
+.filters a[aria-current] {color:white;background:var(--blue);font-weight:bold}
+.back {display:inline-block;color:var(--mute);margin:31px 0 36px}
+.card {background:white;border:1px solid var(--border);border-radius:16px;min-width:0}
+.badge {display:inline-block;padding:4px 14px;white-space:nowrap;border-radius:18px;color:var(--blue);background:#e6eeff;font-size:15px;font-weight:normal}
+.success {background:#e4f5ed;color:var(--green)}
+.neutral {background:#edf1f6;color:var(--mute)}
+.pending {background:#fff0d9;color:#925111}
+.empty {display:grid;place-items:center;min-height:210px;color:var(--mute);font-size:19px}
+.scroll {overflow:auto}
+table {width:100%;border-collapse:collapse;text-align:left;min-width:840px}
+th,td {padding:16px 12px 16px 30px}
+th {background:#eaf0f7;color:var(--mute);font-size:16px;height:64px}
+td {height:92px}
+tr+tr td {border-top:1px solid var(--border)}
+td:first-child,td:first-child a {color:var(--ink);font-weight:bold}
+td:first-child a:hover {color:var(--blue)}
+tr[data-activity-id] {cursor:pointer}
+tr[data-activity-id]:hover {background:#f8faff}
+dialog {border:0;border-radius:18px;color:var(--ink);width:min(520px,94vw);padding:30px 36px 36px;max-height:90vh}
+dialog::backdrop {background:rgb(15 31 51 / .42)}
+dialog h2 {font-size:24px}
+dialog h3 {margin:18px 0;font-size:19px}
+.close {font-size:26px;width:32px}
+.actions {justify-content:flex-end;gap:16px;margin-top:28px}
+.actions button {min-width:122px}
+.actions button:last-child {min-width:148px}
+dialog dl,dl.pairs {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
+dt,.muted {color:var(--mute);font-size:16px}
+dialog dd,.pairs dd {text-align:right;font-weight:bold}
+dialog .muted {margin-top:24px}
+@media(max-width:1130px){
+  .bar {gap:14px}
+  .bar .brand {font-size:17px}
+  .bar nav {margin-left:0}
+}
+@media(max-width:940px){
+  .bar {height:auto;flex-wrap:wrap;padding:16px 0 0}
+  .bar nav {order:1;height:48px;width:100%;justify-content:center}
+  .bar nav a {width:33%;font-size:16px}
+  .person span {display:none}
+  .toolbar {margin:24px 0;flex-wrap:wrap}
+  .back {margin:20px 0}
+  h1 {font-size:26px}
+  .bar .brand {font-size:15px;white-space:normal;flex:1}
+  .person b {width:32px;height:32px}
+  .container {width:92%}
+}
+@media(max-width:560px){
+  .brand i {display:none}
+  .bar {gap:6px}
+  .filters a {min-width:0;padding:8px 12px}
+  dialog {padding:20px}
+  .actions button,.actions button:last-child {flex:1;min-width:0;padding:0 12px}
+  .toolbar {gap:8px}
+  .button {padding:0 16px}
+}

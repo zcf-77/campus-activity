@@ -1,0 +1,9 @@
+{% macro modal(id, title) %}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <div class="between">
+    <h2 id="{{ id }}-title">{{ title }}</h2>
+    <button type="button" class="plain close" data-close aria-label="关闭">×</button>
+  </div>
+  {{ caller() }}
+</dialog>
+{% endmacro %}

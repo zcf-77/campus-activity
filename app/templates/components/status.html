@@ -1,0 +1,11 @@
+{% macro status(label) -%}
+<span class="badge {{ 'success' if label in ['报名中','已签到','已结算','积分已到账','已到账'] else 'neutral' if label in ['草稿','已满','名额已满','已结束','报名已截止','未签到'] else 'pending' if label == '待结算' }}">{{ label }}</span>
+{%- endmacro %}
+{% macro time(value, full=false) -%}
+  {%- if value -%}
+    {{ value[:16]|replace('T',' ') if full else value[5:7] ~ '月' ~ value[8:10] ~ '日 ' ~ value[11:16] }}
+  {%- else -%}待设置{%- endif -%}
+{%- endmacro %}
+{% macro period(start, end) -%}
+  {% if start or end %}{{ time(start) }} – {{ end[11:16] if start and end and start[:10] == end[:10] else time(end) }}{% else %}待设置{% endif %}
+{%- endmacro %}
