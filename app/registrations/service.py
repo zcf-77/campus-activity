@@ -27,3 +27,43 @@ def decorate(activity: dict, now: str) -> dict:
         and activity["checkin_start"] <= now < activity["checkin_end"]
     )
     return activity
+
+
+def _receipt(activity: dict, replayed: bool) -> dict:
+    return {
+        "activity_id": activity["id"],
+        "registration_id": activity["registration_id"],
+        "registered_at": activity["registered_at"],
+        "remaining": activity["capacity"] - activity["registered_count"],
+        "replayed": replayed,
+    }
+
+
+def register(activity_id: int, student_id: int) -> dict:
+    try:
+        with transaction() as db:
+            activity = repository.visible(db, activity_id, student_id)
+            if activity["registration_id"]:
+                return _receipt(activity, True)
+            now = clock.now()
+            if now < activity["reg_start"]:
+                raise BusinessError("REG01")
+            if now >= activity["reg_end"] or activity["status"] == "settled":
+                raise BusinessError("REG02")
+            if activity["registered_count"] >= activity["capacity"]:
+                raise BusinessError("REG03")
+            activity["registration_id"] = repository.insert(db, activity_id, student_id, now)
+            activity["registered_at"] = now
+            activity["registered_count"] += 1
+            return _receipt(activity, False)
+    except sqlite3.Error:
+        # 提交结果可能未知，按本人和活动重查后再决定是否可以重试。
+        try:
+            activity = repository.visible(get_db(), activity_id, student_id)
+        except sqlite3.Error as error:
+            raise BusinessError("SYS02") from error
+        if activity["registration_id"]:
+            return _receipt(activity, True)
+        if activity["registered_count"] >= activity["capacity"]:
+            raise BusinessError("REG03")
+        raise BusinessError("SYS01")

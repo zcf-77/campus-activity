@@ -31,3 +31,9 @@ def catalog(db: Connection, student_id: int, now: str) -> list[dict]:
                  a.start_at DESC, a.id ASC
     """, (student_id, now, now))
     return [dict(row) for row in rows]
+
+
+def insert(db: Connection, activity_id: int, student_id: int, now: str) -> int:
+    return db.execute("""
+        INSERT INTO registrations(activity_id,student_id,registered_at) VALUES (?,?,?)
+    """, (activity_id, student_id, now)).lastrowid

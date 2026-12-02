@@ -46,3 +46,14 @@ def detail(id):
     activity = service.decorate(repository.visible(get_db(), id, g.user["id"]), now)
     return render_template("registrations/detail.html", activity=activity, server_now=now,
                            back_url=back_url)
+
+
+@bp.post("/api/activities/<int:id>/registrations")
+@require("student")
+def register(id):
+    if request.args or request.get_json():
+        raise BusinessError("REQ01")
+    data = service.register(id, g.user["id"])
+    if data["replayed"]:
+        return ok(data, "已报名")
+    return ok(data, "报名成功", status=201)

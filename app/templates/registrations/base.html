@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "components/status.html" import status as badge, time, period %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/registrations.css') }}">{% endblock %}
-
+{% block scripts %}<script defer src="{{ url_for('static', filename='js/registrations.js') }}"></script>{% endblock %}
 {% macro artwork(a) -%}
   {%- if '音乐' in a.title -%}1
   {%- elif '植物' in a.title -%}2

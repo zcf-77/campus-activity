@@ -42,6 +42,8 @@
       <a class="button" href="/me/points">查看积分</a>
     {% elif a.registered_at %}
       <a href="/me/registrations" class="button" data-testid="registrations-mine">我的报名</a>
+    {% elif a.can_register %}
+      <button data-testid="registrations-submit" data-register="/api/activities/{{ a.id }}/registrations">报名</button>
     {% else %}
       <a href="{{ back_url }}" class="button">返回</a>
     {% endif %}
