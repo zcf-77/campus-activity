@@ -1,0 +1,40 @@
+.events {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 20px}
+.event {padding:11px;display:flex;flex-direction:column;min-height:308px;color:var(--ink);transition:box-shadow .15s}
+.event:hover {box-shadow:0 4px 18px #20396715;color:var(--ink);text-decoration:none;border-color:#b8cdf1}
+.event img,.description img {display:block;width:100%}
+.event-info {flex:1;margin:16px 10px 0}
+.event-info h2 {font-size:20px}
+.event-info p {font-size:15px;color:var(--mute);margin:14px 0}
+.event-footer {border-top:1px solid var(--border);margin:0 10px;padding:19px 0 10px;font-size:16px}
+.event-footer strong {color:var(--blue);font-size:17px;white-space:nowrap}
+.event-layout {display:grid;grid-template-columns:1.93fr 1fr;gap:26px;align-items:start}
+.description {padding:25px 35px 48px}
+.description img {width:calc(100% + 20px);margin:0 -10px}
+.description h1 {font-size:29px;margin-top:25px}
+.description p {color:var(--mute);margin-top:12px;white-space:pre-wrap}
+.description dl {display:grid;grid-template-columns:134px 1fr;row-gap:16px;border-block:1px solid var(--border);padding:24px 0;margin:25px 0;font-size:18px}
+.description dt {font-size:17px}
+.participation {padding:28px 31px 42px}
+.participation h2 {font-size:19px}
+.participation dl {font-size:22px;border-top:1px solid var(--border);padding-top:30px;margin:24px 0 46px;row-gap:24px}
+.participation dd:last-child {color:var(--blue)}
+.participation>button,.participation>.button {width:100%;margin-top:36px;min-height:54px}
+.mine th:first-child {width:25%}
+.mine th:nth-child(2) {width:19%}
+@media(max-width:1080px){
+  .events {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .event-layout {grid-template-columns:1.55fr 1fr;gap:18px}
+  .description dl {grid-template-columns:100px 1fr;font-size:16px}
+}
+@media(max-width:850px){
+  .event-layout {grid-template-columns:1fr}
+  .description,.participation {padding:22px}
+  .description h1 {font-size:24px}
+  .participation dl {margin-bottom:20px}
+}
+@media(max-width:660px){
+  .events {grid-template-columns:1fr}
+  .event {min-height:0}
+  .description dl {grid-template-columns:1fr;gap:6px}
+  .description dd {margin-bottom:12px}
+}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "components/status.html" import status as badge, time, period %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/registrations.css') }}">{% endblock %}
+
+{% macro artwork(a) -%}
+  {%- if '音乐' in a.title -%}1
+  {%- elif '植物' in a.title -%}2
+  {%- elif '讲座' in a.title -%}3
+  {%- elif '摄影' in a.title -%}4
+  {%- elif '图书' in a.title -%}5
+  {%- elif '培训' in a.title -%}0
+  {%- else -%}{{ (a.id - 1) % 6 }}
+  {%- endif -%}
+{%- endmacro %}
+{% macro participation(a) -%}
+  {%- if a.credited_at -%}积分已到账
+  {%- elif a.checked_at -%}已签到
+  {%- elif a.can_checkin -%}签到中
+  {%- elif a.registered_at -%}{{ '未签到' if server_now >= a.checkin_end else '已报名' }}
+  {%- elif a.phase == '已满' -%}名额已满
+  {%- elif a.phase in ['待开始','进行中','待结算','已结算'] -%}报名已截止
+  {%- else -%}{{ a.phase }}
+  {%- endif -%}
+{%- endmacro %}

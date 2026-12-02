@@ -1,0 +1,48 @@
+from flask import g, render_template, request, url_for
+
+from app.common import clock
+from app.common.access import require
+from app.common.errors import BusinessError
+from app.common.responses import ok
+from app.db import get_db
+from . import bp, repository, service
+
+
+def _status():
+    status = request.args.get("status", "all")
+    if status not in ("all", "open"):
+        raise BusinessError("REQ04")
+    return status
+
+
+@bp.get("/activities")
+@require("student")
+def list_page():
+    if request.args.keys() - {"status"}:
+        raise BusinessError("REQ01")
+    status = _status()
+    now = clock.now()
+    activities = [service.decorate(row, now)
+                  for row in repository.catalog(get_db(), g.user["id"], now)]
+    if status == "open":
+        activities = [a for a in activities if a["phase"] == "报名中"]
+    return render_template("registrations/list.html", activities=activities, status=status,
+                           server_now=now)
+
+
+@bp.get("/activities/<int:id>")
+@require("student")
+def detail(id):
+    if request.args.keys() - {"from", "status"}:
+        raise BusinessError("REQ01")
+    source = request.args.get("from", "list")
+    if source == "list":
+        back_url = url_for("registrations.list_page", status=_status())
+    elif source in ("registrations", "points") and "status" not in request.args:
+        back_url = url_for(f"{source}.mine")
+    else:
+        raise BusinessError("REQ04")
+    now = clock.now()
+    activity = service.decorate(repository.visible(get_db(), id, g.user["id"]), now)
+    return render_template("registrations/detail.html", activity=activity, server_now=now,
+                           back_url=back_url)

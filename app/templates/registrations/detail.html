@@ -1,0 +1,50 @@
+{% extends "registrations/base.html" %}
+{% block title %}{{ activity.title }}{% endblock %}
+{% block content %}
+{% set a = activity %}
+<a class="back" href="{{ back_url }}">‹　返回</a>
+<div class="event-layout" data-activity-id="{{ a.id }}">
+  <article class="card description">
+    <img alt="" src="{{ url_for('static', filename='images/poster' ~ artwork(a) ~ '.png') }}">
+    <h1 data-testid="activities-title">{{ a.title }}</h1>
+    <p>{{ a.location }}</p>
+    <dl>
+      <dt>报名时段</dt><dd>{{ time(a.reg_start) }}　至　{{ time(a.reg_end) }}</dd>
+      <dt>活动时段</dt><dd>{{ period(a.start_at, a.end_at) }}</dd>
+      <dt>签到时段</dt><dd>{{ period(a.checkin_start, a.checkin_end) }}</dd>
+    </dl>
+    <h3>活动介绍</h3>
+    <p>{{ a.description }}</p>
+  </article>
+  <aside class="card participation">
+    <div class="between">
+      <h2>参与状态</h2>
+      <span data-testid="registrations-state">{{ badge(participation(a)) }}</span>
+    </div>
+    <dl class="pairs">
+      <dt>剩余名额</dt><dd data-testid="registrations-remaining">{{ a.remaining }} / {{ a.capacity }}</dd>
+      <dt>活动积分</dt><dd>{{ a.points }} 分</dd>
+    </dl>
+    <p class="muted">
+      {% if a.credited_at %}{{ time(a.credited_at) }}　获得 {{ a.amount }} 积分
+      {% elif a.checked_at %}首次签到时间　{{ time(a.checked_at) }}
+      {% elif a.can_checkin %}签到截止至 {{ time(a.checkin_end) }}
+      {% elif a.registered_at %}
+        {% if server_now >= a.checkin_end %}签到已截止，本场未获得积分{% else %}{{ time(a.checkin_start) }} 开始签到{% endif %}
+      {% elif server_now >= a.end_at %}本场活动已结束
+      {% elif server_now >= a.reg_end %}报名已截止
+      {% elif server_now < a.reg_start %}{{ time(a.reg_start) }} 开放报名
+      {% elif a.remaining == 0 %}本场活动名额已用完
+      {% else %}报名截止至 {{ time(a.reg_end) }}
+      {% endif %}
+    </p>
+    {% if a.credited_at %}
+      <a class="button" href="/me/points">查看积分</a>
+    {% elif a.registered_at %}
+      <a href="/me/registrations" class="button" data-testid="registrations-mine">我的报名</a>
+    {% else %}
+      <a href="{{ back_url }}" class="button">返回</a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

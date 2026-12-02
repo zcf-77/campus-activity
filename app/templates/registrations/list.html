@@ -1,0 +1,34 @@
+{% extends "registrations/base.html" %}
+{% block title %}校园活动{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>校园活动</h1>
+  <div class="filters">
+    {% for value, label in [('all', '全部'), ('open','报名中')] %}
+      <a href="/activities?status={{ value }}" {% if status == value %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% if activities %}
+  <div class="events">
+    {% for a in activities %}
+      <a class="card event" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from=list&status={{ status }}">
+        <img alt="" src="{{ url_for('static', filename='images/cover' ~ artwork(a) ~ '.png') }}">
+        <div class="event-info">
+          <div class="between">
+            <h2>{{ a.title }}</h2>
+            {{ badge('已结束' if a.phase in ['已结算','待结算'] else '已满' if a.phase == '已满' and not a.registered_at else participation(a)) }}
+          </div>
+          <p>{{ time(a.start_at) }}　·　{{ a.location }}</p>
+        </div>
+        <div class="between event-footer">
+          <span>{% if a.phase == '待报名' %}容量 {{ a.capacity }} 人{% elif server_now >= a.reg_end %}报名已截止{% else %}剩余 {{ a.remaining }} / {{ a.capacity }} 个名额{% endif %}</span>
+          <strong>+{{ a.points }} 积分</strong>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="card empty">暂无符合条件的活动</p>
+{% endif %}
+{% endblock %}
