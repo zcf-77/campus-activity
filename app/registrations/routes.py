@@ -48,6 +48,17 @@ def detail(id):
                            back_url=back_url)
 
 
+@bp.get("/me/registrations")
+@require("student")
+def mine():
+    if request.args:
+        raise BusinessError("REQ01")
+    now = clock.now()
+    activities = [service.decorate(row, now)
+                  for row in repository.mine(get_db(), g.user["id"])]
+    return render_template("registrations/mine.html", activities=activities, server_now=now)
+
+
 @bp.post("/api/activities/<int:id>/registrations")
 @require("student")
 def register(id):

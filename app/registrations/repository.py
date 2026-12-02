@@ -3,6 +3,18 @@ from sqlite3 import Connection
 from app.common.errors import BusinessError
 
 
+def roster(db: Connection, activity_id: int, page: int) -> list[dict]:
+    rows = db.execute("""
+        SELECT u.account, u.name, r.registered_at, c.checked_at, p.amount, p.credited_at
+          FROM registrations r JOIN users u ON u.id = r.student_id
+          LEFT JOIN checkins c ON c.registration_id=r.id
+          LEFT JOIN point_records p ON p.checkin_id=c.id
+         WHERE r.activity_id=?
+         ORDER BY r.registered_at, r.id LIMIT 20 OFFSET ?
+    """, (activity_id, (page - 1) * 20))
+    return [dict(row) for row in rows]
+
+
 _STUDENT = """
     SELECT a.id, a.title, a.location, a.description, a.capacity, a.points,
            a.reg_start, a.reg_end, a.start_at, a.end_at, a.checkin_start, a.checkin_end,
@@ -30,6 +42,12 @@ def catalog(db: Connection, student_id: int, now: str) -> list[dict]:
                  CASE WHEN a.end_at>? THEN a.start_at END ASC,
                  a.start_at DESC, a.id ASC
     """, (student_id, now, now))
+    return [dict(row) for row in rows]
+
+
+def mine(db: Connection, student_id: int) -> list[dict]:
+    rows = db.execute(_STUDENT + " AND r.id IS NOT NULL ORDER BY a.start_at DESC, a.id",
+                      (student_id,))
     return [dict(row) for row in rows]
 
 

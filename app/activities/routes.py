@@ -73,5 +73,18 @@ def update(id):
 @bp.get("/admin/activities/<int:id>")
 @require("admin")
 def detail(id):
-    activity = repository.owned(get_db(), id, g.user["id"])
-    return render_template("activities/detail.html", activity=activity)
+    from app.registrations.repository import roster
+
+    if request.args.keys() - {"page"}:
+        raise BusinessError("REQ01")
+    value = request.args.get("page", "1")
+    if not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) < 1:
+        raise BusinessError("REQ04")
+    page = int(value)
+    db = get_db()
+    now = clock.now()
+    activity = service.decorate(repository.owned(db, id, g.user["id"]), now)
+    pages = max(1, (activity["registered_count"] + 19) // 20)
+    members = roster(db, id, page) if page <= pages else []
+    return render_template("activities/detail.html", activity=activity, members=members,
+                           page=page, pages=pages, server_now=now)

@@ -23,4 +23,39 @@
     <dl><dt>每人积分</dt><dd>{{ a.points ~ ' 分' if a.points else '—' }}</dd></dl>
   </div>
 </section>
+<div class="between roster-title">
+  <h2>报名名单</h2>
+  <p class="{{ 'paid' if a.status == 'settled' else 'muted' }}" data-testid="points-summary">
+    {% if a.status == 'settled' or a.can_settle %}
+      {{ time(a.settled_at) ~ ' 已结算' if a.settled_at else '待结算' }}　·　{{ a.checked_count }} 人　·　共 {{ a.checked_count * a.points }} 分
+    {% elif a.status != 'draft' %}活动结束后可结算{% endif %}
+  </p>
+</div>
+{% if members %}
+  <div class="card scroll">
+    <table class="roster" data-testid="activities-members">
+      <thead><tr><th>学生</th><th>报名时间</th><th>签到状态</th><th>签到时间</th><th>积分状态</th></tr></thead>
+      <tbody>
+        {% for member in members %}
+          <tr>
+            <td>{{ member.name }} <small>{{ member.account }}</small></td>
+            <td>{{ time(member.registered_at) }}</td>
+            <td>{{ badge('已签到' if member.checked_at else '未签到' if server_now >= a.checkin_end else '待签到') }}</td>
+            <td>{{ member.checked_at[11:16] if member.checked_at else '—' }}</td>
+            <td>{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status == 'settled' else '待结算' if member.checked_at else '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="card empty">{{ '活动发布后可查看报名名单' if a.status == 'draft' else '暂无报名记录' }}</p>
+{% endif %}
+{% if pages > 1 or page > 1 %}
+  <nav class="pagination" aria-label="报名名单分页">
+    {% if page > 1 %}<a href="?page={{ [page - 1, pages or 1]|min }}">上一页</a>{% endif %}
+    <span>第 {{ page }} 页　共 {{ a.registered_count }} 条</span>
+    {% if page < pages %}<a href="?page={{ page+1 }}" data-testid="activities-next">下一页</a>{% endif %}
+  </nav>
+{% endif %}
 {% endblock %}
