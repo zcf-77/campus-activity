@@ -1,0 +1,31 @@
+{% extends "activities/base.html" %}
+{% block title %}活动管理{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <h1>活动管理</h1>
+  <a href="/admin/activities/new" class="button" data-testid="activities-new">＋ 新建活动</a>
+</div>
+<div class="filters admin-filter">
+  {% for item in ['all','draft','published','settled'] %}
+    <a href="/admin/activities?status={{ item }}" {% if status == item %}aria-current="true"{% endif %}>{{ labels.get(item, '全部') }}</a>
+  {% endfor %}
+</div>
+<div class="card scroll">
+  <table class="admin-table">
+    <thead><tr><th>活动名称</th><th>活动时间</th><th>状态</th><th>报名 / 容量</th><th>签到人数</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for a in activities %}
+        <tr data-activity-id="{{ a.id }}">
+          <td><a href="/admin/activities/{{ a.id }}">{{ a.title }}</a></td>
+          <td>{{ time(a.start_at) }}</td>
+          <td>{{ badge(labels[a.status]) }}</td>
+          <td>{{ a.registered_count ~ ' / ' ~ a.capacity if a.capacity else '—' }}</td>
+          <td>{{ a.checked_count if a.status != 'draft' else '—' }}</td>
+          <td><a href="/admin/activities/{{ a.id }}">查看详情</a></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if not activities %}<p class="empty">暂无符合条件的活动</p>{% endif %}
+</div>
+{% endblock %}

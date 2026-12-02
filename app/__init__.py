@@ -1,7 +1,7 @@
 from flask import Flask, g, request, session
 
 from config import configuration
-from . import auth, db
+from . import auth, db, activities
 from .auth.repository import profile
 from .common import csrf, responses
 from .common.access import login_required
@@ -49,6 +49,7 @@ def create_app(mode="demo", overrides=None):
     app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)
     app.register_blueprint(auth.bp)
+    app.register_blueprint(activities.bp)
     app.before_request(prepare)
     app.register_error_handler(Exception, responses.failure)
 

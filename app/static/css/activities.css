@@ -1,0 +1,51 @@
+.admin-filter {margin:38px 0 32px;gap:8px}
+.admin-filter a {min-width:98px}
+.admin-table th:first-child {width:26%}
+.admin-table th:nth-child(2) {width:19%}
+.form-heading,.manage-title h1 {font-size:30px}
+.form-heading {margin-bottom:20px}
+.activity-form {padding:0 35px 22px}
+.activity-form section {display:grid;grid-template-columns:16% 1fr;border-bottom:1px solid var(--border);padding:24px 0}
+.activity-form h2 {font-size:20px}
+.activity-form label {display:block;margin-bottom:5px}
+.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.fields>div:has(textarea) {grid-column:1 / -1}
+.activity-form textarea {display:block}
+.windows {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.windows input {display:block;height:40px;margin-bottom:4px;padding:5px 12px}
+.activity-form .error:not(:empty) {padding:6px 0}
+.activity-form .actions {margin-top:22px}
+.activity-form .actions a {margin-right:auto}
+.manage-title {justify-content:flex-start;margin-bottom:22px}
+.manage-title .badge {margin-right:auto}
+.manage-title>.button,.manage-title>button {min-width:160px}
+.summary {padding:28px 35px;display:grid;grid-template-columns:52% 48%;align-items:center}
+.summary>dl {display:grid;grid-template-columns:110px 1fr;row-gap:16px}
+.summary>div {display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.summary>div dd {font-size:29px;font-weight:bold;margin-top:14px}
+.roster-title {margin:32px 0 22px}
+.roster-title p {font-weight:bold}
+.paid {color:var(--green)}
+.roster td {height:58px;padding-block:12px}
+.roster small {font-weight:normal;color:var(--mute)}
+.pagination {display:flex;gap:18px;color:var(--mute);font-size:15px;justify-content:flex-end;padding:14px 0}
+#settlement-dialog details {margin-top:18px;color:var(--mute);font-size:15px}
+#settlement-dialog summary {cursor:pointer}
+#settlement-dialog ul {padding-left:16px;max-height:190px;overflow:auto}
+@media(max-width:1000px){
+  .summary,.activity-form section {grid-template-columns:1fr;gap:22px}
+  .manage-title,.roster-title {flex-wrap:wrap}
+  .windows {grid-template-columns:repeat(auto-fit,minmax(244px,1fr))}
+}
+@media(max-width:680px){
+  .summary,.activity-form {padding:0 16px 16px}
+  .summary {padding-top:16px}
+  .summary>div dd {font-size:21px}
+  .fields {grid-template-columns:1fr}
+  .activity-form .actions {flex-wrap:wrap;gap:8px}
+  .activity-form .actions button {padding:0 12px;min-width:0}
+  .admin-filter a {min-width:0}
+  .summary>dl {grid-template-columns:80px 1fr}
+  .form-heading,.manage-title h1 {font-size:25px}
+  .pagination {position:sticky;bottom:0;background:var(--bg)}
+}

@@ -1,0 +1,26 @@
+{% extends "activities/base.html" %}
+{% block title %}{{ activity.title }}{% endblock %}
+{% block content %}
+{% set a = activity %}
+<a class="back" href="/admin/activities">‹　返回活动管理</a>
+<div class="between manage-title" data-activity-id="{{ a.id }}">
+  <h1 data-testid="activities-title">{{ a.title }}</h1>
+  {{ badge(labels[a.status]) }}
+  {% if a.status == 'draft' %}
+    <a href="/admin/activities/{{ a.id }}/edit" class="button" data-testid="activities-edit">编辑草稿</a>
+  {% endif %}
+</div>
+<section class="card summary">
+  <dl>
+    <dt>活动地点</dt><dd>{{ a.location or '待设置' }}</dd>
+    <dt>活动时间</dt><dd>{{ period(a.start_at, a.end_at) }}</dd>
+    <dt>报名时段</dt><dd>{{ period(a.reg_start, a.reg_end) }}</dd>
+    <dt>签到时段</dt><dd>{{ period(a.checkin_start, a.checkin_end) }}</dd>
+  </dl>
+  <div>
+    <dl><dt>报名 / 容量</dt><dd>{{ a.registered_count ~ ' / ' ~ a.capacity if a.capacity else '—' }}</dd></dl>
+    <dl><dt>有效签到</dt><dd>{{ a.checked_count if a.status != 'draft' else '—' }}</dd></dl>
+    <dl><dt>每人积分</dt><dd>{{ a.points ~ ' 分' if a.points else '—' }}</dd></dl>
+  </div>
+</section>
+{% endblock %}

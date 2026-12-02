@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% from "components/status.html" import status as badge, time, period %}
+{% set labels = {'draft':'草稿','published':'已发布','settled':'已结算'} %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activities.css') }}">{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "activities/base.html" %}
+{% from "components/modal.html" import modal %}
+{% from "components/field_error.html" import field_error %}
+{% set edit = activity.id %}
+{% set heading = '编辑草稿' if edit else '新建活动' %}
+{% block title %}{{ heading }}{% endblock %}
+
+{% macro field(name,label,kind='text') %}
+  <div>
+    <label for="{{ name }}">{{ label }}</label>
+    {% if kind == 'textarea' %}
+      <textarea id="{{ name }}" name="{{ name }}" rows="1" aria-describedby="{{ name }}-error">{{ activity.get(name) or '' }}</textarea>
+    {% else %}
+      <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" value="{{ activity.get(name) if activity.get(name) != none else '' }}" aria-describedby="{{ name }}-error">
+    {% endif %}
+    {{ field_error(name, errors) }}
+  </div>
+{% endmacro %}
+{% block content %}
+<a class="back" href="/admin/activities">‹　返回活动管理</a>
+<h1 class="form-heading">{{ heading }}</h1>
+<form method="post" id="activity-form" novalidate action="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="card activity-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="save">
+  <p role="alert" class="error" id="form-message">{{ message or error or '' }}</p>
+  <section>
+    <h2>基本信息</h2>
+    <div class="fields">
+      {{ field('title','活动名称') }}
+      {{ field('location','活动地点') }}
+      {{ field('description','活动说明','textarea') }}
+    </div>
+  </section>
+  <section>
+    <h2>时间安排</h2>
+    <div class="fields windows">
+      {% for label, start, end in [('报名时段','reg_start','reg_end'),('活动时段','start_at','end_at'),('签到时段','checkin_start','checkin_end')] %}
+        <div>
+          <label for="{{ start }}">{{ label }}</label>
+          {% for name, suffix in [(start,'开始'),(end,'截止')] %}
+            <input name="{{ name }}" id="{{ name }}" type="datetime-local" aria-label="{{ label }}{{ suffix }}"
+                   value="{{ activity.get(name) or '' }}" aria-describedby="{{ name }}-error">
+            {{ field_error(name, errors) }}
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section>
+    <h2>名额与积分</h2>
+    <div class="fields">
+      {{ field('capacity','活动容量（人）','number') }}
+      {{ field('points','每人积分（分）','number') }}
+    </div>
+  </section>
+  <div class="actions">
+    <a href="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="button secondary">取消</a>
+    <button class="secondary" data-testid="activities-save">保存草稿</button>
+  </div>
+</form>
+{% endblock %}
