@@ -1,7 +1,7 @@
 from flask import Flask, g, request, session
 
 from config import configuration
-from . import auth, db, registrations, activities
+from . import auth, db, checkins, registrations, activities
 from .auth.repository import profile
 from .common import csrf, responses
 from .common.access import login_required
@@ -51,6 +51,7 @@ def create_app(mode="demo", overrides=None):
     app.register_blueprint(auth.bp)
     app.register_blueprint(activities.bp)
     app.register_blueprint(registrations.bp)
+    app.register_blueprint(checkins.bp)
     app.before_request(prepare)
     app.register_error_handler(Exception, responses.failure)
 

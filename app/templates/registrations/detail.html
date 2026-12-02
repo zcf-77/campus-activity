@@ -1,5 +1,7 @@
 {% extends "registrations/base.html" %}
 {% block title %}{{ activity.title }}{% endblock %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/checkins.css') }}">{% endblock %}
+{% block scripts %}{{ super() }}<script defer src="{{ url_for('static', filename='js/checkins.js') }}"></script>{% endblock %}
 {% block content %}
 {% set a = activity %}
 <a class="back" href="{{ back_url }}">‹　返回</a>
@@ -40,6 +42,9 @@
     </p>
     {% if a.credited_at %}
       <a class="button" href="/me/points">查看积分</a>
+    {% elif a.can_checkin %}
+      <button data-testid="checkins-open" data-open="checkin-dialog">输入签到码</button>
+      {% include "checkins/input.html" %}
     {% elif a.registered_at %}
       <a href="/me/registrations" class="button" data-testid="registrations-mine">我的报名</a>
     {% elif a.can_register %}

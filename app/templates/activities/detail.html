@@ -1,5 +1,12 @@
 {% extends "activities/base.html" %}
 {% block title %}{{ activity.title }}{% endblock %}
+{% block styles %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/checkins.css') }}">
+{% endblock %}
+{% block scripts %}
+  <script defer src="{{ url_for('static', filename='js/checkins.js') }}"></script>
+{% endblock %}
 {% block content %}
 {% set a = activity %}
 <a class="back" href="/admin/activities">‹　返回活动管理</a>
@@ -8,6 +15,9 @@
   {{ badge(labels[a.status]) }}
   {% if a.status == 'draft' %}
     <a href="/admin/activities/{{ a.id }}/edit" class="button" data-testid="activities-edit">编辑草稿</a>
+  {% elif a.can_show_code %}
+    <button data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
+    {% include 'checkins/display.html' %}
   {% endif %}
 </div>
 <section class="card summary">

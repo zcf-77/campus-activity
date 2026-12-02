@@ -1,0 +1,14 @@
+{% from "components/modal.html" import modal %}
+{% call modal('checkin-dialog', '输入签到码') %}
+  <form id="checkin-form" action="/api/activities/{{ activity.id }}/checkins" novalidate>
+    <label for="checkin-code">{{ activity.title }}</label>
+    <input id="checkin-code" data-testid="checkins-code" name="checkin_code" type="text"
+           inputmode="numeric" autocomplete="off" autofocus aria-describedby="checkin-error"
+           placeholder="请输入现场公布的六位数字">
+    <span id="checkin-error" class="error" role="alert" data-testid="checkins-error"></span>
+    <div class="actions">
+      <button type="button" class="secondary" data-close>取消</button>
+      <button data-testid="checkins-submit">确认签到</button>
+    </div>
+  </form>
+{% endcall %}
