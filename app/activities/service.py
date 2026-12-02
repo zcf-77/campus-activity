@@ -1,4 +1,5 @@
 import re
+import secrets
 from datetime import datetime
 
 from app.common import clock
@@ -14,13 +15,14 @@ FIELDS = (*TEXT_FIELDS, *TIME_FIELDS, "capacity", "points")
 
 def validate(form: dict, now: str) -> dict:
     action = form.get("action")
-    if action != "save":
+    if action not in ("save", "publish"):
         raise BusinessError("ACT01", {"action": "请选择保存草稿或发布活动"})
+    publish = action == "publish"
     data = {}
     for key in FIELDS:
         value = form.get(key, "").strip()
         if not value:
-            if key == "title":
+            if key == "title" or publish:
                 raise BusinessError("ACT01", {key: "请填写此项"})
             data[key] = None
         elif key in TEXT_FIELDS:
@@ -39,8 +41,24 @@ def validate(form: dict, now: str) -> dict:
             if not re.fullmatch(r"[0-9]{1,19}", digits) or int(digits) > 2**63 - 1:
                 raise BusinessError("ACT03", {key: "请填写正整数"})
             data[key] = int(digits)
-    data.update(status="draft", checkin_code=None)
+    if publish:
+        validate_windows(data, now)
+    data["status"] = "published" if publish else "draft"
+    data["checkin_code"] = f"{secrets.randbelow(1000000):06d}" if publish else None
     return data
+
+
+def validate_windows(data: dict, now: str) -> None:
+    for start, end in (("reg_start", "reg_end"), ("start_at", "end_at"),
+                       ("checkin_start", "checkin_end")):
+        if data[start] >= data[end]:
+            raise BusinessError("ACT04", {end: "截止时间须晚于开始时间"})
+    if not now < data["reg_end"] <= data["start_at"]:
+        raise BusinessError("ACT05", {"reg_end": "报名截止须晚于当前时间且不晚于活动开始"})
+    if data["checkin_start"] < data["start_at"]:
+        raise BusinessError("ACT06", {"checkin_start": "签到开始时间不能早于活动开始时间"})
+    if data["checkin_end"] > data["end_at"]:
+        raise BusinessError("ACT06", {"checkin_end": "签到截止时间不能晚于活动结束时间"})
 
 
 def editable(db, owner_id: int, activity_id: int) -> dict:
