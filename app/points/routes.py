@@ -7,6 +7,15 @@ from app.common.responses import ok
 from . import bp, service
 
 
+@bp.get("/me/points")
+@require("student")
+def mine():
+    if request.args:
+        raise BusinessError("REQ01")
+    records, total = service.mine(g.user["id"])
+    return render_template("points/mine.html", records=records, total=total, server_now=clock.now())
+
+
 @bp.get("/api/admin/activities/<int:id>/settlement")
 @require("admin")
 def preview(id):

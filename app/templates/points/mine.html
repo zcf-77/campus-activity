@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "components/status.html" import time %}
+{% block title %}我的积分{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/points.css') }}">{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>我的积分</h1></div>
+<section class="balance">
+  <h2>累计积分</h2>
+  <strong data-testid="points-total">{{ total }}</strong>
+  <span>分</span>
+</section>
+<h2 class="points-heading">积分明细</h2>
+{% if records %}
+<div class="card scroll">
+  <table class="ledger">
+    <thead><tr><th>来源活动</th><th>到账时间</th><th>获得积分</th></tr></thead>
+    <tbody>
+      {% for row in records %}
+        <tr data-activity-id="{{ row.activity_id }}">
+          <td><a href="/activities/{{ row.activity_id }}?from=points">{{ row.title }}</a></td>
+          <td>{{ time(row.credited_at, true) }}</td>
+          <td>+ {{ row.amount }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <p class="card empty">暂无积分记录</p>
+{% endif %}
+{% endblock %}

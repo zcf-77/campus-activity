@@ -7,6 +7,11 @@ from app.db import get_db, transaction
 from . import repository
 
 
+def mine(student_id: int) -> tuple[list[dict], int]:
+    records = repository.mine(get_db(), student_id)
+    return records, sum(row["amount"] for row in records)
+
+
 def _eligible(db, activity_id: int, owner_id: int, now: str) -> dict:
     activity = owned(db, activity_id, owner_id)
     if activity["status"] == "draft":

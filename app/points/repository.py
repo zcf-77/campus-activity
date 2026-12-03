@@ -1,6 +1,18 @@
 from sqlite3 import Connection
 
 
+def mine(db: Connection, student_id: int) -> list[dict]:
+    rows = db.execute("""
+        SELECT a.id AS activity_id, a.title, p.amount, p.credited_at
+          FROM registrations r JOIN activities a ON a.id=r.activity_id
+          JOIN checkins c ON c.registration_id=r.id
+          JOIN point_records p ON p.checkin_id=c.id
+         WHERE r.student_id=?
+         ORDER BY p.credited_at DESC, p.id DESC
+    """, (student_id,))
+    return [dict(row) for row in rows]
+
+
 def members(db: Connection, activity_id: int, settled: bool) -> list[dict]:
     rows = db.execute("""
         SELECT u.account, u.name, c.checked_at, c.id AS checkin_id,
