@@ -6,6 +6,7 @@
 {% endblock %}
 {% block scripts %}
   <script defer src="{{ url_for('static', filename='js/checkins.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/points.js') }}"></script>
 {% endblock %}
 {% block content %}
 {% set a = activity %}
@@ -18,6 +19,9 @@
   {% elif a.can_show_code %}
     <button data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
     {% include 'checkins/display.html' %}
+  {% elif a.can_settle %}
+    <button data-preview="/api/admin/activities/{{ a.id }}/settlement" data-testid="points-preview">结算积分</button>
+    {% include 'points/settlement.html' %}
   {% endif %}
 </div>
 <section class="card summary">

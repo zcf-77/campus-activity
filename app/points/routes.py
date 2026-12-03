@@ -1,0 +1,24 @@
+from flask import g, render_template, request
+
+from app.common import clock
+from app.common.access import require
+from app.common.errors import BusinessError
+from app.common.responses import ok
+from . import bp, service
+
+
+@bp.get("/api/admin/activities/<int:id>/settlement")
+@require("admin")
+def preview(id):
+    if request.args or request.get_data():
+        raise BusinessError("REQ01")
+    return ok(service.preview(id, g.user["id"]))
+
+
+@bp.post("/api/admin/activities/<int:id>/settlement")
+@require("admin")
+def settle(id):
+    if request.args or request.get_json():
+        raise BusinessError("REQ01")
+    data = service.settle(id, g.user["id"])
+    return ok(data, "已结算" if data["replayed"] else "结算成功")

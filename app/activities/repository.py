@@ -53,3 +53,12 @@ def save(db: Connection, owner_id: int, activity_id: int | None, values: dict) -
     if cursor.rowcount != 1:
         raise BusinessError("ACT07")
     return activity_id
+
+
+def mark_settled(db: Connection, activity_id: int, owner_id: int, now: str) -> None:
+    cursor = db.execute("""
+        UPDATE activities SET status='settled', settled_at=?
+         WHERE id=? AND owner_id=? AND status='published' AND end_at<=?
+    """, (now, activity_id, owner_id, now))
+    if cursor.rowcount != 1:
+        raise BusinessError("SET03")
