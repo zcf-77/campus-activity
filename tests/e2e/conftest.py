@@ -62,7 +62,7 @@ def scene(app, browser, live, request):
     browser.execute_script("sessionStorage.clear()")
     yield browser, live
     if getattr(request.node, "failed", False):
-        evidence = Path("evidence") / datetime.now().strftime("%Y%m%d-%H%M%S")
+        evidence = Path(os.environ.get("CAMPUS_EVIDENCE", "evidence")) / datetime.now().strftime("%Y%m%d-%H%M%S")
         evidence.mkdir(parents=True, exist_ok=True)
         browser.execute_script("""
           for(const el of document.querySelectorAll('input,output')) el.style.visibility='hidden';

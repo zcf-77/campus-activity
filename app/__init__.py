@@ -1,7 +1,9 @@
+from uuid import uuid4
+
 from flask import Flask, g, request, session
 
 from config import configuration
-from . import auth, db, points, checkins, registrations, activities
+from . import activities, auth, checkins, db, points, registrations
 from .auth.repository import profile
 from .common import csrf, responses
 from .common.access import login_required
@@ -16,6 +18,7 @@ def _unique(pairs):
 
 
 def prepare():
+    g.request_id = uuid4().hex
     g.user = None
     if request.routing_exception or request.endpoint == "static":
         return
@@ -62,6 +65,7 @@ def create_app(mode="demo", overrides=None):
 
     @app.after_request
     def protect(response):
+        response.headers["X-Request-ID"] = g.request_id
         if request.endpoint != "static":
             response.headers["Cache-Control"] = "no-store"
         return response

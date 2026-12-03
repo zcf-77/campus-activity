@@ -1,6 +1,6 @@
 import sqlite3
 
-from flask import current_app, jsonify, render_template, request
+from flask import current_app, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from .errors import BusinessError
@@ -16,8 +16,10 @@ def failure(error):
         error = BusinessError(code)
     if not isinstance(error, BusinessError):
         code = "SYS01" if isinstance(error, sqlite3.OperationalError) else "SYS03"
-        current_app.logger.error("%s %s %s", request.endpoint, code, type(error).__name__)
+        current_app.logger.error("%s %s %s %s", g.request_id, request.endpoint,
+                                 code, type(error).__name__)
         error = BusinessError(code)
+    current_app.logger.info("%s %s %s", g.request_id, request.endpoint, error.code)
     if request.path.startswith("/api/"):
         return jsonify(code=error.code, message=error.message, data=None,
                        errors=error.errors), error.status

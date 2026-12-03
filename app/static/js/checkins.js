@@ -18,6 +18,7 @@ checkinForm?.addEventListener("submit", async (event) => {
     }
     feedback.textContent = error.message;
     input.setAttribute("aria-invalid", "true");
+    input.focus();
     input.select();
     submit.disabled = false;
   }

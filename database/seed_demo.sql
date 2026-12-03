@@ -21,9 +21,9 @@ SELECT id,1,title,location,
  capacity,points,datetime(day,'-7 days'),
  datetime(day,CASE WHEN id=7 THEN '0 hours' ELSE '+14 hours' END),
  datetime(day,CASE WHEN id=7 THEN '0 hours' ELSE '+14 hours' END),
- datetime(day,CASE WHEN id=7 THEN '+24 hours' ELSE '+16 hours' END),
+ datetime(day,CASE WHEN id=7 THEN '+48 hours' ELSE '+16 hours' END),
  datetime(day,CASE WHEN id=7 THEN '0 hours' ELSE '+14 hours' END),
- CASE WHEN id=7 THEN datetime(day,'+24 hours') ELSE datetime(day,'+14 hours','+30 minutes') END,
+ CASE WHEN id=7 THEN datetime(day,'+48 hours') ELSE datetime(day,'+14 hours','+30 minutes') END,
  code,'published' FROM scenes;
 
 INSERT INTO activities(owner_id,title) VALUES(1,'校园读书会');

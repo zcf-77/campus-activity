@@ -62,6 +62,11 @@ document.getElementById("confirm-publish").addEventListener("click", () => {
   activityForm.requestSubmit();
 });
 
+for (const hint of activityForm.querySelectorAll("span.error:not(:empty)")) {
+  const field = activityForm.elements.namedItem(hint.id.replace("-error", ""));
+  if (field) field.setAttribute("aria-invalid", "true");
+}
+activityForm.querySelector('[aria-invalid="true"]')?.focus();
 activityForm.addEventListener("submit", (event) => {
   const action = activityForm.elements.namedItem("action");
   if (!validateActivity(action.value === "publish")) {

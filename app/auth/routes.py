@@ -2,6 +2,7 @@ from flask import g, redirect, render_template, request, session
 
 from app.common.errors import BusinessError
 from . import bp, service
+from .repository import profile
 
 
 def home(role):
@@ -27,7 +28,6 @@ def login():
     if not service.authenticate(account, request.form.get("password", "")):
         error = BusinessError("AUTH02")
         return render_template("auth/login.html", account=account, error=error.message), error.status
-    from .repository import profile
     return redirect(home(profile(session["user_id"])["role"]), 303)
 
 
