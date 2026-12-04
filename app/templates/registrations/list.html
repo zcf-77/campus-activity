@@ -12,12 +12,18 @@
 {% if activities %}
   <div class="events">
     {% for a in activities %}
-      <a class="card event" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from=list&status={{ status }}">
+      <a class="card event{{ ' ended' if a.phase in ['已结算', '待结算'] }}" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from=list&status={{ status }}">
         <img alt="" src="{{ url_for('static', filename='images/cover' ~ artwork(a) ~ '.png') }}">
         <div class="event-info">
           <div class="between">
             <h2>{{ a.title }}</h2>
-            {{ badge('已结束' if a.phase in ['已结算','待结算'] else '已满' if a.phase == '已满' and not a.registered_at else participation(a)) }}
+            {% if a.phase in ['已结算', '待结算'] %}
+              {{ badge('已结束') }}
+            {% elif a.registered_at %}
+              {{ badge('去签到' if a.can_checkin else '待签到' if not a.checked_at and server_now < a.checkin_start else participation(a)) }}
+            {% else %}
+              {{ badge(a.phase) }}
+            {% endif %}
           </div>
           <p>{{ time(a.start_at) }}　·　{{ a.location }}</p>
         </div>
@@ -29,6 +35,10 @@
     {% endfor %}
   </div>
 {% else %}
-  <p class="card empty">暂无符合条件的活动</p>
+  <div class="card empty enrollment-empty">
+    {% if status == 'open' %}
+      <p>暂无报名中的活动</p><a href="/activities">查看全部活动</a>
+    {% else %}<p>暂无公开活动</p>{% endif %}
+  </div>
 {% endif %}
 {% endblock %}

@@ -3,9 +3,9 @@
 {% block content %}
 <div class="toolbar"><h1>我的报名</h1></div>
 {% if activities %}
-<div class="card scroll">
+<div class="card enrollment-records">
   <table class="mine">
-    <thead><tr><th>活动名称</th><th>活动时间</th><th>报名结果</th><th>签到状态</th><th>积分状态</th><th>操作</th></tr></thead>
+    <thead><tr><th>活动名称</th><th>活动时间</th><th>签到状态</th><th>积分状态</th><th>操作</th></tr></thead>
     <tbody>
       {% for a in activities %}
         {% set href = '/activities/' ~ a.id ~ '?from=registrations' %}
@@ -13,12 +13,12 @@
         <tr data-activity-id="{{ a.id }}">
           <td><a href="{{ href }}">{{ a.title }}</a></td>
           <td>{{ time(a.start_at) }}</td>
-          <td>已报名</td>
           <td>{{ badge('已签到' if a.checked_at else '未签到' if missed else '签到中' if a.can_checkin else '待签到') }}</td>
           <td>{{ '已到账' if a.credited_at else '未获得' if missed else '待结算' }}</td>
           <td>
             {% if a.credited_at %}<a href="/me/points">查看积分</a>
-            {% else %}<a href="{{ href }}">{{ '去签到' if a.can_checkin else '查看详情' }}</a>{% endif %}
+            {% elif a.can_checkin %}<a class="button" href="{{ href }}">去签到</a>
+            {% else %}<a href="{{ href }}">查看详情</a>{% endif %}
           </td>
         </tr>
       {% endfor %}
@@ -26,6 +26,9 @@
   </table>
 </div>
 {% else %}
-  <p class="card empty">暂无报名记录</p>
+  <div class="card empty enrollment-empty">
+    <p>暂无报名记录</p>
+    <a href="/activities">查看校园活动</a>
+  </div>
 {% endif %}
 {% endblock %}

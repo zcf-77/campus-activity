@@ -11,7 +11,7 @@
 </section>
 <h2 class="points-heading">积分明细</h2>
 {% if records %}
-<div class="card scroll">
+<div class="card point-records">
   <table class="ledger">
     <thead><tr><th>来源活动</th><th>到账时间</th><th>获得积分</th></tr></thead>
     <tbody>
@@ -19,13 +19,17 @@
         <tr data-activity-id="{{ row.activity_id }}">
           <td><a href="/activities/{{ row.activity_id }}?from=points">{{ row.title }}</a></td>
           <td>{{ time(row.credited_at, true) }}</td>
-          <td>+ {{ row.amount }}</td>
+          <td>+{{ row.amount }} 分</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-  <p class="card empty">暂无积分记录</p>
+  <div class="card empty point-empty">
+    <h3>暂无积分记录</h3>
+    <p>有效签到后，积分将在管理员结算后到账。</p>
+    <a href="/me/registrations">查看我的报名</a>
+  </div>
 {% endif %}
 {% endblock %}

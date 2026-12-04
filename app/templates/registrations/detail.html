@@ -4,20 +4,13 @@
 {% block scripts %}{{ super() }}<script defer src="{{ url_for('static', filename='js/checkins.js') }}"></script>{% endblock %}
 {% block content %}
 {% set a = activity %}
-<a class="back" href="{{ back_url }}">‹　返回</a>
+<a class="back" href="{{ back_url }}">‹　{{ {'registrations':'返回我的报名', 'points':'返回我的积分'}.get(request.args.get('from'), '返回活动列表') }}</a>
 <div class="event-layout" data-activity-id="{{ a.id }}">
-  <article class="card description">
+  <header class="card event-heading">
     <img alt="" src="{{ url_for('static', filename='images/poster' ~ artwork(a) ~ '.png') }}">
     <h1 data-testid="activities-title">{{ a.title }}</h1>
     <p>{{ a.location }}</p>
-    <dl>
-      <dt>报名时段</dt><dd>{{ time(a.reg_start) }}　至　{{ time(a.reg_end) }}</dd>
-      <dt>活动时段</dt><dd>{{ period(a.start_at, a.end_at) }}</dd>
-      <dt>签到时段</dt><dd>{{ period(a.checkin_start, a.checkin_end) }}</dd>
-    </dl>
-    <h3>活动介绍</h3>
-    <p>{{ a.description }}</p>
-  </article>
+  </header>
   <aside class="card participation">
     <div class="between">
       <h2>参与状态</h2>
@@ -49,9 +42,16 @@
       <a href="/me/registrations" class="button" data-testid="registrations-mine">我的报名</a>
     {% elif a.can_register %}
       <button data-testid="registrations-submit" data-register="/api/activities/{{ a.id }}/registrations">报名</button>
-    {% else %}
-      <a href="{{ back_url }}" class="button">返回</a>
     {% endif %}
   </aside>
+  <section class="card description">
+    <dl>
+      <dt>报名时段</dt><dd>{{ time(a.reg_start) }}　至　{{ time(a.reg_end) }}</dd>
+      <dt>活动时段</dt><dd>{{ period(a.start_at, a.end_at) }}</dd>
+      <dt>签到时段</dt><dd>{{ period(a.checkin_start, a.checkin_end) }}</dd>
+    </dl>
+    <h2>活动介绍</h2>
+    <p>{{ a.description }}</p>
+  </section>
 </div>
 {% endblock %}
