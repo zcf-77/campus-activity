@@ -1,11 +1,13 @@
 {% set admin = user.role == 'admin' %}
 {% set items = [('/admin/activities', '活动管理')] if admin else [('/activities','活动'),('/me/registrations','我的报名'),('/me/points','我的积分')] %}
+{% set source = request.args.get('from') if request.endpoint == 'registrations.detail' else '' %}
+{% set current = {'registrations':'/me/registrations', 'points':'/me/points'}.get(source,request.path) %}
 <header class="masthead">
   <div class="container bar">
     <a href="{{ items[0][0] }}" class="brand"><i></i>校园活动报名、签到与积分管理系统</a>
-    <nav>
+    <nav aria-label="主导航">
       {% for href, label in items %}
-        <a href="{{ href }}" {% if request.path.startswith(href) %}aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ href }}" {% if current.startswith(href) %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
     <div class="person"><b>{{ user.name[:1] }}</b><span>{{ user.name }}</span></div>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}账号登录{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/auth.css') }}">{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='js/auth.js') }}"></script>{% endblock %}
 {% block content %}
 <div class="login">
   <section>
@@ -10,12 +11,17 @@
   <form action="/login" method="post">
     <h1>账号登录</h1>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label>账号
-      <input name="account" required maxlength="32" value="{{ account or '' }}" data-testid="auth-account" autocomplete="username" autofocus>
-    </label>
-    <label>密码
-      <input name="password" required type="password" data-testid="auth-password" autocomplete="current-password" aria-describedby="login-error" {% if error %}aria-invalid="true"{% endif %}>
-    </label>
+    <label for="account">账号</label>
+    <input id="account" name="account" required maxlength="32" value="{{ account or '' }}"
+           data-testid="auth-account" autocomplete="username" {% if not account %}autofocus{% endif %}>
+    <label for="password">密码</label>
+    <div class="secret">
+      <input id="password" name="password" required type="password" data-testid="auth-password"
+             autocomplete="current-password" aria-describedby="login-error"
+             {% if error and account %}aria-invalid="true" autofocus{% endif %}>
+      <button class="plain" type="button" aria-controls="password" aria-label="显示密码"
+              data-testid="auth-reveal">显示</button>
+    </div>
     <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
     <button data-testid="auth-submit" type="submit">登录</button>
   </form>

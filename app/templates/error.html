@@ -1,8 +1,14 @@
 {% extends 'base.html' %}
 {% block title %}操作提示{% endblock %}
 {% block content %}
-  <section class="container">
+  <section class="card error-page">
     <h1 role="alert">{{ error }}</h1>
-    <a href="/">返回首页</a>
+    {% if user and user.role == 'admin' %}
+      <a class="button" href="/admin/activities">返回活动管理</a>
+    {% elif user %}
+      <a class="button" href="/activities">返回活动列表</a>
+    {% else %}
+      <a class="button" href="/login">返回登录页</a>
+    {% endif %}
   </section>
 {% endblock %}

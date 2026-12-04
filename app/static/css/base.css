@@ -42,11 +42,11 @@ main.container {padding-bottom:56px}
 .person span {max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .person b {display:grid;place-items:center;background:#dde9ff;color:var(--blue);width:38px;height:38px;border-radius:50%}
 .between,.toolbar {justify-content:space-between;gap:16px}
-.toolbar {margin:40px 0 36px;min-height:46px}
+.toolbar {margin:32px 0 28px;min-height:46px}
 .filters {gap:6px;flex-wrap:wrap}
 .filters a {background:white;color:var(--mute);min-width:92px;border-radius:9px;padding:8px 16px;text-align:center;font-size:16px}
 .filters a[aria-current] {color:white;background:var(--blue);font-weight:bold}
-.back {display:inline-block;color:var(--mute);margin:31px 0 36px}
+.back {display:inline-block;color:var(--mute);margin:24px 0}
 .card {background:white;border:1px solid var(--border);border-radius:16px;min-width:0}
 .badge {display:inline-block;padding:4px 14px;white-space:nowrap;border-radius:18px;color:var(--blue);background:#e6eeff;font-size:15px;font-weight:normal}
 .success {background:#e4f5ed;color:var(--green)}
@@ -57,7 +57,7 @@ main.container {padding-bottom:56px}
 table {width:100%;border-collapse:collapse;text-align:left;min-width:840px}
 th,td {padding:16px 12px 16px 30px}
 th {background:#eaf0f7;color:var(--mute);font-size:16px;height:64px}
-td {height:92px}
+td {height:68px;font-variant-numeric:tabular-nums}
 tr+tr td {border-top:1px solid var(--border)}
 td:first-child,td:first-child a {color:var(--ink);font-weight:bold}
 td:first-child a:hover {color:var(--blue)}
@@ -67,7 +67,7 @@ dialog {border:0;border-radius:18px;color:var(--ink);width:min(520px,94vw);paddi
 dialog::backdrop {background:rgb(15 31 51 / .42)}
 dialog h2 {font-size:24px}
 dialog h3 {margin:18px 0;font-size:19px}
-.close {font-size:26px;width:32px}
+.close {font-size:26px;min-height:44px;width:44px}
 .actions {justify-content:flex-end;gap:16px;margin-top:28px}
 .actions button {min-width:122px}
 .actions button:last-child {min-width:148px}
@@ -100,4 +100,16 @@ dialog .muted {margin-top:24px}
   .actions button,.actions button:last-child {flex:1;min-width:0;padding:0 12px}
   .toolbar {gap:8px}
   .button {padding:0 16px}
+}
+.error-page {width:min(560px,92%);margin:10vh auto;padding:42px;text-align:center}
+.error-page h1 {font-size:24px;margin-bottom:28px}
+dd,.badge {font-variant-numeric:tabular-nums}
+button:disabled,.button:disabled {opacity:.65}
+@media(max-width:680px) {
+  .bar form button,.filters a,.back {min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .back {margin:8px 0}
+  .toolbar {margin:20px 0}
+  .empty {min-height:150px;padding:22px;font-size:16px}
+  .bar .brand {font-size:14px}
+  .error-page {padding:28px 16px}
 }
