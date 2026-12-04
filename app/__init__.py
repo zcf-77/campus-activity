@@ -5,7 +5,7 @@ from flask import Flask, g, request, session
 from config import configuration
 from . import activities, auth, checkins, db, points, registrations
 from .auth.repository import profile
-from .common import csrf, responses
+from .common import clock, csrf, responses
 from .common.access import login_required
 from .common.errors import BusinessError
 
@@ -48,6 +48,7 @@ def create_app(mode="demo", overrides=None):
     app = Flask(__name__)
     app.config.update(configuration(mode, overrides))
     app.json.ensure_ascii = False
+    app.add_template_global(clock.next_boundary)
     loads = app.json.loads
     app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)

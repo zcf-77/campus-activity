@@ -87,7 +87,7 @@ def save(owner_id: int, activity_id: int | None, form: dict) -> int:
 def decorate(activity: dict, now: str) -> dict:
     published = activity["status"] == "published"
     activity["can_settle"] = published and now >= activity["end_at"]
-    activity["can_show_code"] = published and now < activity["end_at"]
+    activity["can_show_code"] = published and now < activity["checkin_end"]
     capacity = activity["capacity"]
     activity["remaining"] = None if capacity is None else capacity - activity["registered_count"]
     activity.pop("checkin_code", None)

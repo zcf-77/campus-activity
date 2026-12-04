@@ -9,9 +9,12 @@
   {% block styles %}{% endblock %}
   <script defer src="{{ url_for('static', filename='js/http.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/dialog.js') }}"></script>
+  {% if user %}<script defer src="{{ url_for('static', filename='js/state.js') }}"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
-<body data-server-time="{{ server_now }}">
+{% set tracked = server_now and not request.endpoint in ['activities.new','activities.edit','activities.create','activities.update'] %}
+<body data-server-time="{{ server_now }}" data-view="{{ request.endpoint }}"
+      {% if tracked %}data-boundary="{{ boundary if boundary is defined else next_boundary([activity] if activity else activities|default([]), server_now) }}"{% endif %}>
   {% if user %}{% include 'components/nav.html' %}{% endif %}
   <main class="{{ 'container' if user else 'guest' }}">
     <div id="feedback" role="alert" data-testid="feedback" hidden></div>

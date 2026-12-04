@@ -24,10 +24,11 @@ def list_page():
     now = clock.now()
     activities = [service.decorate(row, now)
                   for row in repository.catalog(get_db(), g.user["id"], now)]
+    boundary = clock.next_boundary(activities, now)
     if status == "open":
         activities = [a for a in activities if a["phase"] == "报名中"]
     return render_template("registrations/list.html", activities=activities, status=status,
-                           server_now=now)
+                           server_now=now, boundary=boundary)
 
 
 @bp.get("/activities/<int:id>")

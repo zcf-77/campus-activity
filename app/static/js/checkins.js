@@ -1,4 +1,16 @@
 const checkinForm = document.getElementById("checkin-form");
+if (checkinForm) {
+  const field = checkinForm.elements.checkin_code;
+  const clearError = () => {
+    field.removeAttribute("aria-invalid");
+    document.getElementById("checkin-error").textContent = "";
+  };
+  field.addEventListener("input", clearError);
+  checkinForm.closest("dialog").addEventListener("close", () => {
+    checkinForm.reset();
+    clearError();
+  });
+}
 checkinForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = checkinForm.elements.checkin_code;

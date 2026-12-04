@@ -1,6 +1,12 @@
 const activityForm = document.getElementById("activity-form");
 const publishDialog = document.getElementById("publish-dialog");
 
+activityForm.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing && event.target.matches("input")) {
+    event.preventDefault();
+  }
+});
+
 function validateActivity(publish) {
   const fields = activityForm.elements;
   const payload = Object.fromEntries(new FormData(activityForm));

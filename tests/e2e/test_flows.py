@@ -216,6 +216,8 @@ def validation(p, app):
 
 
 def roster(p, app):
+    # 28 人已签到，截止前检查展示码，截止时复核入口关闭。
+    set_clock(app, "26 14:29:59")
     p.login("admin01")
     p.go("/admin/activities/26")
     for count in [20, 10]:
@@ -227,6 +229,9 @@ def roster(p, app):
     assert p.field("checkins-current").text == "021486"
     p.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
     p.wait.until(lambda d: d.switch_to.active_element == p.field("checkins-display"))
+    set_clock(app, "26 14:30:00")
+    p.driver.refresh()
+    assert not p.driver.find_elements(By.CSS_SELECTOR, "[data-display]")
 
 
 def settle(p, app):
