@@ -10,22 +10,38 @@
     <a href="/admin/activities?status={{ item }}" {% if status == item %}aria-current="true"{% endif %}>{{ labels.get(item, '全部') }}</a>
   {% endfor %}
 </div>
-<div class="card scroll">
-  <table class="admin-table">
-    <thead><tr><th>活动名称</th><th>活动时间</th><th>状态</th><th>报名 / 容量</th><th>签到人数</th><th>操作</th></tr></thead>
-    <tbody>
-      {% for a in activities %}
-        <tr data-activity-id="{{ a.id }}">
-          <td><a href="/admin/activities/{{ a.id }}">{{ a.title }}</a></td>
-          <td>{{ time(a.start_at) }}</td>
-          <td>{{ badge(labels[a.status]) }}</td>
-          <td>{{ a.registered_count ~ ' / ' ~ a.capacity if a.capacity else '—' }}</td>
-          <td>{{ a.checked_count if a.status != 'draft' else '—' }}</td>
-          <td><a href="/admin/activities/{{ a.id }}">查看详情</a></td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if not activities %}<p class="empty">暂无符合条件的活动</p>{% endif %}
-</div>
+{% if activities %}
+  <div class="card admin-list">
+    <table class="admin-table">
+      <thead><tr><th>活动名称</th><th>活动时间</th><th>状态</th><th>报名 / 容量</th><th>签到人数</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for a in activities %}
+          {% set draft = a.status == 'draft' %}
+          <tr class="{{ a.status }}" data-activity-id="{{ a.id }}">
+            <td><a href="/admin/activities/{{ a.id }}">{{ a.title }}</a></td>
+            <td>{{ time(a.start_at) }}</td>
+            <td>{{ badge(labels[a.status]) }}</td>
+            <td>
+              {% if draft %}{{ '容量 ' ~ a.capacity ~ ' 人' if a.capacity else '待设置' }}
+              {% else %}<span class="compact-label">报名 </span>{{ a.registered_count }} / {{ a.capacity }}{% endif %}
+            </td>
+            <td>{% if not draft %}<span class="compact-label">签到 </span>{{ a.checked_count }}{% else %}—{% endif %}</td>
+            <td>
+              {% if draft %}
+                <a href="/admin/activities/{{ a.id }}/edit">编辑草稿</a>
+              {% else %}
+                <a href="/admin/activities/{{ a.id }}">{{ '查看结果' if a.status == 'settled' else '核对结算' if a.can_settle else '查看报名' if a.reg_start <= server_now < a.reg_end else '查看名单' }}</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="card empty admin-table">
+    {% if status != 'all' %}<p>暂无符合条件的活动　<a href="/admin/activities">查看全部</a></p>
+    {% else %}<p>暂无活动</p>{% endif %}
+  </div>
+{% endif %}
 {% endblock %}

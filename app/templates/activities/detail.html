@@ -32,13 +32,28 @@
     <dt>签到时段</dt><dd>{{ period(a.checkin_start, a.checkin_end) }}</dd>
   </dl>
   <div>
-    <dl><dt>报名 / 容量</dt><dd>{{ a.registered_count ~ ' / ' ~ a.capacity if a.capacity else '—' }}</dd></dl>
+    <dl>
+      <dt>{{ '活动容量' if a.status == 'draft' else '报名 / 容量' }}</dt>
+      <dd>{{ (a.capacity ~ ' 人' if a.capacity else '待设置') if a.status == 'draft' else a.registered_count ~ ' / ' ~ a.capacity }}</dd>
+    </dl>
     <dl><dt>有效签到</dt><dd>{{ a.checked_count if a.status != 'draft' else '—' }}</dd></dl>
     <dl><dt>每人积分</dt><dd>{{ a.points ~ ' 分' if a.points else '—' }}</dd></dl>
   </div>
 </section>
+{% macro pagination(top=false) %}
+  {% if pages > 1 or page > 1 %}
+    <nav class="pagination" aria-label="报名名单{{ '顶部' if top else '底部' }}分页">
+      {% if page > 1 %}<a href="?page={{ [page - 1, pages]|min }}#roster">上一页</a>{% endif %}
+      <span>第 {{ page }} 页　共 {{ a.registered_count }} 条</span>
+      {% if page < pages %}
+        <a href="?page={{ page+1 }}#roster"{% if not top %} data-testid="activities-next"{% endif %}>下一页</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% endmacro %}
 <div class="between roster-title">
-  <h2>报名名单</h2>
+  <h2 id="roster" tabindex="-1">报名名单</h2>
+  {{ pagination(true) }}
   <p class="{{ 'paid' if a.status == 'settled' else 'muted' }}" data-testid="points-summary">
     {% if a.status == 'settled' or a.can_settle %}
       {{ time(a.settled_at) ~ ' 已结算' if a.settled_at else '待结算' }}　·　{{ a.checked_count }} 人　·　共 {{ a.checked_count * a.points }} 分
@@ -46,30 +61,27 @@
   </p>
 </div>
 {% if members %}
-  <div class="card scroll">
+  <div class="card roster-panel">
     <table class="roster" data-testid="activities-members">
       <thead><tr><th>学生</th><th>报名时间</th><th>签到状态</th><th>签到时间</th><th>积分状态</th></tr></thead>
       <tbody>
         {% for member in members %}
           <tr>
             <td>{{ member.name }} <small>{{ member.account }}</small></td>
-            <td>{{ time(member.registered_at) }}</td>
+            <td>
+              <span class="registration-time">{{ time(member.registered_at) }}</span>
+              <details><summary>报名时间</summary>{{ time(member.registered_at, true) }}</details>
+            </td>
             <td>{{ badge('已签到' if member.checked_at else '未签到' if server_now >= a.checkin_end else '待签到') }}</td>
-            <td>{{ member.checked_at[11:16] if member.checked_at else '—' }}</td>
-            <td>{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status == 'settled' else '待结算' if member.checked_at else '—' }}</td>
+            <td><span class="compact-label">签到时间 </span>{{ member.checked_at[11:16] if member.checked_at else '—' }}</td>
+            <td><span class="compact-label">积分 </span>{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status == 'settled' else '待结算' if member.checked_at else '—' }}</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 {% else %}
-  <p class="card empty">{{ '活动发布后可查看报名名单' if a.status == 'draft' else '暂无报名记录' }}</p>
+  <p class="card empty">{{ '活动发布后可查看报名名单' if a.status == 'draft' else '本页暂无记录' if a.registered_count else '暂无报名记录' }}</p>
 {% endif %}
-{% if pages > 1 or page > 1 %}
-  <nav class="pagination" aria-label="报名名单分页">
-    {% if page > 1 %}<a href="?page={{ [page - 1, pages or 1]|min }}">上一页</a>{% endif %}
-    <span>第 {{ page }} 页　共 {{ a.registered_count }} 条</span>
-    {% if page < pages %}<a href="?page={{ page+1 }}" data-testid="activities-next">下一页</a>{% endif %}
-  </nav>
-{% endif %}
+{{ pagination() }}
 {% endblock %}

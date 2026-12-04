@@ -24,8 +24,8 @@
       requestAnimationFrame(() => window.scrollTo(0, saved.top));
     }
   }
-  if (view === "activities.detail") {
-    const id = document.querySelector(".manage-title")?.dataset.activityId;
+  if (["activities.detail", "activities.edit", "activities.update"].includes(view)) {
+    const id = location.pathname.split("/")[3];
     const filter = sessionStorage.getItem("filter:" + id);
     const back = document.querySelector("a.back");
     if (back && ["draft", "published", "settled"].includes(filter)) {

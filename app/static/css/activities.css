@@ -1,51 +1,101 @@
 .admin-filter {margin:38px 0 32px;gap:8px}
 .admin-filter a {min-width:98px}
+.admin-table,.roster,.summary,.pagination {font-variant-numeric:tabular-nums}
+.admin-list,.roster-panel {overflow:clip}
+.compact-label,.roster details {display:none}
+.admin-table td {height:68px;padding-block:10px}
 .admin-table th:first-child {width:26%}
 .admin-table th:nth-child(2) {width:19%}
 .form-heading,.manage-title h1 {font-size:30px}
 .form-heading {margin-bottom:20px}
-.activity-form {padding:0 35px 22px}
-.activity-form section {display:grid;grid-template-columns:16% 1fr;border-bottom:1px solid var(--border);padding:24px 0}
+.activity-form {padding:0 32px}
+.activity-form section {display:grid;grid-template-columns:14% minmax(0,1fr);border-bottom:1px solid var(--border);padding:18px 0}
 .activity-form h2 {font-size:20px}
 .activity-form label {display:block;margin-bottom:5px}
-.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
 .fields>div:has(textarea) {grid-column:1 / -1}
-.activity-form textarea {display:block}
-.windows {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.windows input {display:block;height:40px;margin-bottom:4px;padding:5px 12px}
+.activity-form textarea {display:block;height:auto;min-height:74px}
+.windows {grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.windows fieldset {margin:0;padding:0;min-width:0;border:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:center}
+.windows legend {padding:0;margin-bottom:6px;font-weight:bold}
+.windows label {margin:0;font-weight:normal}
+.windows input {height:42px;padding:5px 8px;font-size:16px}
+.windows .error {grid-column:2;margin-bottom:6px}
+.activity-form input,.activity-form textarea {scroll-margin-bottom:108px}
 .activity-form .error:not(:empty) {padding:6px 0}
-.activity-form .actions {margin-top:22px}
+.activity-form .actions {position:sticky;bottom:0;z-index:1;background:white;margin:0 -12px;padding:14px 12px max(14px,env(safe-area-inset-bottom));box-shadow:0 -1px var(--border)}
 .activity-form .actions a {margin-right:auto}
 .manage-title {justify-content:flex-start;margin-bottom:22px}
+.manage-title h1 {min-width:0}
 .manage-title .badge {margin-right:auto}
 .manage-title>.button,.manage-title>button {min-width:160px}
 .summary {padding:28px 35px;display:grid;grid-template-columns:52% 48%;align-items:center}
 .summary>dl {display:grid;grid-template-columns:110px 1fr;row-gap:16px}
 .summary>div {display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
 .summary>div dd {font-size:29px;font-weight:bold;margin-top:14px}
-.roster-title {margin:32px 0 22px}
+.roster-title {margin:24px 0 16px;justify-content:flex-start;flex-wrap:wrap}
+#roster {scroll-margin-top:20px}
+.roster-title p {margin-left:auto}
+.roster th {position:sticky;top:0;z-index:1}
 .roster-title p {font-weight:bold}
 .paid {color:var(--green)}
-.roster td {height:58px;padding-block:12px}
+.roster td {height:64px;padding-block:12px}
 .roster small {font-weight:normal;color:var(--mute)}
-.pagination {display:flex;gap:18px;color:var(--mute);font-size:15px;justify-content:flex-end;padding:14px 0}
+.pagination {display:flex;gap:18px;color:var(--mute);font-size:15px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding:10px 0}
+.pagination a {display:inline-flex;align-items:center;min-height:44px}
+.roster-title .pagination {padding:0}
 #settlement-dialog details {margin-top:18px;color:var(--mute);font-size:15px}
 #settlement-dialog summary {cursor:pointer}
 #settlement-dialog ul {padding-left:16px;max-height:190px;overflow:auto}
+@media(max-width:1160px){
+  .activity-form section {grid-template-columns:minmax(0,1fr);gap:12px}
+}
 @media(max-width:1000px){
-  .summary,.activity-form section {grid-template-columns:1fr;gap:22px}
-  .manage-title,.roster-title {flex-wrap:wrap}
-  .windows {grid-template-columns:repeat(auto-fit,minmax(244px,1fr))}
+  .summary {grid-template-columns:minmax(0,1fr);gap:22px}
+  .manage-title {flex-wrap:wrap}
+  .windows {grid-template-columns:minmax(0,1fr)}
+  .windows fieldset {grid-template-columns:auto 1fr auto 1fr}
+  .windows .error {grid-row:2}
+  .windows .error:last-child {grid-column:4}
+}
+@media(max-width:930px){
+  .admin-table,.roster,.admin-table tbody,.roster tbody {display:block;min-width:0}
+  .admin-table thead,.roster thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .admin-table tr,.roster tr {display:grid;align-items:center;gap:6px 10px;padding:14px 16px}
+  .admin-table tr+tr,.roster tr+tr {border-top:1px solid var(--border)}
+  .admin-table td,.roster td {height:auto;padding:0;font-size:14px;color:var(--mute);border:0;min-width:0}
+  .admin-table td:first-child,.roster td:first-child {font-size:17px;color:var(--ink)}
+  .compact-label {display:inline}
+  .admin-table tr {grid-template-columns:minmax(0,1fr) auto auto}
+  .admin-table td:first-child {grid-column:1/3}
+  .admin-table td:nth-child(3) {grid-area:1/3;justify-self:end}
+  .admin-table td:last-child {grid-column:1/-1;justify-self:end}
+  .admin-table td:last-child a {display:inline-flex;align-items:center;min-height:44px;font-size:16px}
+  .admin-table tr.draft td:nth-child(5) {display:none}
+  .admin-table tr.draft td:nth-child(4) {grid-column:2/-1;justify-self:end}
+  .roster tr {grid-template-columns:minmax(0,1fr) auto;padding-bottom:6px}
+  .roster td:nth-child(2) {grid-area:3/1/4/-1}
+  .roster td:nth-child(3),.roster td:last-child {justify-self:end}
+  .roster .registration-time {display:none}
+  .roster details {display:block}
+  .roster summary {cursor:pointer;color:var(--blue);line-height:44px}
+  .roster-title p {margin:0;flex-basis:100%}
+  .roster-title .pagination {margin-left:auto}
 }
 @media(max-width:680px){
-  .summary,.activity-form {padding:0 16px 16px}
-  .summary {padding-top:16px}
+  .summary {padding:16px}
+  .activity-form {padding:0 16px}
   .summary>div dd {font-size:21px}
-  .fields {grid-template-columns:1fr}
-  .activity-form .actions {flex-wrap:wrap;gap:8px}
-  .activity-form .actions button {padding:0 12px;min-width:0}
-  .admin-filter a {min-width:0}
-  .summary>dl {grid-template-columns:80px 1fr}
+  .fields {grid-template-columns:minmax(0,1fr)}
+  .windows fieldset {grid-template-columns:auto minmax(0,1fr)}
+  .windows .error,.windows .error:last-child {grid-row:auto;grid-column:2}
+  .activity-form .actions {gap:8px}
+  .activity-form .actions .button,.activity-form .actions button {padding:0 10px;min-width:0;font-size:16px}
+  .admin-filter {gap:4px;margin:20px 0}
+  .admin-filter a {min-width:0;flex:1;padding:10px 4px}
+  .summary>dl {grid-template-columns:80px minmax(0,1fr)}
   .form-heading,.manage-title h1 {font-size:25px}
-  .pagination {position:sticky;bottom:0;background:var(--bg)}
+  .roster-title {gap:8px}
+  .pagination {gap:10px}
+  .pagination span {white-space:nowrap}
 }

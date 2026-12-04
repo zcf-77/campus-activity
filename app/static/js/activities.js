@@ -42,11 +42,14 @@ function validateActivity(publish) {
   document.getElementById("form-message").textContent = "";
   for (const span of activityForm.querySelectorAll("span.error")) {
     const key = span.id.replace("-error", "");
-    span.textContent = issues[key] || "";
-    fields.namedItem(key).setAttribute("aria-invalid", String(Boolean(issues[key])));
+    const first = key === Object.keys(issues)[0];
+    span.textContent = first ? issues[key] : "";
+    fields.namedItem(key).setAttribute("aria-invalid", String(first));
   }
   if (Object.keys(issues).length) {
-    activityForm.querySelector('[aria-invalid="true"]').focus();
+    const field = activityForm.querySelector('[aria-invalid="true"]');
+    field.focus({preventScroll: true});
+    field.scrollIntoView({block: "center"});
     return null;
   }
   return payload;
@@ -79,4 +82,21 @@ activityForm.addEventListener("submit", (event) => {
     event.preventDefault();
     action.value = "save";
   }
+});
+const description = activityForm.elements.description;
+function resizeDescription() {
+  description.style.height = "auto";
+  description.style.height = description.scrollHeight + 2 + "px";
+}
+description.addEventListener("input", resizeDescription);
+window.addEventListener("resize", resizeDescription);
+resizeDescription();
+
+activityForm.addEventListener("input", event => {
+  const input = event.target;
+  const hint = document.getElementById(input.name + "-error");
+  if (!hint) return;
+  input.removeAttribute("aria-invalid");
+  hint.textContent = "";
+  document.getElementById("form-message").textContent = "";
 });
