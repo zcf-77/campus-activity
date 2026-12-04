@@ -37,7 +37,7 @@ py -3.13 -m venv .venv
 
 第二条命令执行完整测试，包含 Edge 无头浏览器与本机性能采样。测试夹具自行启动 127.0.0.1:5001，按用例创建临时 test.db。请保持该端口空闲。手动运行 `run.py --mode test` 只创建独立空库 `instance/test.db`，不加载账号或自动化快照。
 
-浏览器输入与预期见 [cases.csv](tests/data/cases.csv)。默认报告位于 `evidence/report.html`，采样明细在 `evidence/performance/`。可把 `CAMPUS_EVIDENCE` 设置为单批次目录，并将 --html 指向同一目录。数据库、测试证据和虚拟环境均保留在本机。
+主流程输入与预期见 [cases.csv](tests/data/cases.csv)，界面专项回归见 [test_ui.py](tests/e2e/test_ui.py)。默认报告位于 `evidence/report.html`，采样明细在 `evidence/performance/`。可把 `CAMPUS_EVIDENCE` 设置为单批次目录，并将 --html 指向同一目录。数据库、测试证据和虚拟环境均保留在本机。
 
 ## 工程说明
 
@@ -45,4 +45,4 @@ py -3.13 -m venv .venv
 - [分支及交付规则](docs/workflow.md)
 - [演示步骤与测试说明](docs/demo.md)
 
-本仓库按 18 个开发节点组织。2026 年 12 月 10 日至 20 日的 Git 作者与提交日期是课程项目的模拟时间线。实际测试时间以本机生成的报告为准。
+本仓库共 24 个节点，包括首版开发 18 个和界面优化 6 个。2026 年 12 月 10 日至 20 日的 Git 作者与提交日期是课程项目的模拟时间线。实际测试时间以本机生成的报告为准。

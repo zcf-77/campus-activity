@@ -37,6 +37,11 @@ class Page:
         self.wait.until(ec.text_to_be_present_in_element(
             (By.CSS_SELECTOR, f'[data-testid="{key}"]'), text))
 
+    def logout(self):
+        self.click("auth-logout")
+        self.wait.until(ec.url_to_be(self.origin + "/login"))
+        self.field("auth-account")
+
     def login(self, account, password=PASSWORD):
         self.go("/login")
         self.field("auth-account").send_keys(account)
@@ -118,7 +123,7 @@ def auth(p, app):
     assert p.field("auth-password").get_attribute("value") == ""
     assert p.field("auth-account").get_attribute("value") == "stu01"
     p.login("stu01")
-    p.click("auth-logout")
+    p.logout()
     p.driver.back()
     p.wait.until(ec.url_to_be(p.origin + "/login"))
     p.login("admin01")
@@ -173,7 +178,7 @@ def points(p, app):
     p.find(".back").click()
     assert p.driver.current_url.endswith("/me/points")
     for account in ["stu29", "stu32"]:
-        p.click("auth-logout")
+        p.logout()
         p.login(account)
         p.go("/me/registrations")
         assert ("未获得" if account == "stu29" else "暂无报名记录") in p.find("main").text
@@ -194,7 +199,7 @@ def draft(p, app):
     p.find("dialog[open] [data-close]").click()
     assert scalar(app, "SELECT status FROM activities") == "draft"
     assert p.publish() == number
-    p.click("auth-logout")
+    p.logout()
     p.login("stu01")
     assert p.find(".event h2").text == FORM["title"]
 
@@ -241,7 +246,7 @@ def settle(p, app):
     p.find("dialog[open] [data-close]").click()
     assert not scalar(app, "SELECT count(*) FROM point_records")
     p.settle(28, 56)
-    p.click("auth-logout")
+    p.logout()
     p.login("stu01")
     p.go("/me/points")
     assert p.field("points-total").text == "2"
@@ -260,7 +265,7 @@ def expired(p, app):
     original = p.driver.current_window_handle
     p.driver.switch_to.new_window("tab")
     p.go("/activities")
-    p.click("auth-logout")
+    p.logout()
     p.driver.close()
     p.driver.switch_to.window(original)
     p.click("registrations-submit")

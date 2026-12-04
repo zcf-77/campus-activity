@@ -28,7 +28,7 @@ P07 可用 status=all、draft、published、settled。P10 用 page 从 1 开始�
 |---|---|---|
 | J01 | POST /api/activities/{id}/registrations | 空对象，返回首次凭证和当前余量 |
 | J02 | POST /api/activities/{id}/checkins | checkin_code 六位数字字符串，返回首次签到时间 |
-| J03 | GET /api/admin/activities/{id}/code | 返回本场码及签到窗口 |
+| J03 | GET /api/admin/activities/{id}/code | 已发布且活动未结束时返回本场码及签到窗口。管理页面在签到截止时提前关闭展示入口 |
 | J04 | GET /api/admin/activities/{id}/settlement | 返回预览或已发放结果 |
 | J05 | POST /api/admin/activities/{id}/settlement | 空对象，确认并返回本次结算 |
 
