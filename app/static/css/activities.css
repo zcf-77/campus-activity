@@ -46,7 +46,7 @@
 .roster-title .pagination {padding:0}
 #settlement-dialog details {margin-top:18px;color:var(--mute);font-size:15px}
 #settlement-dialog summary {cursor:pointer}
-#settlement-dialog ul {padding-left:16px;max-height:190px;overflow:auto}
+#settlement-dialog ul {list-style:none;padding:0;max-height:190px;overflow:auto}
 @media(max-width:1160px){
   .activity-form section {grid-template-columns:minmax(0,1fr);gap:12px}
 }
@@ -98,4 +98,14 @@
   .roster-title {gap:8px}
   .pagination {gap:10px}
   .pagination span {white-space:nowrap}
+}
+
+#settlement-dialog .calculation {background:#edf4ff;padding:14px 8px;border-radius:10px;text-align:center;font-variant-numeric:tabular-nums}
+#settlement-dialog .calculation strong {color:var(--blue);font-size:20px}
+#settlement-dialog li {display:grid;grid-template-columns:1fr 1fr auto 52px;gap:6px;align-items:center;border-bottom:1px solid #dde5ef;padding:10px 0;overflow-wrap:anywhere}
+#settlement-dialog li span:last-child {text-align:right;color:var(--blue);font-weight:bold}
+@media (max-width:540px) {
+  #settlement-dialog li {grid-template-columns:1fr 1fr auto}
+  #settlement-dialog li span:nth-child(3) {grid-row:2;grid-column:1/4;font-size:14px}
+  #publish-dialog dl {gap:12px 8px;font-size:15px}
 }

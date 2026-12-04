@@ -113,3 +113,12 @@ button:disabled,.button:disabled {opacity:.65}
   .bar .brand {font-size:14px}
   .error-page {padding:28px 16px}
 }
+
+dialog .actions {position:sticky;bottom:0;background:white;padding-top:12px;margin-top:16px}
+dialog h3,dialog dd {overflow-wrap:anywhere}
+dialog[aria-busy] button {cursor:wait}
+@media (max-width:440px) {
+  dialog .actions {gap:8px}
+  dialog .actions button:last-child {flex:1.45}
+}
+dialog[aria-busy] [data-close] {visibility:hidden}

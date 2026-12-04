@@ -1,5 +1,6 @@
 document.addEventListener("click", (event) => {
-  if (event.target.closest("[data-close]")) event.target.closest("dialog").close();
+  const dialog = event.target.closest("dialog");
+  if (event.target.closest("[data-close]") && !dialog?.hasAttribute("aria-busy")) dialog?.close();
   const opener = event.target.closest("[data-open]");
   if (opener) document.getElementById(opener.dataset.open).showModal();
 });
@@ -10,3 +11,22 @@ document.addEventListener("click", (event) => {
     row.querySelector("a")?.click();
   }
 });
+
+function lockDialog(dialog, button, label) {
+  const previous = button.textContent;
+  const controls = [...dialog.querySelectorAll("button:enabled, input:enabled")];
+  const prevent = event => event.preventDefault();
+  dialog.setAttribute("aria-busy", "true");
+  dialog.addEventListener("cancel", prevent);
+  controls.forEach(control => control.disabled = true);
+  button.textContent = label;
+  function unlock() {
+    dialog.removeEventListener("close", unlock);
+    dialog.removeEventListener("cancel", prevent);
+    dialog.removeAttribute("aria-busy");
+    controls.forEach(control => control.disabled = false);
+    button.textContent = previous;
+  }
+  dialog.addEventListener("close", unlock);
+  return unlock;
+}

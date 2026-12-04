@@ -32,7 +32,7 @@ function validateActivity(publish) {
         issues[end] = "截止时间须晚于开始时间";
       }
     }
-    if (payload.reg_end && payload.reg_end.replace("T", " ") <= document.body.dataset.serverTime) {
+    if (payload.reg_end && payload.reg_end.replace("T", " ").replaceAll("-", "\u2011") <= document.body.dataset.serverTime) {
       issues.reg_end = "报名截止时间须晚于当前时间";
     }
     if (payload.start_at && payload.reg_end > payload.start_at) issues.reg_end = "报名截止时间不能晚于活动开始时间";
@@ -59,7 +59,15 @@ document.getElementById("publish").addEventListener("click", () => {
   const data = validateActivity(true);
   if (!data) return;
   publishDialog.querySelector("h3").textContent = data.title;
-  publishDialog.querySelector('[data-value="reg_end"]').textContent = data.reg_end.replace("T", " ");
+  publishDialog.querySelector('[data-value="location"]').textContent = data.location;
+  for (const [key, start, end] of [
+    ["registration", data.reg_start, data.reg_end],
+    ["activity", data.start_at, data.end_at],
+    ["checkin", data.checkin_start, data.checkin_end]
+  ]) {
+    const until = start.slice(0, 10) === end.slice(0, 10) ? end.slice(11) : end.replace("T", " ").replaceAll("-", "\u2011");
+    publishDialog.querySelector('[data-value="' + key + '"]').textContent = start.replace("T", " ").replaceAll("-", "\u2011") + " 至 " + until;
+  }
   publishDialog.querySelector('[data-value="capacity"]').textContent = data.capacity + " 人";
   publishDialog.querySelector('[data-value="points"]').textContent = data.points + " 分";
   publishDialog.showModal();

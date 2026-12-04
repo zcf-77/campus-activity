@@ -52,7 +52,7 @@
       return;
     }
     fetching = true;
-    if (atBoundary) document.querySelector("#display-dialog[open]")?.close();
+    if (atBoundary) document.querySelector("#display-dialog[open], #checkin-dialog[open]")?.close();
     try {
       const response = await fetch(location.href, {cache: "no-store", signal: AbortSignal.timeout(8000)});
       if (response.redirected) {

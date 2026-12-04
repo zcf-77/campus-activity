@@ -1,11 +1,10 @@
 {% from "components/modal.html" import modal %}
 {% call modal('settlement-dialog','确认结算积分') %}
   <h3>{{ activity.title }}</h3>
-  <dl>
-    <dt>有效签到</dt><dd data-value="count"></dd>
-    <dt>每人积分</dt><dd data-value="points"></dd>
-    <dt>本次发放</dt><dd data-value="total"></dd>
-  </dl>
+  <div class="calculation" aria-label="人数乘以每人积分等于发放总额">
+    <span data-value="count"></span> × <span data-value="points"></span> ＝ <strong data-value="total"></strong>
+  </div>
+  <p class="muted" data-empty hidden>本场无人有效签到。完成后活动将标记为已结算，不发放积分。</p>
   <details>
     <summary>核对发放名单</summary>
     <ul></ul>

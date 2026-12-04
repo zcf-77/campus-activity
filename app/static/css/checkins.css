@@ -2,5 +2,5 @@
 #checkin-code {height:60px;font-size:23px;letter-spacing:6px}
 #checkin-code::placeholder {font-size:17px;letter-spacing:normal}
 #checkin-error {padding-top:8px;min-height:36px}
-#display-dialog output {display:block;font-size:clamp(32px,8vw,54px);color:var(--blue);font-weight:bold;letter-spacing:.15em;text-align:center;padding:18px 0;background:#e6eeff;border-radius:12px}
+#display-dialog output {display:block;font-size:clamp(32px,11vw,54px);color:var(--blue);font-weight:bold;letter-spacing:.15em;text-align:center;padding:18px 0;background:#e6eeff;border-radius:12px}
 #display-dialog .muted {text-align:center}

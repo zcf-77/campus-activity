@@ -1,5 +1,5 @@
 async function apiRequest(path, body) {
-  const options = {headers: {Accept: "application/json"}, cache: "no-store"};
+  const options = {signal: AbortSignal.timeout(10000), headers: {Accept: "application/json"}, cache: "no-store"};
   if (body !== undefined) {
     options.method = "POST";
     options.headers["Content-Type"] = "application/json";

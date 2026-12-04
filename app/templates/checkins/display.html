@@ -2,6 +2,6 @@
 {% call modal('display-dialog','本场签到码') %}
   <h3>{{ activity.title }}</h3>
   <output data-testid="checkins-current"></output>
-  <p class="muted">{{ period(activity.checkin_start, activity.checkin_end) }} 有效</p>
+  <p class="muted"><strong data-window></strong>　{{ period(activity.checkin_start, activity.checkin_end) }}</p>
   <div class="actions"><button data-close>关闭</button></div>
 {% endcall %}
