@@ -7,6 +7,7 @@ from flask import current_app, g
 from werkzeug.security import generate_password_hash
 
 from config import ROOT
+from .migrations import upgrade
 
 
 def get_db():
@@ -64,7 +65,7 @@ def init_app(app):
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     with app.app_context():
         db = get_db()
-        db.executescript((ROOT / "database/schema.sql").read_text(encoding="utf-8"))
+        upgrade(db)
         if app.config["MODE"] == "demo":
             with transaction():
                 if not db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
