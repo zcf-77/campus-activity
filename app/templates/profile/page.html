@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "components/modal.html" import modal %}
+{% block title %}个人中心{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/profile.css">{% endblock %}
+{% block scripts %}<script defer src="/static/js/profile.js"></script>{% endblock %}
+{% block content %}
+{% set admin = user.role == 'admin' %}
+{% set identity = [('账号',person.account),('所属部门',person.department)] if admin else [('学号',person.student_no),('学院',person.college),('专业',person.major),('班级',person.class_name)] %}
+<div class="row between mb">
+  <h1 data-profile-version="{{ person.version }}">个人中心</h1>
+  <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>退出登录</button></form>
+</div>
+<div class="split">
+  <section class="card">
+    <div class="row">
+      <button class="portrait" data-open="avatar" aria-label="更换个人头像">
+        {% if person.avatar_key %}<img src="/api/me/avatar" alt="">{% else %}{{ person.name[0] }}{% endif %}
+      </button>
+      <div class="grow"><h2>{{ person.name }}</h2><p>{{ '管理员' if admin else '学生' }}　·　{{ (person.department if admin else person.college) or '未登记' }}</p></div>
+      <button data-open="avatar">更换头像</button>
+    </div>
+    <hr class="mt mb">
+    <div class="row between"><h2>基本资料</h2><button class="t" data-open="contact">编辑联系方式</button></div>
+    {% for label, value in identity + [('手机',person.mobile),('邮箱',person.email)] %}
+    <div class="list"><span class="grow">{{ label }}</span><span>{{ value or ('未填写' if label in ['手机','邮箱'] else '未登记') }}</span></div>
+    {% endfor %}
+  </section>
+  <div>
+    <section class="card">
+      <div class="row between">
+        <h2>{{ '管理' if admin else '参与' }}概览</h2>
+        {% if not admin %}<a class="btn t" href="/me/points">我的积分 ›</a>{% endif %}
+      </div>
+      {% for name,total,href in counts %}
+      <div class="list"><span class="grow">{{ name }}</span>
+        {% if href %}<a href="{{ href }}">{{ total }}</a>{% else %}<b>{{ total }}</b>{% endif %}
+      </div>
+      {% endfor %}
+      {% if admin %}
+      <h3 class="mt">近期操作</h3>
+      {% for log in logs %}
+      <div class="list">
+        {% if log.id %}<a href="/admin/activities/{{ log.id }}">{{ log.title }}</a>
+        {% else %}<span>{{ {'avatar_update':'更换头像','password_change':'修改密码','profile_update':'更新资料'}.get(log.action,'账号与活动管理') }}</span>{% endif %}
+        <small>{{ log.created_at }}</small>
+      </div>
+      {% else %}<p>暂无操作记录</p>{% endfor %}
+      {% endif %}
+    </section>
+    <section class="card mt">
+      <h2 class="mb">账号安全</h2><button data-open="change-password">修改密码</button>
+      {% if admin %}<label><input type="checkbox" id="time-help" {% if not person.hide_time_help %}checked{% endif %}>新建活动时提醒时间规则</label>{% endif %}
+    </section>
+  </div>
+</div>
+{% macro controls(text='保存') %}
+<p role="alert"></p>
+<div class="actions right"><button type="button" data-close>取消</button><button class="s">{{ text }}</button></div>
+{% endmacro %}
+{% call modal('contact','编辑联系方式') %}
+<form>
+  <label>手机<input type="tel" name="mobile" autocomplete="tel" value="{{ person.mobile or '' }}" maxlength="11"></label>
+  <label>邮箱<input type="email" name="email" autocomplete="email" value="{{ person.email or '' }}" maxlength="254"></label>
+  {{ controls() }}
+</form>
+{% endcall %}
+{% call modal('change-password','修改密码') %}
+<form>
+  <label>当前密码<input type="password" required name="current_password" autocomplete="current-password"></label>
+  <label>新密码<input type="password" required name="new_password" minlength="12" maxlength="64" placeholder="12～64 个字符" autocomplete="new-password"></label>
+  <label>确认密码<input type="password" required name="confirm_password" minlength="12" maxlength="64" autocomplete="new-password"></label>
+  {{ controls('保存并重新登录') }}
+</form>
+{% endcall %}
+{% call modal('avatar','更换头像') %}
+<form>
+  <label>选择 JPEG 或 PNG，不超过 5 MB<input required type="file" accept="image/png,image/jpeg" name="file"></label>
+  <div id="crop" hidden>
+    <canvas width="384" height="384" aria-label="裁剪预览"></canvas>
+    {% for label in ['缩放','水平位置','垂直位置'] %}
+      <label>{{ label }}<input type="range" min="0" max="100" value="{{ 0 if loop.first else 50 }}"></label>
+    {% endfor %}
+  </div>
+  {% if person.avatar_key %}<button class="t" type="button" id="remove-avatar">恢复默认头像</button>{% endif %}
+  {{ controls() }}
+</form>
+{% endcall %}
+{% endblock %}
