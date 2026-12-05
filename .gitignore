@@ -10,3 +10,7 @@ evidence/
 *.db-*
 *.log
 msedgedriver.exe
+*.sqlite*
+*.bundle
+.env.*
+*.bak

@@ -18,7 +18,8 @@ def configuration(mode, overrides=None):
         "SECRET_KEY": os.getenv(f"CAMPUS_{mode.upper()}_KEY") or secrets.token_hex(32),
         "SESSION_COOKIE_NAME": f"campus_{mode}",
         "SESSION_COOKIE_HTTPONLY": True, "SESSION_COOKIE_SAMESITE": "Lax",
-        "MAX_CONTENT_LENGTH": 128 * 1024,
+        "MAX_CONTENT_LENGTH": 6 * 1024 * 1024,
+        "BODY_LIMIT": 128 * 1024,
     }
     settings.update(overrides or {})
     db = Path(settings["DATABASE"]).resolve()
@@ -27,4 +28,9 @@ def configuration(mode, overrides=None):
             or db.name != f"{mode}.db" or (mode == "demo" and settings.get("CLOCK"))):
         raise ValueError("运行环境、监听地址或数据库路径不匹配")
     settings["DATABASE"] = str(db)
+    media = (db.parent / "media" / mode).resolve()
+    if (Path(settings.get("MEDIA_ROOT", media)).resolve() != media
+            or not media.is_relative_to(db.parent) or media.name != mode):
+        raise ValueError("媒体目录与环境不匹配")
+    settings["MEDIA_ROOT"] = media
     return settings

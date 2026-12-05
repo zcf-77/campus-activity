@@ -20,6 +20,9 @@ def _unique(pairs):
 def prepare():
     g.request_id = uuid4().hex
     g.user = None
+    if request.mimetype != "multipart/form-data":
+        from flask import current_app
+        request.max_content_length = current_app.config["BODY_LIMIT"]
     if request.routing_exception or request.endpoint == "static":
         return
     if "user_id" in session:
