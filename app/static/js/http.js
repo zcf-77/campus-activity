@@ -1,10 +1,11 @@
-async function apiRequest(path, body) {
+async function apiRequest(path, body, method = "POST", key = crypto.randomUUID()) {
   const options = {signal: AbortSignal.timeout(10000), headers: {Accept: "application/json"}, cache: "no-store"};
   if (body !== undefined) {
-    options.method = "POST";
-    options.headers["Content-Type"] = "application/json";
+    options.method = method;
+    options.headers["Idempotency-Key"] = key;
+    if (!(body instanceof FormData)) options.headers["Content-Type"] = "application/json";
     options.headers["X-CSRF-Token"] = document.querySelector('meta[name="csrf-token"]').content;
-    options.body = JSON.stringify(body);
+    options.body = body instanceof FormData ? body : JSON.stringify(body);
   }
   let response;
   let result;

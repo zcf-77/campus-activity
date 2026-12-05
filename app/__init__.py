@@ -5,7 +5,7 @@ from flask import Flask, g, request, session
 from config import configuration
 from . import activities, auth, checkins, db, points, registrations
 from .auth.repository import profile
-from .common import clock, csrf, responses
+from .common import clock, csrf, responses, v2
 from .common.access import login_required
 from .common.errors import BusinessError
 
@@ -33,8 +33,12 @@ def prepare():
         raise BusinessError("RES01")
     if any(len(request.args.getlist(k)) != 1 for k in request.args):
         raise BusinessError("REQ01")
-    if request.method == "POST":
-        if request.path.startswith("/api/"):
+    if request.method in {"POST", "PATCH", "DELETE", "PUT"}:
+        if request.mimetype == "multipart/form-data":
+            if (request.form.keys() & request.files.keys() or any(len(d.getlist(k)) != 1
+                    for d in (request.form, request.files) for k in d)):
+                raise BusinessError("REQ01")
+        elif request.path.startswith("/api/"):
             if request.mimetype != "application/json":
                 raise BusinessError("REQ03")
             if not isinstance(request.get_json(), dict):
@@ -52,6 +56,13 @@ def create_app(mode="demo", overrides=None):
     app.config.update(configuration(mode, overrides))
     app.json.ensure_ascii = False
     app.add_template_global(clock.next_boundary)
+    app.add_template_global(v2.phase)
+    app.add_template_global(v2.CATEGORIES, "CATEGORIES")
+
+    @app.get("/api/me/receipts/<key>")
+    def receipt(key):
+        return responses.ok(v2.receipt(key))
+
     loads = app.json.loads
     app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)

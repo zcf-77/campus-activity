@@ -12,7 +12,7 @@ def ok(data, message="", status=200):
 
 def failure(error):
     if isinstance(error, HTTPException):
-        code = {400: "REQ01", 405: "REQ02", 413: "REQ01", 415: "REQ03"}.get(error.code, "RES01")
+        code = {400: "REQ01", 405: "REQ02", 413: "FILE01" if request.mimetype == "multipart/form-data" else "REQ01", 415: "REQ03"}.get(error.code, "RES01")
         error = BusinessError(code)
     if not isinstance(error, BusinessError):
         code = "SYS01" if isinstance(error, sqlite3.OperationalError) else "SYS03"
