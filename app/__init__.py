@@ -1,10 +1,9 @@
 from uuid import uuid4
 
-from flask import Flask, g, request, session
+from flask import Flask, g, request, redirect
 
 from config import configuration
 from . import activities, auth, checkins, db, points, registrations
-from .auth.repository import profile
 from .common import clock, csrf, responses, v2
 from .common.access import login_required
 from .common.errors import BusinessError
@@ -25,8 +24,8 @@ def prepare():
         request.max_content_length = current_app.config["BODY_LIMIT"]
     if request.routing_exception or request.endpoint == "static":
         return
-    if "user_id" in session:
-        g.user = profile(session["user_id"])
+    if (result := auth.load_user()) is not None:
+        return result
     if not g.user and request.endpoint not in {"auth.index", "auth.login"}:
         return login_required()
     if not 1 <= request.view_args.get("id", 1) <= 2**63 - 1:
@@ -71,6 +70,8 @@ def create_app(mode="demo", overrides=None):
     app.register_blueprint(registrations.bp)
     app.register_blueprint(checkins.bp)
     app.register_blueprint(points.bp)
+    app.add_url_rule("/admin", "dashboard", lambda: redirect("/admin/activities"))
+    app.add_url_rule("/home", "student_home", lambda: redirect("/activities"))
     app.before_request(prepare)
     app.register_error_handler(Exception, responses.failure)
 

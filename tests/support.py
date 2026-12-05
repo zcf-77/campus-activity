@@ -28,6 +28,7 @@ def client(app, snapshot=None, user="S01"):
     c = app.test_client()
     with c.session_transaction() as session:
         session["user_id"] = int(user[1:]) + (2 if user.startswith("S") else 0)
+        session["session_version"] = 1
         session["csrf_token"] = TOKEN
     return c
 

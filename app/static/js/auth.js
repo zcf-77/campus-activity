@@ -1,16 +1,34 @@
-const password = document.getElementById("password");
-const reveal = document.querySelector(".secret button");
-function setVisible(visible) {
-  password.type = visible ? "text" : "password";
-  reveal.textContent = visible ? "隐藏" : "显示";
-  reveal.setAttribute("aria-label", reveal.textContent + "密码");
-}
-reveal.addEventListener("click", () => setVisible(password.type === "password"));
-password.form.addEventListener("input", () => {
-  password.removeAttribute("aria-invalid");
-  document.getElementById("login-error").textContent = "";
-});
-password.form.addEventListener("submit", () => setVisible(false));
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) setVisible(false);
-});
+(() => {
+  const reveal = document.querySelector(".login-tools input");
+  const password = document.getElementById("password");
+  if (reveal) {
+    function sync() { password.type = reveal.checked ? "text" : "password"; }
+    reveal.addEventListener("change", sync);
+    password.form.addEventListener("input", () => {
+      password.removeAttribute("aria-invalid");
+      document.getElementById("login-error").textContent = "";
+    });
+    password.form.addEventListener("submit", () => {
+      reveal.checked = false;
+      sync();
+      password.form.querySelector("[type=submit]").disabled = true;
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { reveal.checked = false; sync(); }
+    });
+  }
+  document.getElementById("first-password")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    const save = form.querySelector("button");
+    if (save.disabled) return;
+    save.disabled = true;
+    try {
+      await apiRequest("/api/me/password", Object.fromEntries(new FormData(form)));
+      location.replace("/login");
+    } catch (error) {
+      form.querySelector(".error").textContent = error.message;
+      save.disabled = false;
+    }
+  });
+})();

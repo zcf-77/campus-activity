@@ -1,30 +1,23 @@
-.login {min-height:100vh;display:grid;grid-template-columns:51.4% 1fr;background:white;align-items:center}
-.login section {align-self:stretch;position:relative;background:#e8f2ff;display:grid;place-items:center;padding:70px 8% 0}
-.login .brand {position:absolute;left:12.4%;top:9.5%;font-size:clamp(16px,1.7vw,24px)}
-.login img {width:100%;max-width:680px}
-.login form {width:min(376px,86%);margin:auto;position:relative;left:4%}
-.login h1 {font-size:34px;margin-bottom:32px}
-.login label {display:block;margin-top:24px}
-.login input {margin-top:7px}
-.login .error {display:block;min-height:51px;padding-top:7px}
-.login button[type=submit] {width:100%;height:52px}
-@media(max-width:850px){
-  .login {display:flex;flex-direction:column}
-  .login section {padding:26px 10px}
-  .login .brand {position:static;white-space:normal}
-  .login img {width:min(210px,60vw);margin-top:20px}
-  .login h1 {font-size:26px;margin-bottom:20px}
-  .login form {left:0;margin:32px auto}
-}
-.secret {position:relative;margin-top:7px}
-.secret input {margin:0;padding-right:72px}
-.secret button {position:absolute;top:2px;right:4px;min-height:44px;width:60px;color:var(--blue)}
-@media(max-width:850px) and (max-height:730px) {
-  .login section {padding:16px}
-  .login img {display:none}
-  .login form {margin:20px auto}
-  .login label {margin-top:16px}
-}
-@media(max-width:850px) {
-  .login:has(input:focus) img {max-height:16svh;object-fit:contain}
+main:has(.signin){padding:0;width:100%;max-width:none;margin:0}
+.signin{min-height:100dvh;display:grid;grid-template-columns:1fr 1fr;background:#fff;color:#162d49}
+.signin section{display:flex;flex-direction:column;justify-content:center;padding:8% 9% 35%;background:linear-gradient(115deg,#143ca2,#2865df 60%,#5e9cfb);color:white;position:relative;overflow:hidden}
+.signin section b{position:absolute;top:7%;font-size:21px}
+.signin section h1{font-size:clamp(32px,3vw,50px);line-height:1.5;color:white}
+.signin section p{color:#e6efff;margin:8px 0}
+.signin .art{width:100%;position:absolute;bottom:0;right:0}
+.signin .entry{width:min(82%,385px);padding:30px 0;margin:auto}
+.entry label{display:block;font-size:15px;margin-top:20px}
+.entry input:not([type=checkbox]){display:block;width:100%;height:51px;margin-top:7px}
+.login-tools{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.login-tools label{margin:0;display:flex;align-items:center}
+.login-tools input{width:auto;height:auto;margin:0 6px 0 0;accent-color:#185bd6}
+.entry .error{display:block;color:#b42839;min-height:32px}
+.entry button.s{width:100%;height:51px}
+@media(max-width:800px){
+  .signin{display:block}
+  .signin section{min-height:225px;padding:74px 6% 15px}
+  .signin section h1{font-size:21px;z-index:1}
+  .signin section p{width:50%}
+  .signin .art{width:52%}
+  .signin .entry{width:87%;padding:32px 0}
 }

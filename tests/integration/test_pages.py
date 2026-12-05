@@ -22,19 +22,19 @@ def test_T01_redirect(app):
     load_snapshot(app, "D0")
     r = app.test_client().get("/")
     assert (r.status_code, r.location) == (302, "/login")
-    for user, dest in [("M1", ADMIN), ("S01", STUDENT)]:
+    for user, dest in [("M1", "/admin"), ("S01", "/home")]:
         c = client(app, user=user)
         for path in ("/", "/login"):
             assert c.get(path).location == dest
 
 
-@pytest.mark.parametrize("account,dest", [("  stu01  ", STUDENT), ("admin01", ADMIN)])
+@pytest.mark.parametrize("account,dest", [("  stu01  ", "/home"), ("admin01", "/admin")])
 def test_T02_login(app, account, dest):
     load_snapshot(app, "D0")
     c, r, old_token = login(app, account)
     assert (r.status_code, r.location) == (303, dest)
     with c.session_transaction() as session:
-        assert session["user_id"] == (1 if dest == ADMIN else 3)
+        assert session["user_id"] == (1 if dest == "/admin" else 3)
         assert session["csrf_token"] and session["csrf_token"] != old_token
 
 

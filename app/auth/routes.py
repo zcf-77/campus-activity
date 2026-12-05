@@ -2,11 +2,11 @@ from flask import g, redirect, render_template, request, session
 
 from app.common.errors import BusinessError
 from . import bp, service
-from .repository import profile
+from app.common.responses import ok
 
 
 def home(role):
-    return "/activities" if role == "student" else "/admin/activities"
+    return "/home" if role == "student" else "/admin"
 
 
 @bp.get("/")
@@ -21,14 +21,25 @@ def login():
     if request.args or request.form.keys() - {"account", "password", "csrf_token"}:
         raise BusinessError("REQ01")
     if g.user:
+        if g.user["must_change"]:
+            return render_template("auth/login.html", force=True, user=None)
         return redirect(home(g.user["role"]), 303 if request.method == "POST" else 302)
     if request.method == "GET":
         return render_template("auth/login.html")
     account = request.form.get("account", "").strip()
-    if not service.authenticate(account, request.form.get("password", "")):
-        error = BusinessError("AUTH02")
+    try:
+        user = service.authenticate(account, request.form.get("password", ""))
+    except BusinessError as error:
         return render_template("auth/login.html", account=account, error=error.message), error.status
-    return redirect(home(profile(session["user_id"])["role"]), 303)
+    return redirect("/login" if user["must_change"] else home(user["role"]), 303)
+
+
+@bp.post("/api/me/password")
+def password():
+    if request.args:
+        raise BusinessError("REQ01")
+    service.change_password(request.get_json())
+    return ok({"login_required": True})
 
 
 @bp.post("/logout")

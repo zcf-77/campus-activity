@@ -1,29 +1,47 @@
 {% extends "base.html" %}
 {% block title %}账号登录{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/auth.css') }}">{% endblock %}
-{% block scripts %}<script defer src="{{ url_for('static',filename='js/auth.js') }}"></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/auth.css">{% endblock %}
+{% block scripts %}<script defer src="/static/js/auth.js"></script>{% endblock %}
 {% block content %}
-<div class="login">
+<div class="signin">
   <section>
-    <div class="brand"><i></i>校园活动报名、签到与积分管理系统</div>
-    <img src="{{ url_for('static', filename='images/campus.png') }}" alt="">
+    <b>校园活动</b>
+    <h1>校园活动报名、<br>签到与积分管理系统</h1>
+    <p>发现身边的活动，记录每一次参与。</p>
+    <svg class="art" viewBox="0 0 490 260"><circle cx="337" cy="106" r="68" fill="#ffe09b"/><path d="M95 218Q250 119 490 201V260H0Z" fill="#79b0ff"/><path d="M78 130H394V260H78Z" fill="#b9dbff"/><path d="M60 130L76 108H398L420 130Z" fill="#153b85"/><path d="M142 260V100L249 48L356 100V260Z" fill="#f7f7f4"/><path d="M127 102L249 35L371 102" fill="#b9dbff" stroke="#11337b" stroke-width="12"/><circle cx="249" cy="78" r="15" fill="#fff"/><path d="M249 68V78L257 82" fill="none" stroke="#194ca0" stroke-width="3"/><rect x="163" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="199" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="235" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="271" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="307" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><path fill="#143573" d="M40 260Q25 218 92 216Q124 162 153 237L210 260M348 260Q331 175 397 205Q377 120 445 139Q507 150 490 260"/><path stroke="#eef5ff" fill="none" stroke-width="3" d="M60 68l12 7l12 -7M87 52l10 6l10 -6M410 37l14 7l12 -7"/></svg>
   </section>
-  <form action="/login" method="post">
-    <h1>账号登录</h1>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label for="account">账号</label>
-    <input id="account" name="account" required maxlength="32" value="{{ account or '' }}"
-           data-testid="auth-account" autocomplete="username" {% if not account %}autofocus{% endif %}>
-    <label for="password">密码</label>
-    <div class="secret">
-      <input id="password" name="password" required type="password" data-testid="auth-password"
-             autocomplete="current-password" aria-describedby="login-error"
-             {% if error and account %}aria-invalid="true" autofocus{% endif %}>
-      <button class="plain" type="button" aria-controls="password" aria-label="显示密码"
-              data-testid="auth-reveal">显示</button>
-    </div>
-    <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
-    <button data-testid="auth-submit" type="submit">登录</button>
-  </form>
+  <div class="entry">
+  {% if force %}
+    <h1>设置新密码</h1>
+    <p>首次登录请设置 12～64 个字符的新密码。</p>
+    <form id="first-password">
+      <label>新密码<input name="new_password" type="password" required autocomplete="new-password" minlength="12" maxlength="64" autofocus></label>
+      <label>确认密码<input name="confirm_password" type="password" required autocomplete="new-password" minlength="12" maxlength="64"></label>
+      <p class="error" role="alert"></p>
+      <button class="s">保存并重新登录</button>
+    </form>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="plain t">退出</button>退出后须重新领取临时凭据
+    </form>
+  {% else %}
+    <h1>欢迎回来</h1>
+    <p>使用校园账号登录</p>
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>账号<input name="account" required maxlength="32" value="{{ account or '' }}" data-testid="auth-account" autocomplete="username" {% if not account %}autofocus{% endif %}></label>
+      <label>密码<input id="password" name="password" required type="password" data-testid="auth-password" autocomplete="current-password" aria-describedby="login-error" {% if error and account %}aria-invalid="true" autofocus{% endif %}></label>
+      <div class="login-tools">
+        <label><input type="checkbox" data-testid="auth-reveal" aria-controls="password">显示密码</label>
+        <button type="button" class="plain t" data-open="help">忘记密码</button>
+      </div>
+      <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
+      <button class="s" data-testid="auth-submit" type="submit">登录</button>
+    </form>
+    <dialog id="help" aria-label="找回密码"><h2>找回密码</h2>
+      <p>请联系账号维护人员重置密码。临时凭据将在 24 小时后失效。</p>
+      <button class="s" data-close>知道了</button>
+    </dialog>
+  {% endif %}
+  </div>
 </div>
 {% endblock %}

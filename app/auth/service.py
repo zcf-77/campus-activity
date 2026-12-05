@@ -1,17 +1,59 @@
-from flask import session
-from werkzeug.security import check_password_hash
+from flask import g, session
+from werkzeug.security import check_password_hash, generate_password_hash
 
+from app.common.clock import now
 from app.common.csrf import token
+from app.common.errors import BusinessError
+from app.common.v2 import audit
+from app.db import get_db, transaction
 from .repository import by_account
 
 
 def authenticate(account, password):
-    if not 1 <= len(account) <= 32 or not password:
-        return False
-    row = by_account(account)
+    row = by_account(account) if 1 <= len(account) <= 32 and password else None
     if not row or not check_password_hash(row["password_hash"], password):
-        return False
+        raise BusinessError("AUTH02")
+    version = row["session_version"]
+    if not row["enabled"]:
+        raise BusinessError("AUTH06")
+    if row["must_change"]:
+        with transaction() as db:
+            if not row["temp_expires_at"] or now() >= row["temp_expires_at"]:
+                raise BusinessError("AUTH06")
+            changed = db.execute("""
+                UPDATE users SET temp_claimed=1, session_version=session_version+1
+                WHERE id=? AND enabled=1 AND must_change=1 AND temp_claimed=0 AND session_version=?
+            """, (row["id"], version))
+            if not changed.rowcount:
+                raise BusinessError("AUTH07")
+            version += 1
     session.clear()
-    session["user_id"] = row["id"]
+    session.update(user_id=row["id"], session_version=version)
     token()
-    return True
+    return row
+
+
+def change_password(data):
+    required = {"new_password", "confirm_password"}
+    if not g.user["must_change"]:
+        required.add("current_password")
+    if set(data) != required or not all(isinstance(value, str) for value in data.values()):
+        raise BusinessError("REQ01")
+    new = data["new_password"]
+    row = get_db().execute("SELECT * FROM users WHERE id=?", (g.user["id"],)).fetchone()
+    if (not 12 <= len(new) <= 64 or new != data["confirm_password"]
+            or (not g.user["must_change"] and not check_password_hash(row["password_hash"], data["current_password"]))
+            or check_password_hash(row["password_hash"], new)):
+        raise BusinessError("USR02")
+    digest = generate_password_hash(new)
+    with transaction() as db:
+        result = db.execute("""
+            UPDATE users SET password_hash=?, session_version=session_version+1,
+                version=version+1, must_change=0, temp_claimed=0, temp_expires_at=NULL
+            WHERE id=? AND enabled=1 AND session_version=?
+                AND (must_change=0 OR (temp_claimed=1 AND temp_expires_at>?))
+        """, (digest, row["id"], session["session_version"], now()))
+        if not result.rowcount:
+            raise BusinessError("AUTH01")
+        audit(db, "password_change", "user", row["id"])
+    session.clear()
