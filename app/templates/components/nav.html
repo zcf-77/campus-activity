@@ -1,19 +1,66 @@
+{% from "components/icons.html" import icon, brand %}
 {% set admin = user.role == 'admin' %}
-{% set items = [('/admin/activities', '活动管理')] if admin else [('/activities','活动'),('/me/registrations','我的报名'),('/me/points','我的积分')] %}
-{% set source = request.args.get('from') if request.endpoint == 'registrations.detail' else '' %}
-{% set current = {'registrations':'/me/registrations', 'points':'/me/points'}.get(source,request.path) %}
-<header class="masthead">
-  <div class="container bar">
-    <a href="{{ items[0][0] }}" class="brand"><i></i>校园活动报名、签到与积分管理系统</a>
-    <nav aria-label="主导航">
-      {% for href, label in items %}
-        <a href="{{ href }}" {% if current.startswith(href) %}aria-current="page"{% endif %}>{{ label }}</a>
+{% set areas = [
+    ('/admin', '工作台', 0), ('/admin/activities', '活动管理', 1),
+    ('/admin/attendance', '报名签到', 2), ('/admin/notices', '通知管理', 5),
+    ('/admin/settlements', '积分管理', 3), ('/admin/students', '学生管理', 6),
+    ('/me/profile', '个人中心', 7)
+] %}
+{% set links = [
+    ('/home','首页',0), ('/activities','活动中心',1), ('/me/registrations','我的活动',2),
+    ('/me/points','我的积分',3), ('/me/profile','我的',7)
+] %}
+{% set path = request.path %}
+{% if path.startswith('/activities/') %}
+  {% set path = {'home':'/home','registrations':'/me/registrations','points':'/me/points',
+                 'messages':'/me/messages'}.get(request.args.get('from'), '/activities') %}
+{% elif path.startswith('/admin/activities/') %}
+  {% set path = '/admin/activities' %}
+{% endif %}
+{% macro link(url,label,n) %}
+  <a class="btn {{ 'active' if path == url }}" href="{{ url }}"
+     {% if path == url %}aria-current="page"{% endif %}>
+    {{ icon(n) }}<span>{{ label }}</span>
+  </a>
+{% endmacro %}
+{% if admin %}
+  <button class="drawer-screen" type="button" hidden aria-label="关闭菜单"></button>
+  <aside class="sidebar" id="side">
+    <a href="/admin">{{ brand() }}</a>
+    <nav aria-label="管理导航">
+      {% for url,label,n in areas if url != '/admin/students' or 'student_manage' in user.grants %}
+        {{ link(url,label,n) }}
       {% endfor %}
     </nav>
-    <div class="person"><b>{{ user.name[:1] }}</b><span>{{ user.name }}</span></div>
-    <form action="/logout" method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button class="plain" data-testid="auth-logout">退出</button>
-    </form>
+  </aside>
+{% endif %}
+<header class="masthead">
+  <div class="wrap">
+    {% if admin %}
+      <div class="row">
+        <button class="t" type="button" aria-controls="side" id="toggle-menu" aria-label="展开或收起导航">{{ icon(8) }}</button>
+        {% for url,label,n in areas if path == url %}<b class="title">{{ label }}</b>{% endfor %}
+      </div>
+    {% else %}
+      <a href="/home">{{ brand() }}</a>
+      <nav aria-label="学生导航" class="nav">
+        {% for url,label,n in links %}{{ link(url,label,n) }}{% endfor %}
+      </nav>
+    {% endif %}
+    <div class="right">
+      {% block inbox %}{% endblock %}
+      <a class="row profile-entry" href="/me/profile" aria-label="个人中心">
+        {% if user.avatar_key %}
+          <img class="avatar" alt="" src="/api/me/avatar">
+        {% else %}
+          <span class="avatar">{{ user.name[:1] }}</span>
+        {% endif %}
+        <span class="hide">{{ user.name }}</span>
+      </a>
+      <form action="/logout" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="t" data-testid="auth-logout">退出</button>
+      </form>
+    </div>
   </div>
 </header>
