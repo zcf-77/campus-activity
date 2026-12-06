@@ -244,3 +244,27 @@ def detail(id):
         context["history"] = repository.history(db, id)
     return render_template("activities/detail.html", activity=activity, tab=tab, stages=STAGES,
                            server_now=now, **context)
+
+
+@bp.post("/api/admin/activities/<int:id>/cancel-preview")
+@require("admin")
+def cancel_preview(id):
+    if request.args:
+        raise BusinessError("REQ01")
+    return ok(service.cancel(g.user["id"], id, payload(), False))
+
+
+@bp.post("/api/admin/activities/<int:id>/cancel")
+@require("admin")
+def cancel(id):
+    if request.args:
+        raise BusinessError("REQ01")
+    return ok(service.cancel(g.user["id"], id, payload(), True))
+
+
+@bp.delete("/api/admin/activities/<int:id>")
+@require("admin")
+def delete(id):
+    if request.args:
+        raise BusinessError("REQ01")
+    return ok(service.delete_draft(g.user["id"], id, payload()))

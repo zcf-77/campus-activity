@@ -1,0 +1,13 @@
+{% from "components/modal.html" import modal %}
+{% call modal('stop-dialog','活动操作') %}
+  <h3 id="stop-title" class="mt" style="overflow-wrap:anywhere"></h3>
+  <p id="stop-warning" class="hint"></p>
+  <label id="stop-label">取消原因
+    <textarea id="stop-reason" rows="3" maxlength="500" placeholder="填写原因，将随通知一起发送"></textarea>
+  </label>
+  <p role="alert" id="stop-error"></p>
+  <div class="actions row mt">
+    <button type="button" data-close>返回</button>
+    <button type="button" class="danger" data-testid="activities-stop-confirm" id="stop-confirm">确认</button>
+  </div>
+{% endcall %}

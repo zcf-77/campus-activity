@@ -91,6 +91,9 @@ def validate(form, now, previous=None):
     draft = action == "save"
     data = {}
     for key in FIELDS:
+        if updating and key not in form:
+            data[key] = previous[key]
+            continue
         raw = form.get(key, "")
         if type(raw) is int and key in ("capacity", "points"):
             raw = str(raw)
@@ -160,6 +163,8 @@ def editable(db, owner_id, activity_id, now=None):
         raise BusinessError("ACT11")
     locked = set()
     if a["status"] == "published":
+        a["category"] = a["category"] or "其他活动"
+        a["organizer"] = a["organizer"] or "未登记"
         if db.execute("SELECT 1 FROM registrations WHERE activity_id=?", (activity_id,)).fetchone():
             locked.update(("title", "category", "organizer", "points"))
         locked.update(key for key in TIME_FIELDS if a[key] <= now)
@@ -248,6 +253,8 @@ def save(owner_id, activity_id, form, file=None):
                 data["cover_key"] = v2.save_image(file)
             number = repository.save(db, owner_id, activity_id, data)
             version = old["version"] + 1 if old else 1
+            if info["diff"]:
+                notify_change(db, number, version, data["title"], info, bound["members"])
             v2.audit(db, form["action"], "activity", number, {"version": version, "diff": info["diff"]})
             return {"activity_id": number, "version": version}
         result = v2.once(db, f"activities.{activity_id or 'new'}", fingerprint, commit)
@@ -266,3 +273,76 @@ def decorate(activity: dict, now: str) -> dict:
     activity["remaining"] = None if capacity is None else capacity - activity["registered_count"]
     activity.pop("checkin_code", None)
     return activity
+
+
+def notify_change(db, number, version, title, info, members):
+    if not members:
+        return
+    labels = {"location": "地点", "reg_start": "开始报名", "reg_end": "报名截止",
+              "start_at": "活动开始", "end_at": "活动结束",
+              "checkin_start": "签到开始", "checkin_end": "签到截止"}
+    lines = [f"《{title}》安排有变。"]
+    for key, values in info["diff"].items():
+        lines.append(f"{labels[key]}由 {values['before']} 调整为 {values['after']}。")
+    if info["exit_until"]:
+        db.execute("""UPDATE registrations SET change_exit=1
+                      WHERE activity_id=? AND withdrawn_at IS NULL""", (number,))
+        lines.append(f"如无法参加，可在 {info['exit_until']} 前退出。")
+    v2.notify(db, "system", "活动安排调整", "\n".join(lines), [uid for _, uid in members],
+              f"activity-change:{number}:{version}", activity_id=number, scope="全体报名")
+
+
+def _check_version(data, activity):
+    if str(data.get("version")) != str(activity["version"]):
+        raise BusinessError("REV01")
+
+
+def cancel(owner, number, data, confirm):
+    keys = {"version", "reason", "preview_token"} if confirm else {"version", "reason"}
+    if data.keys() - keys:
+        raise BusinessError("REQ01")
+    reason = data.get("reason")
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 500:
+        raise BusinessError("ACT12")
+    reason = reason.strip()
+    with transaction() as db:
+        def execute():
+            activity = repository.owned(db, number, owner)
+            _check_version(data, activity)
+            now = clock.now()
+            if activity["status"] == "cancelled":
+                raise BusinessError("ACT10")
+            if activity["status"] != "published" or activity["start_at"] <= now:
+                raise BusinessError("ACT11")
+            members = repository.active_members(db, number)
+            bound = {"cancel": number, "reason": reason, "version": activity["version"], "members": members}
+            if not confirm:
+                return {"preview_token": v2.preview(bound), "affected_count": len(members), "count": len(members)}
+            v2.verify(data.get("preview_token"), bound)
+            repository.cancel(db, number, owner, reason, now)
+            if members:
+                v2.notify(db, "system", "活动已取消", f"《{activity['title']}》已取消。原因：{reason}",
+                          [uid for _, uid in members], f"activity-cancel:{number}",
+                          activity_id=number, scope="全体报名")
+            v2.audit(db, "cancel", "activity", number, {"reason": reason, "count": len(members)})
+            return {"activity_id": number, "count": len(members), "version": activity["version"] + 1}
+        if not confirm:
+            return execute()
+        receipt = v2.once(db, "activities.cancel", {"version": data.get("version"), "reason": reason}, execute)
+        current = repository.owned(db, number, owner)
+        return dict(receipt, cancelled_at=current["cancelled_at"], affected_count=receipt["count"])
+
+
+def delete_draft(owner, number, data):
+    if data.keys() != {"version"}:
+        raise BusinessError("REQ01")
+    with transaction() as db:
+        def execute():
+            activity = repository.owned(db, number, owner)
+            _check_version(data, activity)
+            if activity["status"] != "draft":
+                raise BusinessError("ACT11")
+            repository.delete_draft(db, number, owner)
+            v2.audit(db, "delete", "activity", number, {"title": activity["title"]})
+            return {"activity_id": number}
+        return dict(v2.once(db, "activities.delete", data, execute), deleted=True)

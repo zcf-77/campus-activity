@@ -98,3 +98,20 @@ def history(db, activity_id):
         WHERE log.target_type='activity' AND log.target_id=?
         ORDER BY log.created_at DESC, log.id DESC
     """, (str(activity_id),)).fetchall()
+
+
+def cancel(db, number, owner, reason, now):
+    result = db.execute("""
+        UPDATE activities SET status='cancelled', cancel_reason=?, cancelled_at=?,
+               checkin_code=NULL, version=version+1
+        WHERE id=? AND owner_id=? AND status='published' AND start_at>?
+    """, (reason, now, number, owner, now))
+    if result.rowcount != 1:
+        raise BusinessError("ACT11")
+
+
+def delete_draft(db, number, owner):
+    result = db.execute("DELETE FROM activities WHERE id=? AND owner_id=? AND status='draft'",
+                        (number, owner))
+    if result.rowcount != 1:
+        raise BusinessError("ACT11")

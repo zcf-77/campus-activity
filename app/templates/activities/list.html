@@ -1,5 +1,6 @@
 {% extends "activities/base.html" %}
 {% block title %}活动管理{% endblock %}
+{% block scripts %}<script defer src="/static/js/activity-stop.js"></script>{% endblock %}
 {% block content %}
 <div class="row between mb">
   <h1>活动管理</h1>
@@ -45,6 +46,11 @@
             {% if a.stage in ['draft','waiting','open','closed','running'] %}<a class="btn t" href="{{ path }}/edit">{{ '继续编辑' if a.stage=='draft' else '编辑' }}</a>{% endif %}
             {% if a.can_show_code %}<a class="btn t" href="{{ path }}?tab=attendance">签到</a>{% endif %}
             {% if a.can_settle or a.stage=='settled' %}<a class="btn t" href="{{ path }}?tab=attendance">{{ '核对结算' if a.can_settle else '查看结果' }}</a>{% endif %}
+            {% if a.stage in ['waiting','open','closed','draft'] %}
+              <button type="button" class="t" style="color:#b82d41" data-stop="{{ a.stage }}" data-id="{{ a.id }}"
+                      data-title="{{ a.title }}" data-version="{{ a.version }}" data-count="{{ a.registered_count }}"
+                      data-testid="activities-stop">{{ '删除草稿' if a.stage=='draft' else '取消活动' }}</button>
+            {% endif %}
           </td>
         </tr>
       {% endfor %}
@@ -56,4 +62,5 @@
     <div class="center admin-table"><h2>暂无符合条件的活动</h2><a class="btn t mt" href="/admin/activities">查看全部</a></div>
   {% endif %}
 </section>
+{% include "activities/stop.html" %}
 {% endblock %}
