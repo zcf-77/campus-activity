@@ -1,4 +1,20 @@
 {% extends "base.html" %}
-{% from "components/status.html" import status as badge, time, period %}
-{% set labels = {'draft':'草稿','published':'已发布','settled':'已结算'} %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/activities.css') }}">{% endblock %}
+{% from "components/status.html" import time, period %}
+{% from "components/icons.html" import icon, poster %}
+{% set labels = {'draft':'草稿','published':'已发布','settled':'已结算','cancelled':'已取消'} %}
+{% macro badge(label) -%}
+<span class="chip {{ 'gray' if label in ['草稿','待报名','已取消','已结算','报名截止','未签到'] else 'amber' if label in ['待结算','已满员'] else 'blue' if label in ['报名中','已发布','即将签到'] }}">{{ label }}</span>
+{%- endmacro %}
+{% macro pager(page, pages, total) %}
+<nav class="row between mt" aria-label="分页">
+  <small>共 {{ total }} 条　第 {{ page }} / {{ pages }} 页</small>
+  <div class="row">
+    {% if page > 1 %}<a class="btn" href="?{{ dict(request.args.to_dict(), page=page-1)|urlencode }}">上一页</a>{% endif %}
+    {% if page < pages %}<a class="btn" href="?{{ dict(request.args.to_dict(), page=page+1)|urlencode }}" data-testid="activities-next">下一页</a>{% endif %}
+  </div>
+</nav>
+{% endmacro %}
+{% macro progress(a) %}
+  {{ a.registered_count }} / {{ a.capacity or '—' }}
+  {% if a.capacity %}<span class="bar"><i style="width:{{ (a.registered_count * 100 / a.capacity)|round(1) }}%"></i></span>{% endif %}
+{% endmacro %}

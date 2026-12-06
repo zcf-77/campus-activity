@@ -1,47 +1,59 @@
 {% extends "activities/base.html" %}
 {% block title %}活动管理{% endblock %}
 {% block content %}
-<div class="toolbar">
+<div class="row between mb">
   <h1>活动管理</h1>
-  <a href="/admin/activities/new" class="button" data-testid="activities-new">＋ 新建活动</a>
+  <a class="btn s" href="/admin/activities/new" data-testid="activities-new">＋ 新建活动</a>
 </div>
-<div class="filters admin-filter">
-  {% for item in ['all','draft','published','settled'] %}
-    <a href="/admin/activities?status={{ item }}" {% if status == item %}aria-current="true"{% endif %}>{{ labels.get(item, '全部') }}</a>
-  {% endfor %}
-</div>
-{% if activities %}
-  <div class="card admin-list">
+<section class="card">
+  <form class="row mb">
+    <div class="grow"><input name="q" value="{{ request.args.get('q','') }}" aria-label="搜索活动名称" placeholder="搜索活动名称" maxlength="100" style="margin:0"></div>
+    <select name="category" aria-label="活动分类">
+      <option value="">全部分类</option>
+      {% for category in categories %}
+        <option {% if request.args.get('category') == category %}selected{% endif %}>{{ category }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="date" value="{{ request.args.get('date','') }}" aria-label="活动日期" style="width:165px;margin:0">
+    <input type="hidden" name="status" value="{{ status }}">
+    <label style="margin:0"><input type="checkbox" name="full" value="1" {% if request.args.get('full')=='1' %}checked{% endif %}>已满员</label>
+    <label style="margin:0"><input type="checkbox" name="checking" value="1" {% if request.args.get('checking')=='1' %}checked{% endif %}>签到中</label>
+    <button class="s">查询</button><a class="btn t" href="/admin/activities">重置</a>
+  </form>
+  <nav class="tabs mb filters" aria-label="活动状态">
+    {% for key, label in stages.items() %}
+      <a class="btn t {{ 'active' if status == key }}" href="/admin/activities?{{ dict(request.args.to_dict(), status=key, page=1)|urlencode }}" {% if status == key %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if items %}
+  <div class="tbl">
     <table class="admin-table">
-      <thead><tr><th>活动名称</th><th>活动时间</th><th>状态</th><th>报名 / 容量</th><th>签到人数</th><th>操作</th></tr></thead>
+      <thead><tr><th>活动名称</th><th>活动时间</th><th>报名人数</th><th>积分</th><th>状态</th><th>操作</th></tr></thead>
       <tbody>
-        {% for a in activities %}
-          {% set draft = a.status == 'draft' %}
-          <tr class="{{ a.status }}" data-activity-id="{{ a.id }}">
-            <td><a href="/admin/activities/{{ a.id }}">{{ a.title }}</a></td>
-            <td>{{ time(a.start_at) }}</td>
-            <td>{{ badge(labels[a.status]) }}</td>
-            <td>
-              {% if draft %}{{ '容量 ' ~ a.capacity ~ ' 人' if a.capacity else '待设置' }}
-              {% else %}<span class="compact-label">报名 </span>{{ a.registered_count }} / {{ a.capacity }}{% endif %}
-            </td>
-            <td>{% if not draft %}<span class="compact-label">签到 </span>{{ a.checked_count }}{% else %}—{% endif %}</td>
-            <td>
-              {% if draft %}
-                <a href="/admin/activities/{{ a.id }}/edit">编辑草稿</a>
-              {% else %}
-                <a href="/admin/activities/{{ a.id }}">{{ '查看结果' if a.status == 'settled' else '核对结算' if a.can_settle else '查看报名' if a.reg_start <= server_now < a.reg_end else '查看名单' }}</a>
-              {% endif %}
-            </td>
-          </tr>
-        {% endfor %}
+      {% for a in items %}
+        {% set path = '/admin/activities/' ~ a.id %}
+        <tr data-activity-id="{{ a.id }}">
+          <td data-k="活动名称" style="white-space:normal;overflow-wrap:anywhere"><a class="btn t" style="white-space:normal" href="{{ path }}">{{ a.title }}</a></td>
+          <td data-k="活动时间">{{ period(a.start_at,a.end_at) }}</td>
+          <td data-k="{{ '取消前报名' if a.status=='cancelled' else '报名人数' }}">{{ progress(a) }}</td>
+          <td data-k="积分">{{ a.points or '—' }}</td>
+          <td data-k="状态">{{ badge(stages[a.stage]) }}
+            {% if a.checking %}{{ badge('签到中') }}{% elif a.stage=='open' and not a.remaining %}{{ badge('已满员') }}{% endif %}
+          </td>
+          <td data-k="" style="white-space:normal">
+            <a class="btn t" href="{{ path }}">详情</a>
+            {% if a.stage == 'draft' %}<a class="btn t" href="{{ path }}/edit">继续编辑</a>{% endif %}
+            {% if a.can_show_code %}<a class="btn t" href="{{ path }}?tab=attendance">签到</a>{% endif %}
+            {% if a.can_settle or a.stage=='settled' %}<a class="btn t" href="{{ path }}?tab=attendance">{{ '核对结算' if a.can_settle else '查看结果' }}</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
       </tbody>
     </table>
   </div>
-{% else %}
-  <div class="card empty admin-table">
-    {% if status != 'all' %}<p>暂无符合条件的活动　<a href="/admin/activities">查看全部</a></p>
-    {% else %}<p>暂无活动</p>{% endif %}
-  </div>
-{% endif %}
+  {{ pager(page,pages,total) }}
+  {% else %}
+    <div class="center admin-table"><h2>暂无符合条件的活动</h2><a class="btn t mt" href="/admin/activities">查看全部</a></div>
+  {% endif %}
+</section>
 {% endblock %}

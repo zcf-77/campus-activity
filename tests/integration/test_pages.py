@@ -178,7 +178,7 @@ def test_T19_return(app):
 def test_T20_owned(app):
     c = client(app, "L", "M1")
     for status, ids in [("all", [25, 26, 27, 29]), ("draft", [29]),
-                        ("published", [26, 27]), ("settled", [25])]:
+                        ("published", [25, 26, 27]), ("settled", [25])]:
         html = page(c, ADMIN+"?status="+status)
         assert [i for i in TITLES if TITLES[i] in html] == ids
 

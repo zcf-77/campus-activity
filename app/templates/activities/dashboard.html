@@ -1,0 +1,54 @@
+{% extends "activities/base.html" %}
+{% block title %}工作台{% endblock %}
+{% block content %}
+<div class="row mb">
+  <h1>工作台</h1>
+  <div class="right">
+    <a class="btn" href="/admin/notices?compose=1">发布通知</a>
+    <a class="btn s" href="/admin/activities/new" data-testid="activities-new">＋ 新建活动</a>
+  </div>
+</div>
+<div class="stats mb">
+  {% for label, number, path in metrics %}
+    <a class="card stat row between" style="text-decoration:none;color:inherit" href="{{ path }}">
+      <div><p>{{ label }}</p><div class="num">{{ number }}</div></div>
+      <span class="badge {{ ['', 'g', 'o', 'p'][loop.index0] }}">{{ icon([1,6,2,3][loop.index0]) }}</span>
+    </a>
+  {% endfor %}
+</div>
+<div class="split">
+  <div>
+    <section class="card">
+      <div class="row between mb"><h2>待办事项</h2><a class="btn t" href="/admin/activities">全部活动 ›</a></div>
+      {% for a, state, action, path in tasks %}
+        <div class="list">
+          <div class="grow" style="overflow-wrap:anywhere">{{ badge(state) }}　<b>{{ a.title }}</b>
+            {% if state in ['即将签到','签到中'] %}<p>{{ period(a.checkin_start,a.checkin_end) }}</p>
+            {% elif state=='待结算' %}<p>{{ time(a.end_at) }} 结束</p>
+            {% else %}<p>{{ period(a.start_at,a.end_at) }}</p>{% endif %}
+          </div>
+          <a class="btn {{ 's' if state=='签到中' }}" href="{{ path }}">{{ action }}</a>
+        </div>
+      {% else %}<p>暂无待办事项</p>{% endfor %}
+    </section>
+    <section class="card mt">
+      <h2 class="mb">常用操作</h2>
+      <div class="row">
+        <a class="btn" href="/admin/activities/new">新建活动</a>
+        <a class="btn" href="/admin/notices?compose=1">发布通知</a>
+        <a class="btn" href="/admin/attendance">签到管理</a>
+      </div>
+    </section>
+  </div>
+  <section class="card" style="align-self:start">
+    <div class="row between"><h2>近期活动</h2><a class="btn t" href="/admin/activities">查看全部 ›</a></div>
+    {% for a in recent %}
+      <div class="mt">
+        <a class="btn t" style="white-space:normal;overflow-wrap:anywhere" href="/admin/activities/{{ a.id }}">{{ a.title }}</a>
+        <div class="row between"><small>{{ time(a.start_at) }}</small><small>{{ a.registered_count }} / {{ a.capacity }} 人</small></div>
+        <span class="bar"><i style="width:{{ (100*a.registered_count/a.capacity)|round(1) }}%"></i></span>
+      </div>
+    {% else %}<p>暂无近期活动</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -6,9 +6,9 @@ from app.common.errors import BusinessError
 _SUMMARY = """
     SELECT a.*,
            (SELECT COUNT(*) FROM registrations r
-            WHERE r.activity_id=a.id) AS registered_count,
+            WHERE r.activity_id=a.id AND r.withdrawn_at IS NULL) AS registered_count,
            (SELECT COUNT(*) FROM registrations r JOIN checkins c ON c.registration_id=r.id
-            WHERE r.activity_id=a.id) AS checked_count
+            WHERE r.activity_id=a.id AND r.withdrawn_at IS NULL) AS checked_count
     FROM activities a
 """
 

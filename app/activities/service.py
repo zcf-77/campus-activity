@@ -4,6 +4,7 @@ from datetime import datetime
 
 from app.common import clock
 from app.common.errors import BusinessError
+from app.common.v2 import phase
 from app.db import get_db, transaction
 from . import repository
 
@@ -85,6 +86,10 @@ def save(owner_id: int, activity_id: int | None, form: dict) -> int:
 
 
 def decorate(activity: dict, now: str) -> dict:
+    activity["stage"] = phase(activity, now)
+    activity["checking"] = activity["stage"] == "running" and (
+        activity["checkin_start"] <= now < activity["checkin_end"]
+    )
     published = activity["status"] == "published"
     activity["can_settle"] = published and now >= activity["end_at"]
     activity["can_show_code"] = published and now < activity["checkin_end"]
