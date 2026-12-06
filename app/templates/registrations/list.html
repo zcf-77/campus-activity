@@ -1,44 +1,32 @@
-{% extends "registrations/base.html" %}
-{% block title %}校园活动{% endblock %}
+{% extends 'registrations/student.html' %}
+{% block title %}活动中心{% endblock %}
 {% block content %}
-<div class="toolbar">
-  <h1>校园活动</h1>
-  <div class="filters">
-    {% for value, label in [('all', '全部'), ('open','报名中')] %}
-      <a href="/activities?status={{ value }}" {% if status == value %}aria-current="true"{% endif %}>{{ label }}</a>
+<div class="row between mb">
+  <h1>活动中心</h1>
+  <div class="tabs filters">
+    {% for value,label in [('all','全部'),('open','报名中')] %}
+      <a class="btn {{ 'active' if filters.status==value }}" href="/activities?status={{ value }}{% for field in ['q','date','category'] if filters.get(field) %}&amp;{{ field }}={{ filters[field]|urlencode }}{% endfor %}"
+         {% if filters.status==value %}aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
   </div>
 </div>
+<form class="card row student-filter mb" method="get">
+  <input type="hidden" name="status" value="{{ filters.status }}">
+  <input class="grow" name="q" type="search" placeholder="搜索活动名称" aria-label="活动名称" value="{{ filters.q }}">
+  <select name="category" aria-label="活动分类">
+    <option value="">全部分类</option>
+    {% for cat in categories %}<option {% if filters.category==cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+  </select>
+  <input type="date" name="date" value="{{ filters.date }}" aria-label="活动日期">
+  <button class="s">查询</button><a class="btn t" href="/activities">重置</a>
+</form>
 {% if activities %}
-  <div class="events">
-    {% for a in activities %}
-      <a class="card event{{ ' ended' if a.phase in ['已结算', '待结算'] }}" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from=list&status={{ status }}">
-        <img alt="" src="{{ url_for('static', filename='images/cover' ~ artwork(a) ~ '.png') }}">
-        <div class="event-info">
-          <div class="between">
-            <h2>{{ a.title }}</h2>
-            {% if a.phase in ['已结算', '待结算'] %}
-              {{ badge('已结束') }}
-            {% elif a.registered_at %}
-              {{ badge('去签到' if a.can_checkin else '待签到' if not a.checked_at and server_now < a.checkin_start else participation(a)) }}
-            {% else %}
-              {{ badge(a.phase) }}
-            {% endif %}
-          </div>
-          <p>{{ time(a.start_at) }}　·　{{ a.location }}</p>
-        </div>
-        <div class="between event-footer">
-          <span>{% if a.phase == '待报名' %}容量 {{ a.capacity }} 人{% elif server_now >= a.reg_end %}报名已截止{% else %}剩余 {{ a.remaining }} / {{ a.capacity }} 个名额{% endif %}</span>
-          <strong>+{{ a.points }} 积分</strong>
-        </div>
-      </a>
-    {% endfor %}
-  </div>
+  <div class="grid events">{% for a in activities %}{{ card(a,'list') }}{% endfor %}</div>
+  {{ pages_nav() }}
 {% else %}
-  <div class="card empty enrollment-empty">
-    {% if status == 'open' %}
-      <p>暂无报名中的活动</p><a href="/activities">查看全部活动</a>
-    {% else %}<p>暂无公开活动</p>{% endif %}
+  <div class="card center">
+    <h3>{{ '暂无报名中的活动' if filters.status=='open' else '暂无符合条件的活动' }}</h3>
+    <a class="btn t" href="/activities">查看全部活动</a>
   </div>
 {% endif %}
 {% endblock %}

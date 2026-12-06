@@ -5,7 +5,9 @@ from app.common.access import require
 from app.common.errors import BusinessError
 from app.common.responses import ok
 from app.db import get_db
+from app.common.v2 import CATEGORIES
 from . import bp, repository, service
+from .student import notices, paginate, query_filters, read_events
 
 
 def _status():
@@ -18,17 +20,16 @@ def _status():
 @bp.get("/activities")
 @require("student")
 def list_page():
-    if request.args.keys() - {"status"}:
+    if request.args.keys() - {"status", "date", "category", "q", "page"}:
         raise BusinessError("REQ01")
-    status = _status()
+    filters, page = query_filters(request.args, {"all", "open"})
     now = clock.now()
-    activities = [service.decorate(row, now)
-                  for row in repository.catalog(get_db(), g.user["id"], now)]
+    activities = read_events(g.user["id"], now, filters=filters)
     boundary = clock.next_boundary(activities, now)
-    if status == "open":
-        activities = [a for a in activities if a["phase"] == "报名中"]
-    return render_template("registrations/list.html", activities=activities, status=status,
-                           server_now=now, boundary=boundary)
+    if filters["status"] == "open":
+        activities = [a for a in activities if a["open"]]
+    return render_template("registrations/list.html", **paginate(activities, page),
+                           filters=filters, categories=CATEGORIES, server_now=now, boundary=boundary)
 
 
 @bp.get("/activities/<int:id>")

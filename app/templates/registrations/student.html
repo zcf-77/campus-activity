@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from 'components/status.html' import time, period %}
+{% from 'components/icons.html' import poster, icon, art %}
+{% from 'components/modal.html' import modal %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/student.css') }}">{% endblock %}
+{% block scripts %}<script defer src="{{ url_for('static',filename='js/student.js') }}"></script>{% endblock %}
+
+{% macro stage(a) -%}
+  {% if a.status == 'cancelled' %}<span class="chip red">活动已取消</span>
+  {% elif a.credited_at %}<span class="chip">积分已到账</span>
+  {% elif a.checked_at %}<span class="chip">已签到</span>
+  {% elif a.can_checkin %}<span class="chip blue">签到中</span>
+  {% elif a.active %}
+    <span class="chip {{ 'gray' if server_now >= a.checkin_end else 'blue' }}">{{ '未签到' if server_now >= a.checkin_end else '已报名' }}</span>
+  {% elif a.can_register %}<span class="chip">报名中</span>
+  {% elif a.phase == 'waiting' %}<span class="chip amber">待报名</span>
+  {% else %}
+    <span class="chip gray">{{ '名额已满' if a.phase == 'open' else '已结束' if server_now >= a.end_at else '报名已截止' }}</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro card(a, source) %}
+<a class="card event" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from={{ source }}{% if source=='list' %}&amp;status={{ filters.status }}{% endif %}">
+  <div class="poster">
+    <img loading="lazy" alt="" src="{{ poster(a) }}" data-cover-index="{{ CATEGORIES.index(a.category) if a.category in CATEGORIES else 5 }}">
+    <b>{{ a.category }}</b>
+  </div>
+  <div class="body">
+    <div class="row between"><h2 class="grow">{{ a.title }}</h2>{{ stage(a) }}</div>
+    <p>{{ period(a.start_at,a.end_at) }}</p>
+    <p>{{ a.location }}</p>
+    <div class="row between mt"><small>已报名 {{ a.registered_count }} / {{ a.capacity }} 人</small>
+      <span class="points">+{{ a.points }} 积分</span>
+    </div>
+  </div>
+</a>
+{% endmacro %}
+
+{% macro pages_nav() %}
+{% if pages>1 %}
+<nav class="row mt pager" aria-label="翻页">
+  {% if page>1 %}<a class="btn" href="?{{ dict(request.args,page=page-1)|urlencode }}">上一页</a>{% endif %}
+  <small>第 {{ page }} / {{ pages }} 页</small>
+  {% if page<pages %}<a class="btn" href="?{{ dict(request.args,page=page+1)|urlencode }}">下一页</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro sign(a, label='立即签到') %}
+  <button class="s" data-testid="checkins-open" data-attend="{{ a.id }}" data-title="{{ a.title }}">{{ label }}</button>
+{% endmacro %}
+
+{% macro sign_modal() %}
+{% call modal('checkin-dialog','输入签到码') %}
+  <form id="student-sign">
+    <label><span data-event-name></span>
+      <input id="checkin-code" data-testid="checkins-code" inputmode="numeric" autocomplete="off" autofocus
+             aria-describedby="checkin-error" placeholder="请输入现场公布的六位数字">
+    </label>
+    <span class="error" role="alert" id="checkin-error" data-testid="checkins-error"></span>
+    <div class="actions">
+      <button type="button" data-close>取消</button>
+      <button class="s" data-testid="checkins-submit">确认签到</button>
+    </div>
+  </form>
+{% endcall %}
+{% endmacro %}

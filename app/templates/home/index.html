@@ -1,0 +1,74 @@
+{% extends 'registrations/student.html' %}
+{% block title %}首页{% endblock %}
+{% macro agenda(items,label) %}
+  {% if items %}
+    <div class="row between mb"><h2>{{ label }}</h2><a class="btn t" href="/me/registrations">我的活动　›</a></div>
+    <div class="card mb">
+      {% for a in items %}
+        <div class="list">
+          <a class="grow" href="/activities/{{ a.id }}?from=home" data-activity-id="{{ a.id }}">
+            <h3>{{ a.title }}</h3>
+            <p>{{ period(a.start_at,a.end_at) }}　·　{{ a.location }}</p>
+          </a>
+          {% if a.can_checkin %}
+            <span data-deadline="{{ a.checkin_end }}"></span>{{ sign(a) }}
+          {% else %}{{ stage(a) }}{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+{% block content %}
+<div class="split mb events">
+  <section class="hero agenda">
+    {{ art() }}
+    <div>
+      <small>{{ calendar_label }}　 /　 我的日程</small>
+      {% if focus %}
+        {% set href='/activities/' ~ focus.id ~ '?from=home' %}
+        <h1 class="mt"><a href="{{ href }}" data-activity-id="{{ focus.id }}">{{ focus.title }}</a></h1>
+        <p>{{ focus.location }}　·　{% if focus.can_checkin %}<span data-deadline="{{ focus.checkin_end }}"></span>{% else %}{{ period(focus.start_at,focus.end_at) }}{% endif %}</p>
+        <div class="mt row">
+          {% if focus.can_checkin %}{{ sign(focus,'立即签到　→') }}
+          {% else %}<a class="btn" href="{{ href }}">查看详情</a>{{ stage(focus) }}{% endif %}
+        </div>
+      {% else %}
+        <h1 class="mt">探索校园活动</h1>
+        <a class="btn mt" href="/activities">去活动中心　→</a>
+      {% endif %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="row">
+      {% if user.avatar_key %}<img class="avatar big" src="/api/me/avatar" alt="">{% else %}<span class="avatar big">{{ user.name[:1] }}</span>{% endif %}
+      <div class="grow"><h2>{{ user.name }}</h2><p>{{ user.class_name or user.account }}</p></div>
+      <a class="btn t" href="/me/profile">个人中心</a>
+    </div>
+    <div class="line"></div>
+    <div class="row center overview">
+      {% for label,value,url in [('我的活动',joined,'/me/registrations'),('待签到',due|length,'/me/registrations?status=running'),('累计积分',balance,'/me/points')] %}
+        <a href="{{ url }}"><div class="num">{{ value }}</div><small>{{ label }}</small></a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{{ agenda(due[1:],'待签到') }}
+{% if announcements %}
+  <section class="card mb">
+    {% for msg in announcements %}
+      <a class="list" href="/me/messages?notice_id={{ msg.id }}">
+        <span class="chip blue">校园公告</span><b class="grow">{{ msg.title }}</b><small>{{ time(msg.sent_at) }}　›</small>
+      </a>
+    {% endfor %}
+  </section>
+{% endif %}
+{{ agenda(running | rejectattr('id','equalto',focus.id) | list if focus else [],'正在进行') }}
+{{ agenda(upcoming,'即将参加') }}
+{% for title,items in [('精选活动',picks),('热门活动',popular)] %}
+  {% if items %}
+    <div class="row between mb"><h2>{{ title }}</h2><a class="btn t" href="/activities?status=open">全部活动　›</a></div>
+    <div class="grid events mb">{% for a in items %}{{ card(a,'home') }}{% endfor %}</div>
+  {% endif %}
+{% endfor %}
+{% if due %}{{ sign_modal() }}{% endif %}
+{% endblock %}
