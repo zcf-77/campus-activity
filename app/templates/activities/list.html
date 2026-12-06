@@ -42,7 +42,7 @@
           </td>
           <td data-k="" style="white-space:normal">
             <a class="btn t" href="{{ path }}">详情</a>
-            {% if a.stage == 'draft' %}<a class="btn t" href="{{ path }}/edit">继续编辑</a>{% endif %}
+            {% if a.stage in ['draft','waiting','open','closed','running'] %}<a class="btn t" href="{{ path }}/edit">{{ '继续编辑' if a.stage=='draft' else '编辑' }}</a>{% endif %}
             {% if a.can_show_code %}<a class="btn t" href="{{ path }}?tab=attendance">签到</a>{% endif %}
             {% if a.can_settle or a.stage=='settled' %}<a class="btn t" href="{{ path }}?tab=attendance">{{ '核对结算' if a.can_settle else '查看结果' }}</a>{% endif %}
           </td>

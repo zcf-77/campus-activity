@@ -83,7 +83,10 @@ def validate_windows(data, now, updating=False):
 
 def validate(form, now, previous=None):
     action = form.get("action")
-    if action not in ("save", "publish"):
+    updating = bool(previous and previous["status"] == "published")
+    if updating != (action == "update"):
+        raise BusinessError("ACT11")
+    if action not in ("save", "publish", "update"):
         raise BusinessError("ACT01", {"action": "请选择保存草稿或发布活动"})
     draft = action == "save"
     data = {}
@@ -110,21 +113,59 @@ def validate(form, now, previous=None):
     if data["category"] and data["category"] not in CATEGORIES:
         raise BusinessError("ACT13", {"category": "请选择活动分类"})
     mode = mode_of(form.get("schedule_mode", {}))
+    if updating:
+        locked = previous["locked"]
+        for key in locked:
+            if key == "cover_key":
+                continue
+            old = previous[key]
+            offered = data[key] if key in form else old
+            if key in TIME_FIELDS and offered and offered[:16] == old[:16]:
+                offered = old  # 表单按分钟展示，保留服务器写入的秒值。
+            if offered != old:
+                raise BusinessError("ACT07")
+            data[key] = old
+        if mode.get("immediate") and "reg_start" in locked:
+            mode.pop("immediate")
+        for key, prop in (("reg_end", "lead_minutes"), ("checkin_start", "offset_minutes"),
+                          ("checkin_end", "duration_minutes")):
+            if key in locked:
+                mode.pop(prop, None)
     _schedule(data, mode, now, draft)
+    if updating:
+        for key in TIME_FIELDS:
+            if data[key] and data[key] != previous[key]:
+                if key in previous["locked"] or data[key] <= now:
+                    raise BusinessError("ACT07")
+                if now >= previous["start_at"] and data[key] < previous[key]:
+                    raise BusinessError("ACT11")
+        if data["capacity"] is not None and data["capacity"] < previous["registered_count"]:
+            raise BusinessError("ACT09")
     for key in FIELDS:
         if not data[key] and (key == "title" or not draft):
             raise BusinessError("ACT01", {key: "请填写此项"})
     if not draft:
-        validate_windows(data, now)
+        validate_windows(data, now, updating)
     data["status"] = "draft" if draft else "published"
     data["schedule_mode"] = json.dumps(mode, sort_keys=True)
     return data
 
 
-def editable(db, owner_id, activity_id):
+def editable(db, owner_id, activity_id, now=None):
     a = repository.owned(db, activity_id, owner_id)
-    if a["status"] != "draft":
-        raise BusinessError("ACT07")
+    now = now or clock.now()
+    if a["status"] == "cancelled":
+        raise BusinessError("ACT10")
+    if a["status"] == "settled" or (a["status"] == "published" and now >= a["end_at"]):
+        raise BusinessError("ACT11")
+    locked = set()
+    if a["status"] == "published":
+        if db.execute("SELECT 1 FROM registrations WHERE activity_id=?", (activity_id,)).fetchone():
+            locked.update(("title", "category", "organizer", "points"))
+        locked.update(key for key in TIME_FIELDS if a[key] <= now)
+        if a["start_at"] <= now:
+            locked.update((*TEXT_FIELDS, "capacity", "points", "cover_key", "checkin_start"))
+    a["locked"] = sorted(locked)
     return a
 
 
@@ -138,10 +179,12 @@ def form_values(owner_id, activity_id):
 
 
 def _prepare(db, owner_id, activity_id, form, cover_digest):
-    old = editable(db, owner_id, activity_id) if activity_id else None
+    now = clock.now()
+    old = editable(db, owner_id, activity_id, now) if activity_id else None
     if old and str(form.get("version")) != str(old["version"]):
         raise BusinessError("REV01")
-    now = clock.now()
+    if old and "cover_key" in old["locked"] and (cover_digest or form.get("remove_cover") == "1"):
+        raise BusinessError("ACT07")
     data = validate(form, now, old)
     immediate = mode_of(data["schedule_mode"]).get("immediate", False)
     schedule = {key: data[key] for key in TIME_FIELDS}
@@ -149,7 +192,18 @@ def _prepare(db, owner_id, activity_id, form, cover_digest):
         schedule["reg_start"] = "发布时"
     bound = dict(data, **schedule, activity_id=activity_id, version=old["version"] if old else None,
                  cover_digest=cover_digest, remove_cover=form.get("remove_cover") == "1")
-    return data, old, bound, {"schedule": schedule, "affected_count": 0, "diff": {}}
+    members, diff = [], {}
+    updating = old and old["status"] == "published"
+    if updating:
+        members = repository.active_members(db, activity_id)
+        diff = {k: {"before": old[k], "after": data[k]} for k in (*TIME_FIELDS, "location")
+                if old[k] != data[k]}
+        bound["members"] = members
+        bound["locked"] = old["locked"]
+    exit_until = data["start_at"] if diff and old["start_at"] > now else None
+    info = {"schedule": schedule, "affected_count": len(members) if diff else 0,
+            "diff": diff, "exit_until": exit_until}
+    return data, old, bound, info
 
 
 def _digest(form, file):
@@ -181,8 +235,12 @@ def save(owner_id, activity_id, form, file=None):
             data, old, bound, info = _prepare(db, owner_id, activity_id, form, digest)
             if data["status"] != "draft":
                 v2.verify(form.get("preview_token"), bound)
-                data["checkin_code"] = f"{secrets.randbelow(1000000):06d}"
-                data["published_at"] = clock.now()
+                if form["action"] == "update":
+                    data["checkin_code"] = old["checkin_code"]
+                    data["published_at"] = old["published_at"]
+                else:
+                    data["checkin_code"] = f"{secrets.randbelow(1000000):06d}"
+                    data["published_at"] = clock.now()
             else:
                 data["checkin_code"] = data["published_at"] = None
             data["cover_key"] = old["cover_key"] if old and not bound["remove_cover"] else None
@@ -190,7 +248,7 @@ def save(owner_id, activity_id, form, file=None):
                 data["cover_key"] = v2.save_image(file)
             number = repository.save(db, owner_id, activity_id, data)
             version = old["version"] + 1 if old else 1
-            v2.audit(db, form["action"], "activity", number, {"version": version})
+            v2.audit(db, form["action"], "activity", number, {"version": version, "diff": info["diff"]})
             return {"activity_id": number, "version": version}
         result = v2.once(db, f"activities.{activity_id or 'new'}", fingerprint, commit)
         return result["activity_id"]

@@ -1,0 +1,32 @@
+<form class="row mb" id="roster" tabindex="-1">
+  {% if request.endpoint == 'activities.attendance' %}<input type="hidden" name="activity_id" value="{{ a.id }}">
+  {% else %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+  <div class="grow"><input name="q" aria-label="搜索姓名或学号" placeholder="搜索姓名或学号" maxlength="100" value="{{ request.args.get('q','') }}" style="margin:0"></div>
+  <select name="state" aria-label="名单状态">
+    {% for key,label in [('active','取消前名单' if a.status=='cancelled' else '全部有效报名'),('present','已签到'),('absent','未签到'),('withdrawn','退出记录')] %}
+      <option value="{{ key }}" {% if state==key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button>查询</button>
+</form>
+{% if items %}
+  <div class="tbl">
+    <table class="roster" data-testid="activities-members">
+      <thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>报名时间</th><th>签到状态</th><th>记录时间</th><th>积分</th></tr></thead>
+      <tbody>
+        {% for member in items %}
+        <tr>
+          <td data-k="姓名">{{ member.name }}</td>
+          <td data-k="学号">{{ member.student_no or member.account }}</td>
+          <td data-k="班级">{{ member.class_name or '—' }}</td>
+          <td data-k="报名时间">{{ time(member.registered_at,true) }}</td>
+          <td data-k="签到状态">{{ badge('已退出' if member.withdrawn_at else '补签' if member.method=='manual' else '已签到' if member.checked_at else '未签到') }}</td>
+          <td data-k="记录时间">{{ member.checked_at or member.withdrawn_at or '—' }}</td>
+          <td data-k="积分">{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status=='settled' else '待结算' if member.checked_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page,pages,total) }}
+{% else %}<p>暂无匹配记录</p>{% endif %}

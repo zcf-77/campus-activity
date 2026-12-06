@@ -216,21 +216,31 @@ def update(id):
     return _save(id)
 
 
+def _roster(db, activity_id):
+    state = request.args.get("state", "active")
+    query = request.args.get("q", "").strip().casefold()
+    if state not in ("active", "absent", "present", "withdrawn") or len(query) > 100:
+        raise BusinessError("REQ04")
+    return dict(state=state, **_paginate(repository.members(db, activity_id, state, query)))
+
+
 @bp.get("/admin/activities/<int:id>")
 @require("admin")
 def detail(id):
-    from app.registrations.repository import roster
-
-    if request.args.keys() - {"page"}:
+    if request.args.keys() - {"tab", "q", "state", "page"}:
         raise BusinessError("REQ01")
-    value = request.args.get("page", "1")
-    if not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) < 1:
+    tab = request.args.get("tab", "roster" if "page" in request.args else "info")
+    if tab not in ("info", "roster", "attendance", "notices", "logs"):
         raise BusinessError("REQ04")
-    page = int(value)
     db = get_db()
     now = clock.now()
     activity = service.decorate(repository.owned(db, id, g.user["id"]), now)
-    pages = max(1, (activity["registered_count"] + 19) // 20)
-    members = roster(db, id, page) if page <= pages else []
-    return render_template("activities/detail.html", activity=activity, members=members,
-                           page=page, pages=pages, server_now=now)
+    context = {}
+    if tab in ("roster", "attendance"):
+        context.update(_roster(db, id))
+    elif tab == "notices":
+        context["notices"] = repository.notices(db, id)
+    elif tab == "logs":
+        context["history"] = repository.history(db, id)
+    return render_template("activities/detail.html", activity=activity, tab=tab, stages=STAGES,
+                           server_now=now, **context)

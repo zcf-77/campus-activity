@@ -14,7 +14,7 @@
     <textarea id="{{ name }}" name="{{ name }}" rows="3" aria-describedby="{{ name }}-error" {% if name in locked %}readonly{% endif %}>{{ activity.get(name) or '' }}</textarea>
   {% elif kind == 'select' %}
     <select id="{{ name }}" name="{{ name }}" aria-describedby="{{ name }}-error" style="margin-top:7px;width:100%">
-      <option value="">请选择分类</option>
+      <option value="" {% if name in locked %}disabled{% endif %}>请选择分类</option>
       {% for item in categories %}<option {% if activity.category==item %}selected{% elif name in locked %}disabled{% endif %}>{{ item }}</option>{% endfor %}
     </select>
   {% else %}
@@ -25,7 +25,7 @@
 {% endmacro %}
 {% block content %}
 <div class="row between mb">
-  <h1>{{ heading }}</h1><a class="btn" href="/admin/activities{% if edit %}/{{ edit }}{% endif %}">{{ '返回详情' if edit else '返回列表' }}</a>
+  <h1>{{ heading }}</h1><a class="btn admin-back" href="/admin/activities{% if edit %}/{{ edit }}{% endif %}">{{ '返回详情' if edit else '返回列表' }}</a>
 </div>
 <form method="post" enctype="multipart/form-data" id="activity-form" novalidate
       action="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="split"

@@ -57,3 +57,44 @@ def mark_settled(db: Connection, activity_id: int, owner_id: int, now: str) -> N
     """, (now, activity_id, owner_id, now))
     if cursor.rowcount != 1:
         raise BusinessError("SET03")
+
+
+def active_members(db, activity_id):
+    return [tuple(row) for row in db.execute("""
+        SELECT id, student_id FROM registrations
+        WHERE activity_id=? AND withdrawn_at IS NULL ORDER BY id
+    """, (activity_id,))]
+
+
+def members(db, activity_id, state, query):
+    rows = db.execute("""
+        SELECT r.id AS registration_id, r.registered_at, r.withdrawn_at,
+               u.name, u.account, u.student_no, u.class_name, c.method, c.checked_at, p.amount
+        FROM registrations r JOIN users u ON u.id=r.student_id
+        LEFT JOIN checkins c ON c.registration_id=r.id
+        LEFT JOIN point_records p ON p.checkin_id=c.id
+        WHERE r.activity_id=? AND (r.withdrawn_at IS NOT NULL)=?
+        ORDER BY r.registered_at, r.id
+    """, (activity_id, state == "withdrawn"))
+    return [dict(r) for r in rows if (state != "present" or r["checked_at"])
+            and (state != "absent" or not r["checked_at"])
+            and (query in r["name"].casefold() or query in (r["student_no"] or r["account"]).casefold())]
+
+
+def notices(db, activity_id):
+    return db.execute("""
+        SELECT n.title, n.body, n.scope, n.sent_at, COUNT(*) AS sent,
+               COUNT(r.read_at) AS seen FROM notifications n
+        JOIN recipients r ON r.notice_id=n.id WHERE n.activity_id=?
+          AND n.scope IN ('全体报名','已签到','未签到')
+        GROUP BY n.id ORDER BY n.sent_at DESC, n.id DESC
+    """, (activity_id,)).fetchall()
+
+
+def history(db, activity_id):
+    return db.execute("""
+        SELECT log.action, log.created_at, log.summary, u.name
+        FROM audit_logs log LEFT JOIN users u ON u.id=log.actor_id
+        WHERE log.target_type='activity' AND log.target_id=?
+        ORDER BY log.created_at DESC, log.id DESC
+    """, (str(activity_id),)).fetchall()
