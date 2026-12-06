@@ -1,3 +1,6 @@
+import hashlib
+import secrets
+
 from flask import g, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -9,9 +12,23 @@ from app.db import get_db, transaction
 from .repository import by_account
 
 
+def temporary_credential():
+    # 临时凭据为系统生成的 192 位随机令牌，独立于会话密钥。
+    token_value = secrets.token_urlsafe(24)
+    salt = secrets.token_hex(16)
+    return token_value, f"temporary:{salt}:" + hashlib.sha256((salt + token_value).encode()).hexdigest()
+
+
+def matches(row, password):
+    if row["must_change"] and row["password_hash"].startswith("temporary:"):
+        _, salt, expected = row["password_hash"].split(":")
+        return secrets.compare_digest(expected, hashlib.sha256((salt + password).encode()).hexdigest())
+    return check_password_hash(row["password_hash"], password)
+
+
 def authenticate(account, password):
     row = by_account(account) if 1 <= len(account) <= 32 and password else None
-    if not row or not check_password_hash(row["password_hash"], password):
+    if not row or not matches(row, password):
         raise BusinessError("AUTH02")
     version = row["session_version"]
     if not row["enabled"]:
@@ -43,7 +60,7 @@ def change_password(data):
     row = get_db().execute("SELECT * FROM users WHERE id=?", (g.user["id"],)).fetchone()
     if (not 12 <= len(new) <= 64 or new != data["confirm_password"]
             or (not g.user["must_change"] and not check_password_hash(row["password_hash"], data["current_password"]))
-            or check_password_hash(row["password_hash"], new)):
+            or matches(row, new)):
         raise BusinessError("USR02")
     digest = generate_password_hash(new)
     with transaction() as db:

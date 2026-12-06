@@ -107,6 +107,8 @@ def receipt(key):
                            (g.user["id"], key)).fetchone()
     if not row:
         raise BusinessError("RES01")
+    if row["operation"].startswith("students.") and not granted("student_manage"):
+        raise BusinessError("AUTH03")
     return dict(operation=row["operation"], **json.loads(row["result"]))
 
 

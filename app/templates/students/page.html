@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "components/modal.html" import modal %}
+{% block title %}学生管理{% endblock %}
+{% block styles %}
+<style>
+.student-filters select{flex:1;min-width:104px}
+.student-filters input{margin:0;min-width:180px}
+#student-info{margin-right:0;height:100dvh;max-height:100dvh;border-radius:16px 0 0 16px}
+#student-info p,#student-info .list,#temporary-list{overflow-wrap:anywhere}
+#temporary-list,#import-result{max-height:40vh;overflow:auto}
+#temporary-list code{user-select:all;font-size:14px;color:var(--b)}
+.student-rows .row{gap:5px}
+</style>
+{% endblock %}
+{% block scripts %}<script defer src="/static/js/students.js"></script>{% endblock %}
+{% block content %}
+<div class="row between mb">
+  <h1>学生管理</h1>
+  <div class="right"><button data-open="import-students">批量导入</button><button class="s" id="new-student">＋ 新增学生</button></div>
+</div>
+<section class="card">
+  <form class="row student-filters mb">
+    <div class="grow"><input name="q" aria-label="姓名、学号或班级" placeholder="姓名、学号或班级" value="{{ filters.q }}"></div>
+    {% for key,name in [('college','所属学院'),('major','专业'),('class_name','班级')] %}
+    <select name="{{ key }}" aria-label="{{ name }}"><option value="">{{ name }}</option>
+      {% for opt in choices[key] %}<option {% if filters[key]==opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}
+    </select>
+    {% endfor %}
+    <select name="enabled" aria-label="状态"><option value="">全部状态</option>
+      <option value="1" {% if filters.enabled=='1' %}selected{% endif %}>已启用</option>
+      <option value="0" {% if filters.enabled=='0' %}selected{% endif %}>已停用</option>
+    </select>
+    <button class="s">查询</button><a class="btn t" href="/admin/students">重置</a>
+  </form>
+  <table class="student-rows">
+    <thead><tr>{% for label in ['姓名','学号','学院','专业','班级','状态','操作'] %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in records['items'] %}
+      <tr>
+      {% for key,title in [('name','姓名'),('student_no','学号'),('college','学院'),('major','专业'),('class_name','班级')] %}
+        <td data-label="{{ title }}">{{ row[key] or ('账号 ' ~ row.account if key=='student_no' else '未登记') }}</td>
+      {% endfor %}
+        <td data-label="状态">{{ '已启用' if row.enabled else '已停用' }}</td>
+        <td data-label="操作"><div class="row">
+          <button class="t" data-info="{{ row.id }}">详情</button><button class="t" data-edit="{{ row.id }}">编辑</button>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not records.total %}<p class="center">没有符合条件的学生</p>{% endif %}
+  <div class="right mt">
+    共 {{ records.total }} 人
+    {% if records.page>1 %}<a class="btn" href="{{ url_for('students.page',page=records.page-1,**filters) }}">上一页</a>{% endif %}
+    第 {{ records.page }} 页
+    {% if records.page*20<records.total %}<a class="btn" href="{{ url_for('students.page',page=records.page+1,**filters) }}">下一页</a>{% endif %}
+  </div>
+</section>
+{% macro submit(text) %}
+<p role="alert"></p><div class="actions right"><button type="button" data-close>取消</button><button class="s">{{ text }}</button></div>
+{% endmacro %}
+{% call modal('student-edit','新增学生') %}
+<form>
+  {% for key,title,size in [('student_no','学号',32),('name','姓名',50),('college','学院',100),('major','专业',100),('class_name','班级',100)] %}
+  <label>{{ title }}<input required maxlength="{{ size }}" name="{{ key }}"></label>
+  {% endfor %}
+  {{ submit('保存') }}
+</form>
+{% endcall %}
+{% call modal('student-info','学生档案') %}
+  <h3 class="mt"></h3>
+  <div class="tabs mt">
+    <button data-tab="profile">基本信息</button><button data-tab="activities">参与历史</button><button data-tab="points">积分记录</button>
+  </div>
+  <div id="student-content"></div>
+  <div class="actions row"><button data-edit>编辑档案</button><button id="reset">重置密码</button><button id="switch-status"></button></div>
+{% endcall %}
+{% call modal('student-confirm','确认操作') %}
+<form><div id="confirm-what" class="mt"></div>{{ submit('确认') }}</form>
+{% endcall %}
+{% call modal('import-students','批量导入学生') %}
+<form>
+  <a class="btn t mt" href="/api/admin/students/template">下载 Excel 模板</a>
+  <p>单个工作表，文本格式，最多 500 条数据、2 MiB。</p>
+  <input type="file" name="file" accept=".xlsx" required aria-label="导入文件">
+  <div id="import-result"></div>
+  {{ submit('预览') }}
+</form>
+{% endcall %}
+{% call modal('temporary','临时凭据') %}
+  <p>凭据只显示一次，请分别交付本人。24 小时内有效，首次登录须修改密码。</p>
+  <div id="temporary-list"></div>
+  <div class="actions right"><button class="s" data-close>完成</button></div>
+{% endcall %}
+{% endblock %}

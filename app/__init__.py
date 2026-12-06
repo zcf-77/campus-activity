@@ -3,7 +3,7 @@ from uuid import uuid4
 from flask import Flask, g, request, redirect
 
 from config import configuration
-from . import activities, auth, checkins, db, profile, points, registrations
+from . import activities, auth, checkins, db, students, profile, points, registrations
 from .common import clock, csrf, responses, v2
 from .common.access import login_required
 from .common.errors import BusinessError
@@ -70,6 +70,7 @@ def create_app(mode="demo", overrides=None):
     app.register_blueprint(registrations.bp)
     app.register_blueprint(checkins.bp)
     app.register_blueprint(profile.bp)
+    app.register_blueprint(students.bp)
     app.register_blueprint(points.bp)
     app.add_url_rule("/admin", "dashboard", lambda: redirect("/admin/activities"))
     app.add_url_rule("/home", "student_home", lambda: redirect("/activities"))
