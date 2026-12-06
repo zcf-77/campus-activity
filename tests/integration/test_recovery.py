@@ -117,6 +117,8 @@ def test_T59_lost_redirect(app, monkeypatch, edit):
 
     def drop_response(environ, start_response):
         response = wsgi(environ, start_response)
+        if environ["PATH_INFO"].endswith("/preview"):
+            return response
         response.close()
         raise ConnectionResetError("发布后的响应未到达客户端")
 

@@ -1,11 +1,14 @@
+import secrets
+from pathlib import Path
 from datetime import date, datetime, timedelta
 
-from flask import g, redirect, render_template, request, url_for
+from flask import current_app, g, redirect, render_template, request, send_from_directory, url_for
 
 from app.common import clock
 from app.common.access import require
 from app.common.errors import BusinessError
-from app.common.v2 import CATEGORIES
+from app.common.responses import ok
+from app.common.v2 import CATEGORIES, payload
 from app.db import get_db
 from . import bp, repository, service
 
@@ -125,7 +128,9 @@ def list_page():
 def new():
     if request.args:
         raise BusinessError("REQ01")
-    return _form({"id": None})
+    return _form({"id": None, "schedule_mode": {
+        "immediate": True, "lead_minutes": 120, "offset_minutes": 0, "duration_minutes": 30,
+    }})
 
 
 @bp.get("/admin/activities/<int:id>/edit")
@@ -137,23 +142,65 @@ def edit(id):
 
 
 def _form(activity, error=None):
+    try:
+        mode = service.mode_of(activity.get("schedule_mode", {}))
+    except BusinessError:
+        if not error:
+            raise
+        mode = {}
     return render_template(
-        "activities/form.html", activity=activity, server_now=clock.now(),
+        "activities/form.html", activity=activity, server_now=clock.now(), mode=mode,
+        categories=CATEGORIES, request_key=secrets.token_urlsafe(24),
         errors=error.errors if error else {}, message=error.message if error else "",
         code=error.code if error else "",
     ), error.status if error else 200
 
 
-def _save(activity_id=None):
-    if request.args or request.form.keys() - {*service.FIELDS, "action", "csrf_token"}:
+def _cover_file():
+    if request.args or request.files.keys() - {"cover"} or len(request.files.getlist("cover")) > 1:
         raise BusinessError("REQ01")
+    return request.files.get("cover")
+
+
+@bp.post("/api/admin/activities/preview")
+@require("admin")
+def preview():
+    form = dict(payload()) if request.is_json else request.form.to_dict()
+    raw = form.pop("activity_id", None)
+    if raw is not None and (not str(raw).isascii() or not str(raw).isdigit()
+                            or len(str(raw)) > 19 or not 0 < int(raw) < 2**63):
+        raise BusinessError("REQ01")
+    return ok(service.preview(g.user["id"], int(raw) if raw is not None else None,
+                              form, _cover_file()))
+
+
+@bp.get("/api/activities/<int:id>/cover")
+def cover(id):
+    if not g.user:
+        raise BusinessError("AUTH01")
+    db = get_db()
+    a = db.execute("SELECT owner_id, status, cover_key FROM activities WHERE id=?", (id,)).fetchone()
+    if not a or not a["cover_key"] or request.args:
+        raise BusinessError("RES01")
+    if g.user["role"] == "admin":
+        if g.user["id"] != a["owner_id"]:
+            raise BusinessError("RES01")
+    elif a["status"] == "draft" or (a["status"] == "cancelled" and not db.execute(
+            "SELECT 1 FROM registrations WHERE activity_id=? AND student_id=?", (id, g.user["id"])
+    ).fetchone()):
+        raise BusinessError("RES01")
+    return send_from_directory(Path(current_app.config["MEDIA_ROOT"]), a["cover_key"])
+
+
+def _save(activity_id=None):
     form = request.form.to_dict()
     try:
-        saved_id = service.save(g.user["id"], activity_id, form)
+        saved_id = service.save(g.user["id"], activity_id, form, _cover_file())
     except BusinessError as error:
         if error.status != 422:
             raise
-        return _form({**form, "id": activity_id}, error)
+        values = service.form_values(g.user["id"], activity_id) if activity_id else {}
+        return _form({**values, **form, "id": activity_id}, error)
     return redirect(url_for("activities.detail", id=saved_id), code=303)
 
 

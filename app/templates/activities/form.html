@@ -2,78 +2,118 @@
 {% from "components/modal.html" import modal %}
 {% from "components/field_error.html" import field_error %}
 {% set edit = activity.id %}
-{% set heading = '编辑草稿' if edit else '新建活动' %}
+{% set updating = activity.status == 'published' %}
+{% set heading = '编辑活动' if updating else '编辑草稿' if edit else '新建活动' %}
+{% set locked = activity.locked or [] %}
 {% block title %}{{ heading }}{% endblock %}
-{% block scripts %}<script defer src="{{ url_for('static', filename='js/activities.js') }}"></script>{% endblock %}
+{% block scripts %}<script defer src="/static/js/activities.js"></script>{% endblock %}
 {% macro field(name,label,kind='text') %}
-  <div>
-    <label for="{{ name }}">{{ label }}</label>
-    {% if kind == 'textarea' %}
-      <textarea id="{{ name }}" name="{{ name }}" rows="2" aria-describedby="{{ name }}-error">{{ activity.get(name) or '' }}</textarea>
-    {% else %}
-      <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" value="{{ activity.get(name) if activity.get(name) != none else '' }}" aria-describedby="{{ name }}-error">
-    {% endif %}
-    {{ field_error(name, errors) }}
-  </div>
+<div>
+  <label for="{{ name }}">{{ label }}</label>
+  {% if kind == 'textarea' %}
+    <textarea id="{{ name }}" name="{{ name }}" rows="3" aria-describedby="{{ name }}-error" {% if name in locked %}readonly{% endif %}>{{ activity.get(name) or '' }}</textarea>
+  {% elif kind == 'select' %}
+    <select id="{{ name }}" name="{{ name }}" aria-describedby="{{ name }}-error" style="margin-top:7px;width:100%">
+      <option value="">请选择分类</option>
+      {% for item in categories %}<option {% if activity.category==item %}selected{% elif name in locked %}disabled{% endif %}>{{ item }}</option>{% endfor %}
+    </select>
+  {% else %}
+    <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" value="{{ activity.get(name) or '' }}" aria-describedby="{{ name }}-error" {% if name in locked %}readonly{% endif %}>
+  {% endif %}
+  {{ field_error(name, errors) }}
+</div>
 {% endmacro %}
 {% block content %}
-<a class="back" href="/admin/activities">‹　返回活动管理</a>
-<h1 class="form-heading">{{ heading }}</h1>
-<form method="post" id="activity-form" novalidate action="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="card activity-form">
+<div class="row between mb">
+  <h1>{{ heading }}</h1><a class="btn" href="/admin/activities{% if edit %}/{{ edit }}{% endif %}">{{ '返回详情' if edit else '返回列表' }}</a>
+</div>
+<form method="post" enctype="multipart/form-data" id="activity-form" novalidate
+      action="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="split"
+      data-mode='{{ mode|tojson }}' data-id="{{ edit or '' }}" data-published="{{ 1 if updating else 0 }}"
+      data-show-help="{{ 1 if not edit and not message and not user.hide_time_help else 0 }}"
+      data-user-version="{{ user.version }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <input type="hidden" name="action" value="save">
-  <p role="alert" class="error" id="form-message">{{ message or error or '' }}</p>
-  <section>
-    <h2>基本信息</h2>
-    <div class="fields">
+  <input type="hidden" name="request_key" value="{{ request_key }}">
+  <input type="hidden" name="preview_token">
+  <input type="hidden" name="schedule_mode" value='{{ mode|tojson }}'>
+  {% if edit %}<input type="hidden" name="version" value="{{ activity.version }}">{% endif %}
+  <div style="min-width:0">
+    <section class="card">
+      <h2>01　基本信息</h2>
       {{ field('title','活动名称') }}
+      <div class="half">{{ field('category','活动分类','select') }}{{ field('organizer','主办单位') }}</div>
       {{ field('location','活动地点') }}
-      {{ field('description','活动说明','textarea') }}
+      {{ field('description','活动介绍','textarea') }}
+    </section>
+    <section class="card mt" id="schedule">
+      <div class="row between"><h2>02　时间安排</h2><button class="t" type="button" data-open="time-help">ⓘ 时间说明</button></div>
+      <div class="half">{{ field('start_at','活动开始','datetime-local') }}{{ field('end_at','活动结束','datetime-local') }}</div>
+      <p id="length"></p><div class="line"></div>
+      <div class="row between">
+        <b>报名时间</b>
+        <select id="lead" aria-label="报名截止快捷设置" {% if 'reg_end' in locked %}disabled{% endif %}>
+          <option value="0">活动开始时截止</option><option value="30">提前 30 分钟</option><option value="60">提前 1 小时</option>
+          <option value="120">提前 2 小时</option><option value="1440">提前 1 天</option><option value="">自定义</option>
+        </select>
+      </div>
+      {% if not updating %}<label><input type="checkbox" id="instant" {% if mode.immediate %}checked{% endif %}>发布后立即开放报名</label>{% endif %}
+      <div class="half">{{ field('reg_start','开始报名','datetime-local') }}{{ field('reg_end','截止报名','datetime-local') }}</div>
+      <p id="adjustment"></p><div class="line"></div>
+      <div class="row between">
+        <b>签到时间</b>
+        <select id="duration" aria-label="签到时长" {% if 'checkin_end' in locked %}disabled{% endif %}>
+          <option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option><option value="">自定义</option>
+        </select>
+      </div>
+      <div class="half">{{ field('checkin_start','签到开始','datetime-local') }}{{ field('checkin_end','签到截止','datetime-local') }}</div>
+      <button type="button" class="t mt" id="automatic">恢复自动安排</button>
+    </section>
+    <section class="card mt">
+      <h2>03　名额与积分</h2>
+      <div class="half">{{ field('capacity','人数上限','number') }}{{ field('points','每人积分','number') }}</div>
+    </section>
+  </div>
+  <div style="min-width:0">
+    <section class="card">
+      <h2 class="mb">活动封面</h2>
+      <img alt="活动封面" src="{{ poster(activity) }}" id="cover-image" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px">
+      {% if 'cover_key' not in locked %}
+        <label>上传 JPEG 或 PNG，最大 5 MB<input type="file" id="cover" name="cover" accept="image/jpeg,image/png"></label>
+        <input type="hidden" name="remove_cover" value="0">
+        <button type="button" class="t" id="remove-cover">恢复分类封面</button>
+        {{ field_error('cover',errors) }}
+      {% endif %}
+    </section>
+    <section class="card mt">
+      <h2>时间安排预览</h2>
+      <div id="rail" class="timeline" aria-live="polite"></div>
+      {% if locked %}<p class="hint">已锁定的资料和生效的时间无法修改。</p>{% endif %}
+    </section>
+    <div class="card mt pinned">
+      <p role="alert" id="form-message">{{ message }}</p>
+      <div class="row">
+        {% if not updating %}<button type="button" class="secondary" data-testid="activities-save">保存草稿</button>{% endif %}
+        <button type="button" class="s" id="publish" data-testid="activities-publish">{{ '保存修改' if updating else '发布活动' }}</button>
+      </div>
     </div>
-  </section>
-  <section>
-    <h2>时间安排</h2>
-    <div class="fields windows">
-      {% for label, start, end in [('报名时段','reg_start','reg_end'),('活动时段','start_at','end_at'),('签到时段','checkin_start','checkin_end')] %}
-        <fieldset>
-          <legend>{{ label }}</legend>
-          {% for name, suffix in [(start,'开始'),(end,'结束' if end == 'end_at' else '截止')] %}
-            <label for="{{ name }}">{{ suffix }}</label>
-            <input name="{{ name }}" id="{{ name }}" type="datetime-local" aria-label="{{ label }}{{ suffix }}"
-                   value="{{ activity.get(name) or '' }}" aria-describedby="{{ name }}-error">
-            {{ field_error(name, errors) }}
-          {% endfor %}
-        </fieldset>
-      {% endfor %}
-    </div>
-  </section>
-  <section>
-    <h2>名额与积分</h2>
-    <div class="fields">
-      {{ field('capacity','活动容量（人）','number') }}
-      {{ field('points','每人积分（分）','number') }}
-    </div>
-  </section>
-  <div class="actions">
-    <a href="/admin/activities{% if edit %}/{{ edit }}{% endif %}" class="button secondary">取消</a>
-    <button class="secondary" data-testid="activities-save">保存草稿</button>
-    <button type="button" id="publish" data-testid="activities-publish">发布活动</button>
   </div>
 </form>
-{% call modal('publish-dialog','确认发布活动') %}
-  <h3></h3>
-  <dl>
-    <dt>地点</dt><dd data-value="location"></dd>
-    <dt>报名时段</dt><dd data-value="registration"></dd>
-    <dt>活动时段</dt><dd data-value="activity"></dd>
-    <dt>签到时段</dt><dd data-value="checkin"></dd>
-    <dt>活动容量</dt><dd data-value="capacity"></dd>
-    <dt>每人积分</dt><dd data-value="points"></dd>
-  </dl>
-  <p class="muted">发布后将锁定活动信息和计分规则。</p>
-  <div class="actions">
-    <button class="secondary" data-close>取消</button>
-    <button id="confirm-publish" data-testid="activities-confirm">确认发布</button>
+{% call modal('time-help','时间设置说明') %}
+  <p>先设置活动时间，系统会自动安排报名和签到。</p>
+  <div class="hint">报名截止不能晚于活动开始。默认提前 2 小时截止，若报名时间不足则改为开场时截止。</div>
+  <p>签到时段须完整落在活动时间内。默认从开场起 30 分钟，若不足则截止到活动结束。</p>
+  <p>到达截止时刻即关闭相应入口。活动结束后才可结算积分。</p>
+  {% if not edit %}<label><input type="checkbox" id="skip-help" {% if user.hide_time_help %}checked{% endif %}>下次不再提醒</label>{% endif %}
+  <p id="help-error" role="alert"></p>
+  <div class="row mt"><button type="button" id="got-it" class="s" data-testid="activities-help">知道了</button></div>
+{% endcall %}
+{% call modal('publish-dialog','核对活动变更' if updating else '确认发布活动') %}
+  <h3 id="review-title"></h3>
+  <div id="review"></div>
+  <div class="row actions mt">
+    <button type="button" data-close>返回修改</button>
+    <button type="button" id="confirm-publish" class="s" data-testid="activities-confirm">{{ '确认修改并通知' if updating else '确认发布' }}</button>
   </div>
 {% endcall %}
 {% endblock %}

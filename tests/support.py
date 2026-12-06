@@ -1,4 +1,5 @@
 """第八阶段测试共用入口与只读核账。"""
+from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
@@ -34,12 +35,25 @@ def client(app, snapshot=None, user="S01"):
 
 
 def form(c, data, path=ADMIN):
+    if path.startswith(ADMIN):
+        data = {"category": "志愿服务", "organizer": "校团委", **data}
+        target = {}
+        if path != ADMIN:
+            aid = path.split("/")[-1]
+            target["activity_id"] = aid
+            data.setdefault("version", str(scalar(c.application,
+                "SELECT COALESCE(MAX(version),1) FROM activities WHERE id=?", (aid,))))
+        if data.get("action") == "publish":
+            response = post(c, "/api/admin/activities/preview", {**data, **target})
+            if response.status_code == 200:
+                data["preview_token"] = response.json["data"]["preview_token"]
+        data["request_key"] = uuid4().hex
     return c.post(path, data={"csrf_token": TOKEN, **data})
 
 
 def post(c, path, data=None):
     return c.post(path, json=data if data is not None else {},
-                  headers={"X-CSRF-Token": TOKEN})
+                  headers={"X-CSRF-Token": TOKEN, "Idempotency-Key": uuid4().hex})
 
 
 def page(c, path):

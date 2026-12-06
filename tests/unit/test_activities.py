@@ -3,7 +3,9 @@ import pytest
 
 from app.activities.service import validate
 from app.common.errors import BusinessError
-from tests.support import FORM
+from tests.support import FORM as BASE
+
+FORM = dict(BASE, organizer="校团委", category="志愿服务")
 
 NOW = "2026-12-24 08:00:00"
 
@@ -36,7 +38,7 @@ def test_T15_invalid_window(start, end, condition):
 
 @pytest.mark.parametrize("end,error", [("12:00", "ACT05"), ("14:01", "ACT05"), ("14:00", None)])
 def test_T16_registration_end(end, error):
-    check({"reg_end": "2026-12-26T"+end}, error, "2026-12-26 12:00:00")
+    check({"reg_end": "2026-12-26T"+end, "reg_start": "2026-12-26T12:01" if not error else FORM["reg_start"]}, error, "2026-12-26 12:00:00")
 
 
 @pytest.mark.parametrize("start,end,error", [("13:59", "14:30", "ACT06"),

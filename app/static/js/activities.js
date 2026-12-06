@@ -1,110 +1,260 @@
-const activityForm = document.getElementById("activity-form");
-const publishDialog = document.getElementById("publish-dialog");
+(() => {
+  const $ = id => document.getElementById(id);
+  const form = $("activity-form");
+  const field = key => form.elements.namedItem(key);
+  const editing = !!form.dataset.id;
+  const updating = form.dataset.published === "1";
+  const mode = JSON.parse(form.dataset.mode);
+  const help = $("time-help");
+  const review = $("publish-dialog");
+  const title = $("form-message");
+  const names = {reg_start: "开始报名", reg_end: "截止报名", start_at: "活动开始",
+    end_at: "活动结束", checkin_start: "开放签到", checkin_end: "截止签到", location: "活动地点"};
+  const times = Object.keys(names).slice(0, 6);
+  const text = (parent, tag, value) => {
+    const element = document.createElement(tag);
+    element.textContent = value;
+    parent.append(element);
+    return element;
+  };
+  let dirty = false;
+  let submitting = false;
+  let manualEnd = editing || !!$("end_at").value;
+  const baseClock = Date.parse(document.body.dataset.serverTime.replace(" ", "T") + "Z");
+  const stamp = () => new Date(baseClock + performance.now()).toISOString().slice(0, 16);
+  const shift = (date, minutes) => {
+    if (!date || !Number.isFinite(Date.parse(date + "Z"))) return "";
+    return new Date(Date.parse(date + "Z") + minutes * 60000).toISOString().slice(0, 16);
+  };
 
-activityForm.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.isComposing && event.target.matches("input")) {
-    event.preventDefault();
-  }
-});
-
-function validateActivity(publish) {
-  const fields = activityForm.elements;
-  const payload = Object.fromEntries(new FormData(activityForm));
-  const issues = {};
-  for (const input of activityForm.querySelectorAll("input:not([type=hidden]),textarea")) {
-    const key = input.name;
-    payload[key] = input.value.trim();
-    if (input.validity.badInput) issues[key] = "请检查输入格式";
-    else if (!payload[key] && (publish || key === "title")) issues[key] = "请填写此项";
-    else if (payload[key] && input.type === "number" && !/^\d+$/.test(payload[key])) {
-      issues[key] = "请输入正整数";
-    } else if (input.type === "number" && payload[key] && Number(payload[key]) < 1) {
-      issues[key] = "请输入正整数";
+  if (form.dataset.showHelp === "1") help.showModal();
+  $("got-it").addEventListener("click", async event => {
+    const skip = $("skip-help");
+    if (!skip || skip.checked === skip.defaultChecked) return help.close();
+    const unlock = lockDialog(help, event.currentTarget, "保存中…");
+    try {
+      const result = await apiRequest("/api/me/profile", {
+        version: Number(form.dataset.userVersion), hide_time_help: skip.checked
+      }, "PATCH");
+      form.dataset.userVersion = result.version;
+      skip.defaultChecked = skip.checked;
+      help.close();
+    } catch (error) {
+      $("help-error").textContent = error.message;
+    } finally {
+      unlock();
     }
+  });
+  help.addEventListener("close", () => {
+    if ($("skip-help")) $("skip-help").checked = $("skip-help").defaultChecked;
+  });
+
+  function redraw() {
+    const groups = new Map();
+    const start = $("start_at").value;
+    const end = $("end_at").value;
+    const minutes = (Date.parse(end + "Z") - Date.parse(start + "Z")) / 60000;
+    $("length").textContent = minutes > 0 ? "活动时长 " + minutes + " 分钟" : "";
+    for (const key of times) {
+      const instant = key === "reg_start" && mode.immediate;
+      const value = instant ? stamp() : $(key).value;
+      if (!value) continue;
+      const label = names[key] + (instant ? "（发布时）" : "");
+      groups.set(value, [...(groups.get(value) || []), label]);
+    }
+    const rail = $("rail");
+    rail.replaceChildren();
+    for (const date of [...groups.keys()].sort()) {
+      const line = text(rail, "div", groups.get(date).join(" / "));
+      line.append(document.createElement("br"));
+      text(line, "strong", date.replace("T", " "));
+    }
+    if (!groups.size) text(rail, "p", "选择活动时间后预览安排");
+    field("schedule_mode").value = JSON.stringify(mode);
   }
-  for (const key of ["title", "location", "description"]) {
-    const max = key === "description" ? 2000 : 100;
-    if (Array.from(payload[key]).length > max) issues[key] = "最多可输入 " + max + " 个字符";
-  }
-  if (publish) {
-    for (const [start, end] of [["reg_start", "reg_end"], ["start_at", "end_at"], ["checkin_start", "checkin_end"]]) {
-      if (payload[start] && payload[end] && payload[start] >= payload[end]) {
-        issues[end] = "截止时间须晚于开始时间";
+
+  function update(key) {
+    const start = $("start_at").value;
+    const write = (name, value) => {
+      if (!$(name).readOnly) $(name).value = value;
+    };
+    if (key === "start_at" && !manualEnd) write("end_at", shift(start, 120));
+    if (key === "end_at") manualEnd = true;
+    const end = $("end_at").value;
+    if (key === "reg_end") {
+      delete mode.lead_minutes;
+      $("lead").value = "";
+    }
+    if (key === "checkin_start") delete mode.offset_minutes;
+    if (key === "checkin_end") {
+      delete mode.duration_minutes;
+      $("duration").value = "";
+    }
+    $("adjustment").textContent = "";
+    if (mode.lead_minutes != null && start && !$("reg_end").readOnly) {
+      let cutoff = shift(start, mode.lead_minutes * -1);
+      if (mode.lead_minutes === 120 && cutoff <= (mode.immediate ? stamp() : $("reg_start").value)) {
+        cutoff = start;
+        $("adjustment").textContent = "报名时间不足，已调整为活动开始时截止。";
       }
+      write("reg_end", cutoff);
     }
-    if (payload.reg_end && payload.reg_end.replace("T", " ").replaceAll("-", "\u2011") <= document.body.dataset.serverTime) {
-      issues.reg_end = "报名截止时间须晚于当前时间";
+    if (mode.offset_minutes != null && start) write("checkin_start", shift(start, mode.offset_minutes));
+    if (mode.duration_minutes && $("checkin_start").value) {
+      const cutoff = shift($("checkin_start").value, mode.duration_minutes);
+      write("checkin_end", end && end < cutoff ? end : cutoff);
     }
-    if (payload.start_at && payload.reg_end > payload.start_at) issues.reg_end = "报名截止时间不能晚于活动开始时间";
-    if (payload.checkin_start && payload.checkin_start < payload.start_at) issues.checkin_start = "签到开始时间不能早于活动开始时间";
-    if (payload.end_at && payload.checkin_end > payload.end_at) issues.checkin_end = "签到截止时间不能晚于活动结束时间";
+    redraw();
   }
-  document.getElementById("form-message").textContent = "";
-  for (const span of activityForm.querySelectorAll("span.error")) {
-    const key = span.id.replace("-error", "");
-    const first = key === Object.keys(issues)[0];
-    span.textContent = first ? issues[key] : "";
-    fields.namedItem(key).setAttribute("aria-invalid", String(first));
+  function immediate() {
+    if (!$("instant")) return;
+    mode.immediate = $("instant").checked;
+    $("reg_start").disabled = mode.immediate;
+    if (mode.immediate) $("reg_start").value = "";
   }
-  if (Object.keys(issues).length) {
-    const field = activityForm.querySelector('[aria-invalid="true"]');
-    field.focus({preventScroll: true});
-    field.scrollIntoView({block: "center"});
-    return null;
+  immediate();
+  for (const [key, prop, input] of [["lead","lead_minutes","reg_end"],["duration","duration_minutes","checkin_end"]]) {
+    const select = $(key);
+    select.value = mode[prop] ?? "";
+    select.addEventListener("change", () => {
+      if (select.value === "") {
+        delete mode[prop];
+        $(input).focus();
+      } else mode[prop] = Number(select.value);
+      update(key);
+    });
   }
-  return payload;
-}
+  $("instant")?.addEventListener("change", () => { immediate(); update("instant"); });
+  for (const key of times) $(key).addEventListener("input", () => update(key));
+  $("automatic").addEventListener("click", () => {
+    dirty = true;
+    if (!$("reg_end").readOnly) mode.lead_minutes = $("lead").value = 120;
+    if (!$("checkin_start").readOnly) mode.offset_minutes = 0;
+    if (!$("checkin_end").readOnly) mode.duration_minutes = $("duration").value = 30;
+    update("automatic");
+  });
+  redraw();
 
-document.getElementById("publish").addEventListener("click", () => {
-  const data = validateActivity(true);
-  if (!data) return;
-  publishDialog.querySelector("h3").textContent = data.title;
-  publishDialog.querySelector('[data-value="location"]').textContent = data.location;
-  for (const [key, start, end] of [
-    ["registration", data.reg_start, data.reg_end],
-    ["activity", data.start_at, data.end_at],
-    ["checkin", data.checkin_start, data.checkin_end]
-  ]) {
-    const until = start.slice(0, 10) === end.slice(0, 10) ? end.slice(11) : end.replace("T", " ").replaceAll("-", "\u2011");
-    publishDialog.querySelector('[data-value="' + key + '"]').textContent = start.replace("T", " ").replaceAll("-", "\u2011") + " 至 " + until;
+  const image = $("cover-image");
+  let custom = image.src.includes("/cover") && image.src.includes("/api/");
+  let imageUrl;
+  function defaultImage() {
+    if (custom) return;
+    const categories = ["志愿服务","学术讲座","文体活动","社会实践","创新创业","其他活动"];
+    const index = categories.indexOf($("category").value);
+    image.src = "/static/images/cover" + (index < 0 ? 5 : index) + ".png";
   }
-  publishDialog.querySelector('[data-value="capacity"]').textContent = data.capacity + " 人";
-  publishDialog.querySelector('[data-value="points"]').textContent = data.points + " 分";
-  publishDialog.showModal();
-});
+  $("category").addEventListener("change", defaultImage);
+  $("cover")?.addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 5000000 || !["image/jpeg","image/png"].includes(file.type)) {
+      event.target.value = "";
+      $("cover-error").textContent = "请选择不超过 5 MB 的 JPEG 或 PNG 图片";
+      return;
+    }
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = URL.createObjectURL(file);
+    image.src = imageUrl;
+    custom = true;
+    field("remove_cover").value = "0";
+  });
+  $("remove-cover")?.addEventListener("click", () => {
+    dirty = true;
+    $("cover").value = "";
+    field("remove_cover").value = "1";
+    custom = false;
+    defaultImage();
+  });
 
-document.getElementById("confirm-publish").addEventListener("click", () => {
-  publishDialog.close();
-  activityForm.elements.namedItem("action").value = "publish";
-  activityForm.requestSubmit();
-});
-
-for (const hint of activityForm.querySelectorAll("span.error:not(:empty)")) {
-  const field = activityForm.elements.namedItem(hint.id.replace("-error", ""));
-  if (field) field.setAttribute("aria-invalid", "true");
-}
-activityForm.querySelector('[aria-invalid="true"]')?.focus();
-activityForm.addEventListener("submit", (event) => {
-  const action = activityForm.elements.namedItem("action");
-  if (!validateActivity(action.value === "publish")) {
-    event.preventDefault();
-    action.value = "save";
+  function fail(key, message) {
+    const box = $(key + "-error");
+    if (!box) {
+      title.textContent = message;
+      title.scrollIntoView({block: "center"});
+      return;
+    }
+    box.textContent = message;
+    const input = $(key);
+    input.setAttribute("aria-invalid", "true");
+    input.focus({preventScroll:true});
+    input.scrollIntoView({block: "center"});
   }
-});
-const description = activityForm.elements.description;
-function resizeDescription() {
-  description.style.height = "auto";
-  description.style.height = description.scrollHeight + 2 + "px";
-}
-description.addEventListener("input", resizeDescription);
-window.addEventListener("resize", resizeDescription);
-resizeDescription();
+  form.addEventListener("input", event => {
+    dirty = true;
+    title.textContent = "";
+    const input = event.target;
+    input.removeAttribute("aria-invalid");
+    const box = $(input.id + "-error");
+    if (box) box.textContent = "";
+  });
+  window.addEventListener("beforeunload", event => {
+    if (dirty && !submitting) { event.preventDefault(); event.returnValue = true; }
+  });
+  form.addEventListener("submit", event => { if (!submitting) event.preventDefault(); });
+  function commit() {
+    if (submitting) return;
+    submitting = true;
+    form.requestSubmit();
+  }
+  form.querySelector("[data-testid=activities-save]")?.addEventListener("click", () => {
+    if (!$("title").value.trim()) return fail("title", "请填写此项");
+    field("action").value = "save";
+    commit();
+  });
 
-activityForm.addEventListener("input", event => {
-  const input = event.target;
-  const hint = document.getElementById(input.name + "-error");
-  if (!hint) return;
-  input.removeAttribute("aria-invalid");
-  hint.textContent = "";
-  document.getElementById("form-message").textContent = "";
-});
+  function showPreview(result) {
+    const contents = $("review");
+    contents.replaceChildren();
+    $("review-title").textContent = $("title").value;
+    if (updating) {
+      if (!Object.keys(result.diff).length) return commit();
+      for (const [key, values] of Object.entries(result.diff)) {
+        text(contents, "b", names[key]);
+        text(contents, "p", "原　" + values.before);
+        text(contents, "p", "新　" + values.after);
+      }
+      const notice = "通知 " + result.affected_count + " 位已报名学生。";
+      text(contents, "p", notice + (result.exit_until ? "可退出至 " + result.exit_until : "")).className = "hint";
+    } else {
+      const thumbnail = image.cloneNode();
+      thumbnail.removeAttribute("id");
+      thumbnail.style.width = "120px";
+      contents.append(thumbnail);
+      text(contents, "p", $("category").value + "　·　" + $("organizer").value + "　·　" + $("location").value);
+      for (const [label, start, end] of [["报名","reg_start","reg_end"],["活动","start_at","end_at"],["签到","checkin_start","checkin_end"]]) {
+        const from = result.schedule[start], to = result.schedule[end];
+        const range = from.slice(0, 16) + " 至 " + (from.slice(0,10) === to.slice(0,10) ? to.slice(11,16) : to.slice(0,16));
+        text(contents, "p", label + "　" + range).style.wordBreak = "keep-all";
+      }
+      text(contents, "b", "容量 " + $("capacity").value + " 人　每人 " + $("points").value + " 分");
+      text(contents, "p", "首次报名后锁定活动名称、分类、主办单位和积分。").className = "hint";
+    }
+    review.showModal();
+  }
+  $("publish").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    field("action").value = updating ? "update" : "publish";
+    field("preview_token").value = "";
+    const payload = new FormData(form);
+    if (editing) payload.set("activity_id", form.dataset.id);
+    title.textContent = "";
+    button.disabled = true;
+    form.inert = true;
+    try {
+      const result = await apiRequest("/api/admin/activities/preview", payload);
+      field("preview_token").value = result.preview_token;
+      form.inert = false;
+      button.disabled = false;
+      button.focus();
+      showPreview(result);
+    } catch (error) {
+      form.inert = false;
+      button.disabled = false;
+      const first = Object.entries(error.errors || {})[0];
+      if (first) fail(...first);
+      else fail("form", error.message);
+    }
+  });
+  $("confirm-publish").addEventListener("click", () => { review.close(); commit(); });
+})();

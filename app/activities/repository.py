@@ -31,27 +31,22 @@ def by_owner(db: Connection, owner_id: int, status: str) -> list[dict]:
 
 def save(db: Connection, owner_id: int, activity_id: int | None, values: dict) -> int:
     params = {**values, "owner_id": owner_id, "id": activity_id}
+    columns = ("title", "location", "organizer", "category", "description", "capacity", "points",
+               "reg_start", "reg_end", "start_at", "end_at", "checkin_start", "checkin_end",
+               "schedule_mode", "status", "checkin_code", "published_at", "cover_key")
     if activity_id is None:
-        cursor = db.execute("""
-            INSERT INTO activities (
-                owner_id,title,location,description,capacity,points,reg_start,reg_end,
-                start_at,end_at,checkin_start,checkin_end,status,checkin_code
-            ) VALUES (
-                :owner_id,:title,:location,:description,:capacity,:points,:reg_start,:reg_end,
-                :start_at,:end_at,:checkin_start,:checkin_end,:status,:checkin_code
-            )
-        """, params)
-        return cursor.lastrowid
-    cursor = db.execute("""
-        UPDATE activities
-           SET title=:title, location=:location, description=:description,
-               capacity=:capacity, points=:points, reg_start=:reg_start, reg_end=:reg_end,
-               start_at=:start_at, end_at=:end_at, checkin_start=:checkin_start,
-               checkin_end=:checkin_end, status=:status, checkin_code=:checkin_code
-         WHERE id=:id AND owner_id=:owner_id AND status='draft'
-    """, params)
+        fields = ", ".join(columns)
+        placeholders = ", ".join(f":{key}" for key in columns)
+        return db.execute(
+            f"INSERT INTO activities (owner_id, {fields}) VALUES (:owner_id, {placeholders})", params
+        ).lastrowid
+    assignments = ", ".join(f"{key}=:{key}" for key in columns)
+    cursor = db.execute(
+        f"UPDATE activities SET {assignments}, version=version+1 WHERE id=:id AND owner_id=:owner_id",
+        params,
+    )
     if cursor.rowcount != 1:
-        raise BusinessError("ACT07")
+        raise BusinessError("REV01")
     return activity_id
 
 
