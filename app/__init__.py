@@ -3,7 +3,7 @@ from uuid import uuid4
 from flask import Flask, g, request
 
 from config import configuration
-from . import activities, auth, checkins, db, notices, home, students, profile, points, registrations
+from . import activities, auth, checkins, db, inbox, notices, home, students, profile, points, registrations
 from .common import clock, csrf, responses, v2
 from .common.access import login_required
 from .common.errors import BusinessError
@@ -73,6 +73,7 @@ def create_app(mode="demo", overrides=None):
     app.register_blueprint(students.bp)
     app.register_blueprint(home.bp)
     app.register_blueprint(notices.bp)
+    app.register_blueprint(inbox.bp)
     app.register_blueprint(points.bp)
     app.before_request(prepare)
     app.register_error_handler(Exception, responses.failure)

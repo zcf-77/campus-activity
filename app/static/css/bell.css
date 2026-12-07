@@ -1,0 +1,10 @@
+.bell span {background:#bc2646;color:white;font-size:12px;position:absolute;border:2px solid white;
+  right:-5px;top:-2px;min-width:22px;line-height:18px;padding:0 3px;border-radius:15px}
+#bell-items button {display:block;white-space:normal;text-align:left;width:100%;margin:10px 0;overflow-wrap:anywhere}
+#bell-items small {display:block}
+#bell-items button.unread {background:#f2f7ff;border-color:#dbe9ff;color:#1453b4}
+#bell-content .lead {white-space:pre-wrap}
+@media(max-width:800px) {
+  #bell-list,#bell-content {width:96vw;padding:18px}
+  #bell-content .actions .btn {padding-inline:9px}
+}

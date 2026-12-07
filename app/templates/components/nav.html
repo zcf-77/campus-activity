@@ -48,7 +48,7 @@
       </nav>
     {% endif %}
     <div class="right">
-      {% block inbox %}{% endblock %}
+      <button class="t bell" id="bell-toggle" aria-label="消息通知" data-open="bell-list">{{ icon(4) }}<span hidden></span></button>
       <a class="row profile-entry" href="/me/profile" aria-label="个人中心">
         {% if user.avatar_key %}
           <img class="avatar" alt="" src="/api/me/avatar">
@@ -64,3 +64,23 @@
     </div>
   </div>
 </header>
+
+
+{% from 'components/modal.html' import modal %}
+{% call modal('bell-list','最近消息') %}
+  <div id="bell-items" aria-live="polite"></div>
+  <div class="actions">
+    <button class="t" id="bell-retry">刷新</button>
+    {% if not admin %}<a class="btn s" href="/me/messages">查看全部消息</a>{% endif %}
+  </div>
+{% endcall %}
+{% call modal('bell-content','消息详情') %}
+  <h3 class="mt"></h3><small></small><p class="lead"></p>
+  <div role="alert"></div>
+  <div class="actions">
+    <button id="bell-back">返回最近消息</button>
+    <a class="btn s" hidden>查看活动</a>
+  </div>
+{% endcall %}
+<link rel="stylesheet" href="{{ url_for('static',filename='css/bell.css') }}">
+<script defer src="{{ url_for('static',filename='js/bell.js') }}"></script>

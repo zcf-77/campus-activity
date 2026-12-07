@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "components/modal.html" import modal %}
+{% block title %}消息中心{% endblock %}
+{% block styles %}
+<style>
+#messages .tabs{overflow:auto}
+#messages h3,#messages p,#letter h3,#letter p{overflow-wrap:anywhere}
+#messages .new h3::before{content:"";display:inline-block;width:9px;height:9px;background:#1760e1;border-radius:50%;margin-right:10px}
+#messages .grow{min-width:0}
+#letter .body{white-space:pre-wrap;line-height:1.8}
+</style>
+{% endblock %}
+{% block scripts %}<script defer src="/static/js/inbox.js"></script>{% endblock %}
+{% block content %}
+<div class="row between mb">
+  <h1>消息中心</h1>
+  <button id="mark-all" data-through="{{ records.through_id }}" {{ 'disabled' if not records.unread_count }}>全部已读</button>
+</div>
+<section class="card" id="messages" data-selected="{{ selected or '' }}">
+  <nav class="tabs" aria-label="通知类型">
+    <a class="btn {{ 'active' if not kind }}" href="{{ url_for('inbox.page',unread=unread) }}">全部</a>
+    {% for key, label in kinds.items() %}
+    <a class="btn {{ 'active' if kind==key }}" href="{{ url_for('inbox.page',kind=key,unread=unread) }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <label><input type="checkbox" id="only-unread" {% if unread=='1' %}checked{% endif %}>仅看未读</label>
+  {% for row in records['items'] %}
+  <div class="list {{ 'new' if not row.read_at }}">
+    <div class="grow">
+      <h3>{{ row.title }}</h3>
+      <p>{{ kinds[row.kind] }}　{{ row.sent_at }}</p>
+      <small>{{ row.summary }}</small>
+    </div>
+    <button class="t" data-letter="{{ row.id }}">查看</button>
+  </div>
+  {% else %}<p class="center">{{ '暂无未读消息' if unread=='1' else '暂无消息' }}</p>{% endfor %}
+  {% if records.total>20 %}
+  <div class="right mt">
+    {% if records.page>1 %}<a class="btn" href="{{ url_for('inbox.page',kind=kind,unread=unread,page=records.page-1) }}">上一页</a>{% endif %}
+    第 {{ records.page }} 页
+    {% if records.page*20<records.total %}<a class="btn" href="{{ url_for('inbox.page',kind=kind,unread=unread,page=records.page+1) }}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% call modal('letter','消息详情') %}
+  <h3 class="mt"></h3><small></small>
+  <p class="body mt mb"></p>
+  <p role="alert"></p>
+  <div class="actions right"><button data-close>关闭</button><a class="btn s" hidden></a></div>
+{% endcall %}
+{% endblock %}
