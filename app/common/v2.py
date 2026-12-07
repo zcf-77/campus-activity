@@ -109,6 +109,8 @@ def receipt(key):
         raise BusinessError("RES01")
     if row["operation"].startswith("students.") and not granted("student_manage"):
         raise BusinessError("AUTH03")
+    if row["operation"] == "notices.campus" and not granted("campus_publish"):
+        raise BusinessError("AUTH03")
     return dict(operation=row["operation"], **json.loads(row["result"]))
 
 

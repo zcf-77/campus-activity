@@ -1,0 +1,66 @@
+from datetime import date
+
+from flask import g
+
+from app.common.errors import BusinessError
+from app.db import get_db
+
+JOIN = """
+    FROM notifications n LEFT JOIN activities a ON a.id=n.activity_id
+    JOIN recipients r ON n.id=r.notice_id WHERE n.sender_id=?
+"""
+FIELDS = """
+    n.id,n.title,n.kind,n.body,n.scope,n.activity_id,a.title AS activity_title,n.sent_at,
+    count(*) AS count,count(r.read_at) AS read_count,count(*)-count(r.read_at) AS unread_count
+"""
+
+
+def activities():
+    return [dict(row) for row in get_db().execute("""
+        SELECT id,title,status,start_at FROM activities
+        WHERE owner_id=? AND status!='draft' ORDER BY start_at DESC,id DESC
+    """, (g.user["id"],))]
+
+
+def detail(nid):
+    row = get_db().execute(f"SELECT {FIELDS} {JOIN} AND n.id=? GROUP BY n.id", (g.user["id"], nid)).fetchone()
+    if not row:
+        raise BusinessError("RES01")
+    return dict(row)
+
+
+def history(filters):
+    conditions = []
+    args = [g.user["id"]]
+    kind = filters.get("kind")
+    if kind:
+        if kind not in ("activity", "campus"):
+            raise BusinessError("REQ04")
+        conditions.append("n.kind=?")
+        args.append(kind)
+    if filters.get("activity_id"):
+        conditions.append("n.activity_id=?")
+        args.append(filters["activity_id"])
+    if filters.get("q", "").strip():
+        conditions.append("(instr(n.title,?) OR instr(a.title,?))")
+        args.extend([filters["q"].strip()] * 2)
+    try:
+        start, end = filters.get("from_date"), filters.get("to_date")
+        if start and end and start > end:
+            raise ValueError
+        for value, sign in ((start, ">="), (end, "<=")):
+            if value:
+                conditions.append(f"substr(n.sent_at,1,10){sign}?")
+                args.append(date.fromisoformat(value).isoformat())
+        page = int(filters.get("page", 1))
+        if page < 1:
+            raise ValueError
+    except ValueError as exc:
+        raise BusinessError("REQ04") from exc
+    sql = JOIN + "".join(" AND " + condition for condition in conditions)
+    db = get_db()
+    total = db.execute("SELECT count(DISTINCT n.id)" + sql, args).fetchone()[0]
+    page = min(page, max(1, (total + 19) // 20))
+    items = db.execute(f"SELECT {FIELDS} {sql} GROUP BY n.id ORDER BY n.sent_at DESC,n.id DESC LIMIT 20 OFFSET ?",
+                       (*args, (page-1)*20)).fetchall()
+    return {"items": items, "page": page, "total": total}

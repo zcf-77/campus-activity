@@ -1,0 +1,44 @@
+from flask import render_template, request
+
+from app.common.access import require
+from app.common.errors import BusinessError
+from app.common.responses import ok
+from app.common.v2 import granted, payload
+from . import bp, repository, service
+
+
+@bp.get("/admin/notices")
+@require("admin")
+def page():
+    if request.args.keys() - {"kind", "from_date", "to_date", "activity_id", "q", "page", "compose"}:
+        raise BusinessError("REQ04")
+    activities = repository.activities()
+    aid = request.args.get("activity_id")
+    event = next((a for a in activities if str(a["id"]) == aid), None)
+    if aid and not event:
+        raise BusinessError("RES01")
+    compose = request.args.get("compose") == "1"
+    if compose and event and event["status"] == "cancelled":
+        raise BusinessError("ACT10")
+    return render_template("notices/page.html", choices=activities, records=repository.history(request.args),
+                           filters={k: v for k, v in request.args.items() if k not in {"page", "compose"}},
+                           event=event, compose=compose, can_publish=granted("campus_publish"))
+
+
+@bp.get("/api/admin/notices/<int:id>")
+@require("admin")
+def detail(id):
+    return ok(repository.detail(id))
+
+
+@bp.post("/api/admin/notices/preview")
+@require("admin")
+def preview():
+    return ok(service.prepare(payload()))
+
+
+@bp.post("/api/admin/notices")
+@require("admin")
+def publish():
+    result, status = service.publish(payload())
+    return ok(result, status=status)

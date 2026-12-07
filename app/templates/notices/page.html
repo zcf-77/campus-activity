@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "components/modal.html" import modal %}
+{% block title %}通知管理{% endblock %}
+{% block styles %}
+<style>
+.notice-query select,.notice-query input{width:auto;min-width:130px;flex:auto;margin:0}
+.notice-query label{margin:0}
+.notice-item{overflow-wrap:anywhere}
+#notice-preview p,#notice-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
+#notice-compose textarea{min-height:144px}
+</style>
+{% endblock %}
+{% block scripts %}<script defer src="/static/js/notices.js"></script>{% endblock %}
+{% block content %}
+<div class="row between mb">
+  <h1>通知管理</h1>
+  <button class="s" id="new-notice">＋ 发布通知</button>
+</div>
+<section class="card">
+  <form class="notice-query" id="filters">
+    <div class="tabs mb">
+      {% for kind,label in [('', '全部'),('activity','活动通知'),('campus','校园公告')] %}
+      <button name="kind" value="{{ kind }}" class="{{ 'active' if filters.get('kind','')==kind }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <div class="row mb">
+      <input name="q" placeholder="搜索活动或标题" aria-label="搜索活动或标题" value="{{ filters.q }}">
+      <select name="activity_id" aria-label="筛选场次">
+        <option value="">全部活动</option>
+        {% for a in choices %}<option value="{{ a.id }}" {% if a.id|string==filters.activity_id %}selected{% endif %}>{{ a.title }} · {{ a.start_at[:16] }}</option>{% endfor %}
+      </select>
+      <input type="date" name="from_date" aria-label="发送开始日期" value="{{ filters.from_date }}">
+      <span>至</span><input type="date" name="to_date" aria-label="发送结束日期" value="{{ filters.to_date }}">
+      <button class="s" name="kind" value="{{ filters.kind }}">查询</button><a class="btn t" href="/admin/notices">重置</a>
+    </div>
+  </form>
+  {% for row in records['items'] %}
+  <div class="list notice-item">
+    <div class="grow">
+      <h3>{{ row.title }}</h3>
+      <p>{{ row.activity_title or '校园公告' }}　·　{{ row.sent_at[:16] }}</p>
+    </div>
+    <span>{{ row.scope }}　{{ row.count }} 人</span>
+    <span>已读 {{ row.read_count }}　未读 {{ row.unread_count }}</span>
+    <button class="t" data-notice="{{ row.id }}">详情</button>
+  </div>
+  {% else %}<p class="center">暂无匹配的通知</p>{% endfor %}
+  {% if records.total>20 %}
+  <div class="right mt">
+    {% if records.page>1 %}<a class="btn" href="{{ url_for('notices.page',page=records.page-1,**filters) }}">上一页</a>{% endif %}
+    第 {{ records.page }} 页
+    {% if records.page*20<records.total %}<a class="btn" href="{{ url_for('notices.page',page=records.page+1,**filters) }}">下一页</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% if event %}<a class="btn t mt" href="/admin/activities/{{ event.id }}">返回活动详情</a>{% endif %}
+{% call modal("notice-compose","发布通知") %}
+<form data-auto="{{ 1 if compose else 0 }}">
+  <label>通知类型
+    <select name="kind" {% if compose and event %}disabled{% endif %}>
+      <option value="activity">活动通知</option>
+      {% if can_publish %}<option value="campus">校园公告</option>{% endif %}
+    </select>
+  </label>
+  <div id="audience">
+    <label>关联活动
+      <select name="activity_id" required {% if compose and event %}disabled{% endif %}>
+        <option value="">选择已发布活动</option>
+        {% for a in choices if a.status!='cancelled' %}
+        <option value="{{ a.id }}" {% if a.id|string==filters.activity_id %}selected{% endif %}>{{ a.title }} · {{ a.start_at[:16] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>接收范围
+      <select name="scope">
+        <option value="all">全体报名学生</option><option value="present">已签到学生</option><option value="absent">未签到学生</option>
+      </select>
+    </label>
+  </div>
+  <label>通知标题<input required maxlength="100" name="title"></label>
+  <label>通知内容<textarea required maxlength="2000" name="body"></textarea></label>
+  <p role="alert"></p>
+  <div class="actions right"><button type="button" data-close>取消</button><button class="s">预览</button></div>
+</form>
+{% endcall %}
+{% call modal("notice-preview","确认发送") %}
+  <h3 class="mt"></h3><p></p><b></b><p role="alert"></p>
+  <div class="actions right"><button data-close>返回编辑</button><button class="s">确认发送</button></div>
+{% endcall %}
+{% call modal("notice-detail","通知详情") %}
+  <h3 class="mt"></h3><small></small><p class="mt mb"></p><b></b>
+  <div class="actions right"><button data-close>关闭</button></div>
+{% endcall %}
+{% endblock %}
