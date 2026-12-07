@@ -88,7 +88,7 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
         a["can_checkin"] = bool(active and not a["checked_at"] and
                                 a["checkin_start"] <= now < a["checkin_end"])
         a["can_withdraw"] = bool(active and not a["checked_at"] and now < a["start_at"]
-                                 and (now < a["reg_end"] or a["change_exit"]))
+                                 and (a["reg_start"] <= now < a["reg_end"] or a["change_exit"]))
         if not active:
             a["group"] = "cancelled"
         elif now < a["start_at"]:

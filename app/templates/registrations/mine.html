@@ -1,34 +1,60 @@
-{% extends "registrations/base.html" %}
-{% block title %}我的报名{% endblock %}
+{% extends 'registrations/student.html' %}
+{% from 'registrations/withdraw.html' import withdraw, withdraw_modal %}
+{% block title %}我的活动{% endblock %}
+{% block scripts %}
+  {{ super() }}
+  <script defer src="{{ url_for('static',filename='js/registrations.js') }}"></script>
+{% endblock %}
 {% block content %}
-<div class="toolbar"><h1>我的报名</h1></div>
-{% if activities %}
-<div class="card enrollment-records">
-  <table class="mine">
-    <thead><tr><th>活动名称</th><th>活动时间</th><th>签到状态</th><th>积分状态</th><th>操作</th></tr></thead>
-    <tbody>
-      {% for a in activities %}
-        {% set href = '/activities/' ~ a.id ~ '?from=registrations' %}
-        {% set missed = not a.checked_at and server_now >= a.checkin_end %}
-        <tr data-activity-id="{{ a.id }}">
-          <td><a href="{{ href }}">{{ a.title }}</a></td>
-          <td>{{ time(a.start_at) }}</td>
-          <td>{{ badge('已签到' if a.checked_at else '未签到' if missed else '签到中' if a.can_checkin else '待签到') }}</td>
-          <td>{{ '已到账' if a.credited_at else '未获得' if missed else '待结算' }}</td>
-          <td>
-            {% if a.credited_at %}<a href="/me/points">查看积分</a>
-            {% elif a.can_checkin %}<a class="button" href="{{ href }}">去签到</a>
-            {% else %}<a href="{{ href }}">查看详情</a>{% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-  <div class="card empty enrollment-empty">
-    <p>暂无报名记录</p>
-    <a href="/activities">查看校园活动</a>
-  </div>
-{% endif %}
+<h1 class="mb">我的活动</h1>
+<section class="card">
+  <nav class="tabs mb" aria-label="参与状态">
+    {% for key,label in [('all','全部'),('upcoming','待参加'),('running','进行中'),('ended','已结束'),('cancelled','取消记录')] %}
+      <a class="btn {{ 'active' if status==key }}" href="/me/registrations?status={{ key }}"
+         {% if status==key %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if activities %}
+    <div class="tbl">
+      <table class="mine">
+        <thead><tr><th>活动名称</th><th>活动时间</th><th>参与状态</th><th>活动积分</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for a in activities %}
+          {% set href='/activities/' ~ a.id ~ '?from=registrations' %}
+          <tr data-activity-id="{{ a.id }}">
+            <td style="white-space:normal;min-width:130px"><a href="{{ href }}">{{ a.title }}</a></td>
+            <td data-k="时间">{{ period(a.start_at,a.end_at) }}</td>
+            <td data-k="状态">
+              {% if a.withdrawn_at %}<span class="chip gray">本人已退出</span>{% endif %}
+              {% if a.status=='cancelled' %}<span class="chip red">活动已取消</span>
+              {% elif a.active %}
+                {% if a.checked_at %}<span class="chip">已签到</span>{% else %}{{ stage(a) }}{% endif %}
+              {% endif %}
+            </td>
+            <td data-k="积分">
+              {% if not a.active %}—{% elif a.credited_at %}+{{ a.amount }} 分 · 已到账
+              {% elif a.status=='settled' %}未获得{% elif a.checked_at %}待结算
+              {% else %}{{ a.points }} 分{% endif %}
+            </td>
+            <td><div class="row">
+              {% if a.can_checkin %}{{ sign(a) }}{% endif %}
+              {% if a.can_withdraw %}{{ withdraw(a,server_now) }}{% endif %}
+              <a href="{{ href }}" class="btn t">查看详情</a>
+            </div></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pages_nav() }}
+  {% else %}
+    <div class="center">
+      <h3>{{ '暂无报名记录' if status=='all' else '暂无符合条件的活动' }}</h3>
+      {% if status=='all' %}<a class="btn t" href="/activities">去活动中心</a>
+      {% else %}<a class="btn t" href="/me/registrations">查看全部</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% if activities|selectattr('can_checkin')|list %}{{ sign_modal() }}{% endif %}
+{% if activities|selectattr('can_withdraw')|list %}{{ withdraw_modal() }}{% endif %}
 {% endblock %}

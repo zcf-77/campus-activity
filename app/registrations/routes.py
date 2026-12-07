@@ -3,9 +3,8 @@ from flask import g, render_template, request, url_for
 from app.common import clock
 from app.common.access import require
 from app.common.errors import BusinessError
-from app.db import get_db
 from app.common.v2 import CATEGORIES
-from . import bp, repository, service
+from . import bp
 from .student import notices, paginate, query_filters, read_events
 
 
@@ -55,12 +54,17 @@ def detail(id):
 @bp.get("/me/registrations")
 @require("student")
 def mine():
-    if request.args:
+    if request.args.keys() - {"status", "page"}:
         raise BusinessError("REQ01")
+    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled"})
     now = clock.now()
-    activities = [service.decorate(row, now)
-                  for row in repository.mine(get_db(), g.user["id"])]
-    return render_template("registrations/mine.html", activities=activities, server_now=now)
+    events = read_events(g.user["id"], now, mine=True)
+    boundary = clock.next_boundary(events, now)
+    status = filters["status"]
+    if status != "all":
+        events = [a for a in events if a["group"] == status]
+    return render_template("registrations/mine.html", **paginate(events, page, 20),
+                           server_now=now, boundary=boundary, status=status)
 
 
 from . import api  # noqa: E402, F401
