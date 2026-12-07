@@ -3,7 +3,6 @@ from flask import g, render_template, request, url_for
 from app.common import clock
 from app.common.access import require
 from app.common.errors import BusinessError
-from app.common.responses import ok
 from app.db import get_db
 from app.common.v2 import CATEGORIES
 from . import bp, repository, service
@@ -40,14 +39,17 @@ def detail(id):
     source = request.args.get("from", "list")
     if source == "list":
         back_url = url_for("registrations.list_page", status=_status())
-    elif source in ("registrations", "points") and "status" not in request.args:
-        back_url = url_for(f"{source}.mine")
+    elif source in ("home", "points", "registrations", "messages") and "status" not in request.args:
+        back_url = {"home": "/home", "points": "/me/points", "registrations": "/me/registrations",
+                    "messages": "/me/messages"}[source]
     else:
         raise BusinessError("REQ04")
     now = clock.now()
-    activity = service.decorate(repository.visible(get_db(), id, g.user["id"]), now)
-    return render_template("registrations/detail.html", activity=activity, server_now=now,
-                           back_url=back_url)
+    hits = read_events(g.user["id"], now, event_id=id)
+    if not hits:
+        raise BusinessError("RES01")
+    return render_template("registrations/detail.html", activity=hits[0], server_now=now,
+                           back_url=back_url, source=source, messages=notices(g.user["id"], id))
 
 
 @bp.get("/me/registrations")
@@ -61,12 +63,4 @@ def mine():
     return render_template("registrations/mine.html", activities=activities, server_now=now)
 
 
-@bp.post("/api/activities/<int:id>/registrations")
-@require("student")
-def register(id):
-    if request.args or request.get_json():
-        raise BusinessError("REQ01")
-    data = service.register(id, g.user["id"])
-    if data["replayed"]:
-        return ok(data, "已报名")
-    return ok(data, "报名成功", status=201)
+from . import api  # noqa: E402, F401

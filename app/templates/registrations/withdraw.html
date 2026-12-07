@@ -1,0 +1,12 @@
+{% from 'components/modal.html' import modal %}
+{% macro withdraw(a,now) %}
+<button data-withdraw="/api/activities/{{ a.id }}/registrations/{{ a.registration_id }}/withdraw"
+        data-title="{{ a.title }}" data-start="{{ a.start_at[:16] }}" data-closed="{{ 1 if now>=a.reg_end else 0 }}">取消报名</button>
+{% endmacro %}
+
+{% macro withdraw_modal() %}
+  {% call modal('withdraw-dialog','确认取消报名') %}
+    <h3 class="mt"></h3><p></p><div class="hint"></div>
+    <div class="actions"><button data-close>保留报名</button><button class="danger" id="confirm-withdraw">确认取消报名</button></div>
+  {% endcall %}
+{% endmacro %}

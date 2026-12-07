@@ -16,16 +16,16 @@ def roster(db: Connection, activity_id: int, page: int) -> list[dict]:
 
 
 _STUDENT = """
-    SELECT a.id, a.title, a.location, a.description, a.capacity, a.points,
+    SELECT a.owner_id, a.version, r.change_exit, c.method, a.id, a.title, a.location, a.description, a.capacity, a.points,
            a.reg_start, a.reg_end, a.start_at, a.end_at, a.checkin_start, a.checkin_end,
            a.status, a.settled_at, r.id AS registration_id, r.registered_at,
            c.id AS checkin_id, c.checked_at, p.amount, p.credited_at,
-           (SELECT COUNT(*) FROM registrations WHERE activity_id=a.id) AS registered_count
+           (SELECT COUNT(*) FROM registrations WHERE activity_id=a.id AND withdrawn_at IS NULL) AS registered_count
       FROM activities a
-      LEFT JOIN registrations r ON r.activity_id=a.id AND r.student_id=?
+      LEFT JOIN registrations r ON r.activity_id=a.id AND r.student_id=? AND r.withdrawn_at IS NULL
       LEFT JOIN checkins c ON c.registration_id=r.id
       LEFT JOIN point_records p ON p.checkin_id=c.id
-     WHERE a.status IN ('published','settled')
+     WHERE a.status IN ('published','settled','cancelled')
 """
 
 

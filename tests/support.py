@@ -52,6 +52,10 @@ def form(c, data, path=ADMIN):
 
 
 def post(c, path, data=None):
+    if path == REG and not data:
+        preflight = post(c, REG.replace("/registrations", "/registration-preview"), {})
+        if preflight.status_code == 200:
+            data = {"preview_token": preflight.json["data"]["preview_token"]}
     return c.post(path, json=data if data is not None else {},
                   headers={"X-CSRF-Token": TOKEN, "Idempotency-Key": uuid4().hex})
 

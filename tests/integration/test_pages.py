@@ -171,7 +171,7 @@ def test_T19_return(app):
     c = client(app, "L")
     html = page(c, STUDENT+"/26?from=list&status=open")
     assert "status=open" in html and TITLES[26] in html and "12 / 30" in html
-    assert "2 分" in html and all(t in html for t in ("报名时段", "活动时段", "签到时段"))
+    assert "2 分" in html and all(t in html for t in ("报名时段", "活动时间", "签到时段"))
     assert c.get(STUDENT+"/29").status_code == 404
 
 
