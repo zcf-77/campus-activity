@@ -1,4 +1,6 @@
-<form class="row mb" id="roster" tabindex="-1">
+<form class="row mb" id="roster" data-attendance="/api/admin/activities/{{ a.id }}/attendance"
+      data-registered="{{ a.registered_count }}" data-checked="{{ a.checked_count }}"
+      data-live="{{ 1 if a.status == 'published' else 0 }}" tabindex="-1">
   {% if request.endpoint == 'activities.attendance' %}<input type="hidden" name="activity_id" value="{{ a.id }}">
   {% else %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
   <div class="grow"><input name="q" aria-label="搜索姓名或学号" placeholder="搜索姓名或学号" maxlength="100" value="{{ request.args.get('q','') }}" style="margin:0"></div>

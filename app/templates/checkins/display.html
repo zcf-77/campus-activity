@@ -1,7 +1,14 @@
 {% from "components/modal.html" import modal %}
 {% call modal('display-dialog','本场签到码') %}
   <h3>{{ activity.title }}</h3>
+  <p class="slot">{{ period(activity.checkin_start, activity.checkin_end) }}</p>
   <output data-testid="checkins-current"></output>
-  <p class="muted"><strong data-window></strong>　{{ period(activity.checkin_start, activity.checkin_end) }}</p>
-  <div class="actions"><button data-close>关闭</button></div>
+  <div class="center">
+    <p><b data-window></b>　<span data-countdown></span></p>
+    <b data-checked>已签到 {{ activity.checked_count }} / {{ activity.registered_count }} 人</b>
+  </div>
+  <div class="row mt between">
+    <button data-close class="slot">关闭</button>
+    <button class="s" type="button" data-project>全屏展示</button>
+  </div>
 {% endcall %}

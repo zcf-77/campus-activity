@@ -1,0 +1,78 @@
+{% extends "activities/base.html" %}
+{% block title %}报名与签到{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/css/attendance.css">{% endblock %}
+{% block scripts %}<script defer src="/static/js/attendance.js"></script>{% endblock %}
+{% block content %}
+{% set a = activity %}
+<div class="row between mb">
+  <h1>报名与签到</h1>
+  {% if a and a.status=='cancelled' %}<a class="btn" href="/admin/attendance">分场汇总</a>
+  {% else %}
+  <form class="row" action="/admin/attendance" style="max-width:100%">
+    <select name="activity_id" aria-label="选择活动" id="attendance-select" style="max-width:min(60vw,380px)">
+      <option value="">分场汇总</option>
+      {% for option in activities %}
+        <option value="{{ option.id }}" {% if a and a.id==option.id %}selected{% endif %}>{{ option.title }} · {{ time(option.start_at) }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button>切换</button></noscript>
+  </form>
+  {% endif %}
+</div>
+{% if not a %}
+<section class="card">
+  <form class="row mb">
+    <div class="grow"><input name="title" value="{{ request.args.get('title','') }}" placeholder="搜索活动名称" aria-label="搜索活动名称" maxlength="100" style="margin:0"></div>
+    <input type="date" name="date" aria-label="活动日期" style="width:165px;margin:0" value="{{ request.args.get('date','') }}">
+    <button class="s">查询</button><a class="btn t" href="/admin/attendance">重置</a>
+  </form>
+  <p>有效报名共 {{ registrations }} 人次</p>
+  {% if items %}
+  <div class="tbl">
+    <table>
+      <thead><tr><th>活动名称</th><th>活动时间</th><th>状态</th><th>报名</th><th>签到</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td data-k="活动" style="white-space:normal;overflow-wrap:anywhere">{{ item.title }}</td>
+          <td data-k="时间">{{ period(item.start_at,item.end_at) }}</td>
+          <td data-k="状态">{{ badge('签到中' if item.checking else stages[item.stage]) }}</td>
+          <td data-k="报名">{{ item.registered_count }}</td>
+          <td data-k="已签到">{{ item.checked_count }}</td>
+          <td data-k=""><a class="btn t" href="?activity_id={{ item.id }}">查看名单</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pager(page,pages,total) }}
+  {% else %}<div class="center"><p>暂无符合条件的活动</p><a class="btn t" href="/admin/activities/new">新建活动</a></div>{% endif %}
+</section>
+{% else %}
+<div class="stats mb" id="attendance-metrics">
+  {% for label,value,target,n in [('取消前报名' if a.status=='cancelled' else '有效报名',a.registered_count,'active',6),
+                                 ('已签到',a.checked_count,'present',2),
+                                 ('未签到',a.registered_count-a.checked_count,'absent',1),
+                                 ('签到率',(a.checked_count*100/a.registered_count)|round|int ~ '%' if a.registered_count else '—','active',3)] %}
+    <a class="card stat row between" style="text-decoration:none;color:inherit" href="?activity_id={{ a.id }}&amp;state={{ target }}">
+      <div><p>{{ label }}</p><div class="num">{{ value }}</div></div>
+      <span class="badge {{ ['', 'g', 'o', 'p'][loop.index0] }}">{{ icon(n) }}</span>
+    </a>
+  {% endfor %}
+</div>
+<section class="card">
+  <div class="row mb">
+    <h2 style="overflow-wrap:anywhere">{{ a.title }}</h2>{{ badge('签到中' if a.checking else stages[a.stage]) }}
+    <div class="right">
+      <a class="btn t" href="/admin/activities/{{ a.id }}">活动详情</a>
+      {% if a.can_show_code %}
+        <button class="s" data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
+        {% include 'checkins/display.html' %}
+      {% endif %}
+    </div>
+  </div>
+  <p>签到时段　{{ period(a.checkin_start,a.checkin_end) }}</p>
+  <div class="mt">{% include 'activities/roster.html' %}</div>
+</section>
+{% endif %}
+{% endblock %}

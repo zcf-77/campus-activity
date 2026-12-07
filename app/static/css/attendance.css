@@ -1,0 +1,13 @@
+#display-dialog {text-align:center;overflow-wrap:anywhere}
+#display-dialog h3 {margin:18px 0 8px}
+#display-dialog output {display:block;font-size:clamp(32px,9vw,54px);color:#185bd6;font-weight:bold;letter-spacing:.13em;text-align:center;padding:18px 0;background:#edf4ff;border-radius:12px;margin:18px 0}
+#display-dialog.projecting {position:fixed;width:100vw;max-width:none;height:100dvh;max-height:none;background:#0e2754;color:white;border-radius:0;inset:0;margin:0;padding:3vw;display:flex;flex-direction:column;align-items:center;justify-content:safe center}
+#display-dialog.projecting :is(.slot,.close) {display:none}
+#display-dialog.projecting p {color:white;font-size:clamp(20px,3vw,32px)}
+#display-dialog.projecting h3 {font-size:clamp(22px,4vw,44px)}
+#display-dialog.projecting output {background:none;color:white;font-size:min(19vh,18vw);letter-spacing:.08em;padding:0}
+#display-dialog.projecting [data-checked] {font-size:clamp(18px,2vw,32px)}
+#display-dialog.projecting [data-project] {background:white;color:#194ea5}
+#display-dialog.projecting::backdrop {background:#0e2754}
+#display-dialog:not([open]) {display:none}
+.roster td {white-space:normal;overflow-wrap:anywhere}
