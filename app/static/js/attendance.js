@@ -112,3 +112,68 @@
     document.addEventListener("visibilitychange", poll);
   }
 })();
+
+(() => {
+  const roster = document.getElementById("roster");
+  if (!roster) return;
+  const activityPath = roster.dataset.attendance.replace(/attendance$/, "");
+  const exportButton = document.querySelector("[data-export-roster]");
+  exportButton?.addEventListener("click", async () => {
+    const query = new URLSearchParams(location.search);
+    exportButton.disabled = true;
+    try {
+      await downloadExport(activityPath + "export", {
+        type: "roster", state: query.get("state") || "active", q: query.get("q") || ""
+      });
+    } catch (error) {
+      if (error.code !== "AUTH01") showFeedback(error.message);
+    } finally {
+      exportButton.disabled = false;
+    }
+  });
+
+  const modal = document.getElementById("manual-dialog");
+  if (!modal) return;
+  const confirm = document.getElementById("manual-confirm");
+  const reason = document.getElementById("manual-reason");
+  const error = document.getElementById("manual-error");
+  let registrationId;
+  for (const opener of document.querySelectorAll("[data-manual]")) {
+    opener.addEventListener("click", () => {
+      registrationId = Number(opener.dataset.manual);
+      document.getElementById("manual-name").textContent = opener.dataset.name + "　" + opener.dataset.number;
+      reason.value = "";
+      reason.readOnly = false;
+      error.textContent = "";
+      modal.showModal();
+      reason.focus();
+    });
+  }
+  reason.addEventListener("input", () => { error.textContent = ""; });
+  confirm.addEventListener("click", async () => {
+    const note = reason.value.trim();
+    if (!note) {
+      error.textContent = "请填写补签原因";
+      reason.focus();
+      return;
+    }
+    const unlock = lockDialog(modal, confirm, "补签中…");
+    reason.readOnly = true;
+    try {
+      const result = await apiRequest(activityPath + "checkins", {
+        registration_id: registrationId, reason: note
+      });
+      refreshPage((result.replayed ? "已保留首次签到记录　" : "补签成功　") + result.checked_at);
+    } catch (failure) {
+      if (failure.code === "AUTH01") return;
+      if (failure.code !== "CHK07") {
+        refreshPage(failure.message);
+        return;
+      }
+      unlock();
+      error.textContent = failure.message;
+      reason.readOnly = false;
+      reason.focus();
+    }
+  });
+})();

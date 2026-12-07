@@ -50,3 +50,43 @@ def attendance(id):
     if args.get("full_screen") != "1":
         result["members"] = members(db, id, state, args.get("q", "").strip().casefold())
     return ok(result)
+
+
+@bp.post("/api/admin/activities/<int:id>/checkins")
+@require("admin")
+def manual(id):
+    from app.activities.repository import owned
+    from app.common import clock, v2
+    from app.db import transaction
+    body = request.get_json()
+    rid, reason = body.get("registration_id"), body.get("reason")
+    if request.args or body.keys() - {"registration_id", "reason"} or type(rid) is not int or not 0 < rid < 2**63:
+        raise BusinessError("REQ01")
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 500:
+        raise BusinessError("CHK07")
+    with transaction() as db:
+        uid = g.user["id"]
+        a = owned(db, id, uid)
+        row = db.execute("""SELECT r.student_id,c.id checkin_id,c.method,c.checked_at FROM registrations r
+            LEFT JOIN checkins c ON c.registration_id=r.id
+            WHERE r.id=? AND r.activity_id=? AND r.withdrawn_at IS NULL""", (rid, id)).fetchone()
+
+        def confirm():
+            stamp = clock.now()
+            if a["status"] == "cancelled":
+                raise BusinessError("ACT10")
+            if not row or a["status"] != "published" or stamp < a["start_at"]:
+                raise BusinessError("CHK06")
+            if row["checkin_id"]:
+                return dict(row)
+            number = db.execute("""INSERT INTO checkins(registration_id,checked_at,method,operator_id,reason)
+                                   VALUES(?,?,'manual',?,?)""", (rid, stamp, uid, reason.strip())).lastrowid
+            v2.audit(db, "manual", "activity", id, dict(registration_id=rid, checkin_id=number))
+            v2.notify(db, "system", "补签成功", f"《{a['title']}》已由管理员补签。",
+                      [row["student_id"]], f"checked:{number}", id)
+            return dict(checkin_id=number, replayed=False)
+
+        result = v2.once(db, "manual", body, confirm)
+        entry = db.execute("SELECT id checkin_id,method,checked_at FROM checkins WHERE registration_id=?",
+                           (rid,)).fetchone()
+        return ok(dict(entry, replayed=result.get("replayed", True)))

@@ -57,3 +57,29 @@ document.addEventListener("submit", (event) => {
   if (event.target.dataset.sending) event.preventDefault();
   else event.target.dataset.sending = "true";
 });
+
+async function downloadExport(path, params) {
+  const state = await apiRequest(path + "-preview", params);
+  const name = params.type === "roster" ? "报名名单" : "积分明细";
+  const dialog = document.createElement("dialog");
+  dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><div class="row"><button class="t" value="cancel" autofocus>取消</button><button value="ok">确认导出</button></div></form>';
+  dialog.querySelector("h2").textContent = "导出" + name;
+  const scope = Object.values({...params, type: "", state: ({active:"有效报名",present:"已签到",absent:"未签到",withdrawn:"退出记录"})[params.state]}).filter(Boolean);
+  dialog.querySelector("p").textContent = (scope.join(" · ") || "当前范围") + "，共 " + state.count + " 条记录";
+  document.body.append(dialog);
+  dialog.showModal();
+  await new Promise(resolve => dialog.addEventListener("close", resolve, {once: true}));
+  dialog.remove();
+  if (dialog.returnValue !== "ok") return;
+  const response = await fetch(path, {
+    method: "POST", headers: {"Content-Type":"application/json", "Idempotency-Key":crypto.randomUUID(),
+      "X-CSRF-Token":document.querySelector('meta[name="csrf-token"]').content},
+    body: JSON.stringify({...params, preview_token:state.preview_token}), signal:AbortSignal.timeout(30000)
+  });
+  if (!response.ok) throw new Error((await response.json()).message);
+  const link = document.createElement("a");
+  link.download = name + ".xlsx";
+  link.href = URL.createObjectURL(await response.blob());
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}

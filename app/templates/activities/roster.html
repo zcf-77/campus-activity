@@ -10,11 +10,12 @@
     {% endfor %}
   </select>
   <button>查询</button>
+  {% if items %}<button type="button" data-export-roster>导出名单</button>{% endif %}
 </form>
 {% if items %}
   <div class="tbl">
     <table class="roster" data-testid="activities-members">
-      <thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>报名时间</th><th>签到状态</th><th>记录时间</th><th>积分</th></tr></thead>
+      <thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>报名时间</th><th>签到状态</th><th>记录时间</th><th>积分</th>{% if a.stage in ('running','pending') and state in ('active','absent') %}<th>操作</th>{% endif %}</tr></thead>
       <tbody>
         {% for member in items %}
         <tr>
@@ -25,6 +26,15 @@
           <td data-k="签到状态">{{ badge('已退出' if member.withdrawn_at else '补签' if member.method=='manual' else '已签到' if member.checked_at else '未签到') }}</td>
           <td data-k="记录时间">{{ member.checked_at or member.withdrawn_at or '—' }}</td>
           <td data-k="积分">{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status=='settled' else '待结算' if member.checked_at else '—' }}</td>
+          {% if a.stage in ('running','pending') and state in ('active','absent') %}
+            <td data-k="">
+              {% if not member.checked_at %}
+                <button type="button" class="t" data-manual="{{ member.registration_id }}"
+                        data-name="{{ member.name }}" data-number="{{ member.student_no or member.account }}"
+                        data-testid="checkins-manual">补签</button>
+              {% else %}—{% endif %}
+            </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>
@@ -32,3 +42,17 @@
   </div>
   {{ pager(page,pages,total) }}
 {% else %}<p>暂无匹配记录</p>{% endif %}
+{% if a.stage in ('running','pending') and state in ('active','absent') %}
+  {% from "components/modal.html" import modal %}
+  {% call modal('manual-dialog', '管理员补签') %}
+    <p>{{ a.title }}</p>
+    <div class="row mt"><h3 id="manual-name"></h3>{{ badge('未签到') }}</div>
+    <label>补签原因<textarea id="manual-reason" rows="3" maxlength="500" placeholder="请填写核实到场的依据"></textarea></label>
+    <p class="hint">请先核实本人到场。补签将记录实际操作时间并通知学生。</p>
+    <p id="manual-error" role="alert"></p>
+    <div class="row actions mt">
+      <button type="button" data-close>取消</button>
+      <button type="button" class="s" data-testid="checkins-manual-confirm" id="manual-confirm">确认补签</button>
+    </div>
+  {% endcall %}
+{% endif %}
