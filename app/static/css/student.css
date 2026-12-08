@@ -18,9 +18,17 @@ a.list:hover,.list a:hover,.overview a:hover {color:var(--b)}
 #student-sign .error {display:block;margin-top:8px;min-height:24px}
 @media (max-width:800px) {
   .student-filter input[type=search] {flex-basis:100%}
-  .student-filter [type=date], .student-filter select {flex:1}
+  .student-filter.card {display:grid;grid-template-columns:minmax(0,1fr) minmax(142px,1.2fr)}
+  .student-filter.card [type=search] {grid-column:1/-1}
+  .student-filter.card :is([type=date],select) {width:100%;min-width:0}
+  .student-filter label {flex:1 1 145px}
+  .student-filter label [type=date] {width:100%}
   .agenda>div {max-width:80%}
   .agenda .art {width:44%}
   .event .body {padding:16px}
   .agenda p {max-width:82%}
+}
+@media (max-width:360px) {
+  .student-filter.card {grid-template-columns:1fr 1fr}
+  .student-filter.card :is([type=date],select) {grid-column:1/-1}
 }

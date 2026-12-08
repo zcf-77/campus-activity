@@ -10,6 +10,8 @@
 #temporary-list,#import-result{max-height:40vh;overflow:auto}
 #temporary-list code{user-select:all;font-size:14px;color:var(--b)}
 .student-rows .row{gap:5px}
+.student-rows td{white-space:normal;overflow-wrap:anywhere}
+.student-rows td:before{flex-shrink:0}
 </style>
 {% endblock %}
 {% block scripts %}<script defer src="/static/js/students.js"></script>{% endblock %}
@@ -38,10 +40,10 @@
     {% for row in records['items'] %}
       <tr>
       {% for key,title in [('name','姓名'),('student_no','学号'),('college','学院'),('major','专业'),('class_name','班级')] %}
-        <td data-label="{{ title }}">{{ row[key] or ('账号 ' ~ row.account if key=='student_no' else '未登记') }}</td>
+        <td data-k="{{ title }}">{{ row[key] or ('账号 ' ~ row.account if key=='student_no' else '未登记') }}</td>
       {% endfor %}
-        <td data-label="状态">{{ '已启用' if row.enabled else '已停用' }}</td>
-        <td data-label="操作"><div class="row">
+        <td data-k="状态">{{ '已启用' if row.enabled else '已停用' }}</td>
+        <td data-k="操作"><div class="row">
           <button class="t" data-info="{{ row.id }}">详情</button><button class="t" data-edit="{{ row.id }}">编辑</button>
         </div></td>
       </tr>
