@@ -77,7 +77,7 @@ def test_checkin_error_clears_on_edit_and_reopen(case, scene, app):
 def test_enter_never_submits_activity_form(case, scene, app):
     p = Page(*scene)
     p.login("admin01")
-    p.click("activities-new")
+    p.new_activity()
     title = FORM["title"]
     p.find("[name=title]").send_keys(title, Keys.ENTER)
     assert p.driver.current_url.endswith("/admin/activities/new")
@@ -142,14 +142,15 @@ def test_settlement_locked_until_response(case, scene, app):
 def test_admin_filter_survives_detail(case, scene):
     p = Page(*scene)
     p.login("admin01")
-    p.find('[href="/admin/activities?status=published"]').click()
+    p.go("/admin/activities")
+    p.find('.filters a[href*="status=published"]').click()
     p.find('[data-activity-id="26"] a').click()
     p.contains("activities-title", FORM["title"])
     p.find(".back").click()
     assert p.find('.filters [aria-current="true"]').text == "已发布"
     ids = [row.get_attribute("data-activity-id") for row in
            p.driver.find_elements(By.CSS_SELECTOR, ".admin-table [data-activity-id]")]
-    assert sorted(ids) == ["26", "27"]
+    assert sorted(ids) == ["25", "26", "27"]
 
 
 @pytest.fixture
@@ -200,7 +201,7 @@ def test_mobile_checkin_visible_without_scroll(case, mobile):
 def test_lost_settlement_response_reconciles(case, scene, app):
     p = Page(*scene)
     p.login("admin01")
-    p.go("/admin/activities/26")
+    p.go("/admin/activities/26?tab=roster")
     p.click("activities-next")
     p.click("points-preview")
     p.field("points-confirm")

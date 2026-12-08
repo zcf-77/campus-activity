@@ -7,7 +7,7 @@ from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as ec
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from tests.conftest import PASSWORD, set_clock
 from tests.e2e.conftest import edge
@@ -48,15 +48,26 @@ class Page:
         self.field("auth-password").send_keys(password)
         self.click("auth-submit")
         if password == PASSWORD:
-            path = "/admin/activities" if account.startswith("admin") else "/activities"
+            path = "/admin" if account.startswith("admin") else "/home"
             self.wait.until(ec.url_to_be(self.origin + path))
 
+    def new_activity(self):
+        self.click("activities-new")
+        self.click("activities-help")
+        self.wait.until(ec.invisibility_of_element_located((By.ID, "time-help")))
+
     def fill(self, data):
+        if "start_at" in data:
+            data = {"category": "志愿服务", "organizer": "校青协", **data}
         for name, value in data.items():
             if name == "action":
                 continue
             field = self.find(f'[name="{name}"]')
-            if field.get_attribute("type") == "datetime-local":
+            if name == "reg_start" and not field.is_enabled():
+                self.find("#instant").click()
+            if field.tag_name == "select":
+                Select(field).select_by_visible_text(value)
+            elif field.get_attribute("type") == "datetime-local":
                 self.driver.execute_script("""
                   arguments[0].value = arguments[1];
                   arguments[0].dispatchEvent(new Event('input', {bubbles:true}));
@@ -84,12 +95,16 @@ class Page:
         self.contains("points-summary", "已结算")
         self.driver.refresh()
         self.contains("points-summary", f"共 {total} 分")
-        assert not self.driver.find_elements(By.CSS_SELECTOR, "[data-preview]")
+        assert not self.driver.find_elements(By.CSS_SELECTOR, '[data-testid="points-preview"]')
+        self.click("points-receipt")
+        assert self.find('dialog[open] [data-value=total]').text == f"{total} 分"
+        assert not self.driver.find_element(By.CSS_SELECTOR, '[data-testid="points-confirm"]').is_displayed()
+        self.find("dialog[open] .actions [data-close]").click()
 
 
 def end_to_end(p, app):
     p.login("admin01")
-    p.click("activities-new")
+    p.new_activity()
     p.fill(FORM)
     number = p.publish()
     second = edge()
@@ -131,6 +146,7 @@ def auth(p, app):
 
 def filter_list(p, app):
     p.login("stu01")
+    p.go("/activities")
     p.find('[href="/activities?status=open"]').click()
     assert [a.get_attribute("data-activity-id") for a in
             p.driver.find_elements(By.CSS_SELECTOR, ".event")] == ["26", "28"]
@@ -142,6 +158,7 @@ def filter_list(p, app):
 
 def registration(p, app):
     p.login("stu01")
+    p.go("/activities")
     p.find(".event").click()
     p.click("registrations-submit")
     p.contains("registrations-remaining", "11 / 30")
@@ -188,7 +205,7 @@ def points(p, app):
 
 def draft(p, app):
     p.login("admin01")
-    p.click("activities-new")
+    p.new_activity()
     p.fill({"title": FORM["title"]})
     p.click("activities-save")
     number = p.find("[data-activity-id]").get_attribute("data-activity-id")
@@ -201,14 +218,15 @@ def draft(p, app):
     assert p.publish() == number
     p.logout()
     p.login("stu01")
+    p.go("/activities")
     assert p.find(".event h2").text == FORM["title"]
 
 
 def validation(p, app):
     p.login("admin01")
-    p.click("activities-new")
+    p.new_activity()
     p.click("activities-publish")
-    assert p.driver.switch_to.active_element.get_attribute("name") == "title"
+    p.wait.until(lambda d: d.switch_to.active_element.get_attribute("name") == "title")
     p.fill({**FORM, "capacity": "0"})
     p.click("activities-publish")
     assert p.find("#capacity-error").text
@@ -224,7 +242,7 @@ def roster(p, app):
     # 28 人已签到，截止前检查展示码，截止时复核入口关闭。
     set_clock(app, "26 14:29:59")
     p.login("admin01")
-    p.go("/admin/activities/26")
+    p.go("/admin/activities/26?tab=roster")
     for count in [20, 10]:
         assert len(p.driver.find_elements(By.CSS_SELECTOR, ".roster tbody tr")) == count
         assert "30 / 30" in p.find(".summary").text and "28" in p.find(".summary").text

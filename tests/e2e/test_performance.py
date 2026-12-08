@@ -46,7 +46,7 @@ def test_browser_timing(key, app, browser, live):
 
     def trial():
         if not catalog:
-            p.go("/admin/activities/26")
+            p.go("/admin/activities/26?tab=roster")
             next_page = p.field("activities-next")
         start = perf_counter()
         if catalog:
@@ -99,3 +99,61 @@ def test_B05_block_demo(tmp_path, bad):
     with pytest.raises(ValueError):
         create_app("test", options)
     assert not list(tmp_path.iterdir())
+
+
+def test_B06_notice_timing(app):
+    data = dict(kind="activity", title="志愿服务培训", body="请提前到场", activity_id=26, scope="all")
+    path = "/api/admin/notices"
+
+    def trial():
+        c = client(app, "D4", "M1")
+        preview = payload(post(c, path+"/preview", data))
+        assert preview["count"] == 30
+        start = perf_counter()
+        result = post(c, path, {**data, "preview_token": preview["preview_token"]})
+        result.get_data()
+        duration = perf_counter() - start
+        assert payload(result, 201)["count"] == 30
+        assert scalar(app, "SELECT COUNT(DISTINCT user_id) FROM recipients") == 30
+        assert scalar(app, "SELECT COUNT(*) FROM recipients") == 30
+        return duration
+
+    measure("B06", trial, 2000)
+
+
+def test_B07_import_preview_timing(app):
+    from io import BytesIO
+    from uuid import uuid4
+
+    from openpyxl import Workbook
+
+    from app.db import get_db
+    from app.students.sheet import TITLES
+    from tests.support import TOKEN
+
+    book = Workbook()
+    book.active.append(TITLES)
+    for n in range(500):
+        book.active.append([f"{n:06d}", f"学生{n}", "工学院", "软件工程", "一班"])
+    raw = BytesIO()
+    book.save(raw)
+    content = raw.getvalue()
+    book.close()
+
+    def trial():
+        c = client(app, "D0", "M1")
+        with app.app_context(), get_db() as db:
+            db.execute("""INSERT INTO admin_grants(admin_id,permission,granted_at)
+                          VALUES(1,'student_manage','2026-12-24 08:00:00')""")
+        before = scalar(app, "SELECT count(*) FROM users")
+        data = {"file": (BytesIO(content), "students.xlsx")}
+        headers = {"X-CSRF-Token": TOKEN, "Idempotency-Key": uuid4().hex}
+        start = perf_counter()
+        result = c.post("/api/admin/students/import-preview", data=data, headers=headers)
+        result.get_data()
+        duration = perf_counter() - start
+        assert payload(result)["count"] == 500
+        assert scalar(app, "SELECT count(*) FROM users") == before
+        return duration
+
+    measure("B07", trial, 5000)
