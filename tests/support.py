@@ -52,6 +52,10 @@ def form(c, data, path=ADMIN):
 
 
 def post(c, path, data=None):
+    if path.endswith("/settlement") and data is None:
+        result = c.get(path)
+        if result.status_code == 200 and "preview_token" in result.json["data"]:
+            data = {"preview_token": result.json["data"]["preview_token"]}
     if path == REG and not data:
         preflight = post(c, REG.replace("/registrations", "/registration-preview"), {})
         if preflight.status_code == 200:

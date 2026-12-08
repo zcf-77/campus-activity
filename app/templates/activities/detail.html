@@ -25,8 +25,10 @@
     {% if a.can_show_code %}
       <button data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
       {% include 'checkins/display.html' %}
-    {% elif a.can_settle %}
-      <button class="s" data-preview="/api/admin/activities/{{ a.id }}/settlement" data-testid="points-preview">结算积分</button>
+    {% elif a.can_settle or a.status=='settled' %}
+      <button class="s" data-preview="/api/admin/activities/{{ a.id }}/settlement"
+              data-testid="points-{{ 'preview' if a.can_settle else 'receipt' }}"
+              data-id="{{ a.id }}" data-title="{{ a.title }}">{{ '结算积分' if a.can_settle else '发放明细' }}</button>
       {% include 'points/settlement.html' %}
     {% endif %}
     {% if a.status in ['published','settled'] %}

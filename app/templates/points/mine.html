@@ -1,35 +1,48 @@
-{% extends "base.html" %}
-{% from "components/status.html" import time %}
+{% extends 'registrations/student.html' %}
 {% block title %}我的积分{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/points.css') }}">{% endblock %}
 {% block content %}
-<div class="toolbar"><h1>我的积分</h1></div>
-<section class="balance">
-  <h2>累计积分</h2>
-  <strong data-testid="points-total">{{ total }}</strong>
-  <span>分</span>
-</section>
-<h2 class="points-heading">积分明细</h2>
-{% if records %}
-<div class="card point-records">
-  <table class="ledger">
-    <thead><tr><th>来源活动</th><th>到账时间</th><th>获得积分</th></tr></thead>
-    <tbody>
-      {% for row in records %}
-        <tr data-activity-id="{{ row.activity_id }}">
-          <td><a href="/activities/{{ row.activity_id }}?from=points">{{ row.title }}</a></td>
-          <td>{{ time(row.credited_at, true) }}</td>
-          <td>+{{ row.amount }} 分</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-  <div class="card empty point-empty">
-    <h3>暂无积分记录</h3>
-    <p>有效签到后，积分将在管理员结算后到账。</p>
-    <a href="/me/registrations">查看我的报名</a>
+<h1 class="mb">我的积分</h1>
+<section class="hero">
+  <div class="row overview center">
+    <div style="flex:1"><small>累计积分</small><div class="num" data-testid="points-total">{{ total }}</div></div>
+    <div style="flex:1"><small>本学期到账</small><div class="num">{{ semester }}</div></div>
+    <div style="flex:1"><small>获分活动数</small><div class="num">{{ earned_count }}</div></div>
   </div>
-{% endif %}
+</section>
+<section class="card mt">
+  <h2>积分明细</h2>
+  <form class="row student-filter mb">
+    <label class="grow">活动分类
+      <select name="category" style="display:block;width:100%">
+        <option value="">全部分类</option>
+        {% for cat in CATEGORIES %}
+          <option {% if request.args.get('category')==cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>到账开始日期<input type="date" name="from_date" value="{{ request.args.get('from_date','') }}"></label>
+    <label>到账结束日期<input type="date" name="to_date" value="{{ request.args.get('to_date','') }}"></label>
+    <div class="row mt"><button class="s">查询</button><a href="/me/points" class="btn t">重置</a></div>
+  </form>
+  {% if records %}
+    <div class="ledger">
+      {% for row in records %}
+        <div class="list" data-activity-id="{{ row.activity_id }}">
+          <a class="grow" href="/activities/{{ row.activity_id }}?from=points">
+            <h3>{{ row.title }}</h3>
+            <small>{{ row.category or '其他活动' }}　·　{{ time(row.credited_at, true) }}</small>
+          </a>
+          <span class="points">+{{ row.amount }} 分</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% if pages is defined %}{{ pages_nav() }}{% endif %}
+  {% else %}
+    <div class="center">
+      <h3>{{ '暂无符合条件的积分记录' if total else '暂无积分记录' }}</h3>
+      {% if total %}<a class="btn t" href="/me/points">查看全部</a>
+      {% else %}<a class="btn t" href="/activities">去活动中心</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
 {% endblock %}

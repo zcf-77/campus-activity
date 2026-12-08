@@ -1,69 +1,120 @@
-const previewButton = document.querySelector("[data-preview]");
-const settlement = document.getElementById("settlement-dialog");
-const confirmButton = settlement?.querySelector("[data-testid=points-confirm]");
+(() => {
+  const dialog = document.getElementById("settlement-dialog");
+  if (!dialog) return;
+  const confirm = dialog.querySelector("[data-testid=points-confirm]");
+  const download = document.getElementById("export-batch");
+  let control, preview, key;
 
-function renderPreview(result) {
-  for (const field of settlement.querySelectorAll("[data-value]")) {
-    const key = field.dataset.value;
-    field.textContent = result[key] + (key === "count" ? " 人" : " 分");
-  }
-  const list = settlement.querySelector("ul");
-  list.replaceChildren();
-  for (const member of result.members) {
-    const row = document.createElement("li");
-    for (const text of [member.name, member.account, member.checked_at, member.amount + " 分"]) {
-      const cell = document.createElement("span");
-      cell.textContent = text;
-      row.append(cell);
+  function render(data) {
+    const paid = data.status === "settled";
+    document.getElementById("settlement-dialog-title").textContent = paid ? "发放明细" : "确认结算积分";
+    document.getElementById("batch-title").textContent = control.dataset.title;
+    document.getElementById("batch-origin").textContent = paid
+      ? (data.settled_by || "经办人未登记") + "　" + data.settled_at : "有效报名 " + data.registered + " 人";
+    for (const item of dialog.querySelectorAll("[data-value]")) {
+      const name = item.dataset.value;
+      item.textContent = data[name] + (name === "count" ? " 人" : " 分");
     }
-    list.append(row);
-  }
-  settlement.querySelector("details").open = false;
-  settlement.querySelector("details").hidden = !result.count;
-  settlement.querySelector("[data-empty]").hidden = Boolean(result.count);
-  confirmButton.textContent = result.count ? "确认结算" : "完成零人结算";
-}
-
-previewButton?.addEventListener("click", async () => {
-  previewButton.disabled = true;
-  try {
-    const result = await apiRequest(previewButton.dataset.preview);
-    if (result.status === "settled") return refreshPage();
-    renderPreview(result);
-    previewButton.disabled = false;
-    previewButton.textContent = "结算积分";
-    document.getElementById("feedback").hidden = true;
-    previewButton.focus();
-    settlement.showModal();
-  } catch (error) {
-    if (error.code !== "AUTH01") showFeedback(error.message);
-    previewButton.disabled = false;
-  }
-});
-
-confirmButton?.addEventListener("click", async () => {
-  if (confirmButton.disabled) return;
-  const unlock = lockDialog(settlement, confirmButton, "结算中…");
-  try {
-    await apiRequest(previewButton.dataset.preview, {});
-    refreshPage();
-  } catch (error) {
-    if (error.code === "AUTH01") return;
-    if (error.code === "SYS02" || !error.code) {
-      confirmButton.textContent = "核实中…";
-      try {
-        const result = await apiRequest(previewButton.dataset.preview);
-        if (result.status === "settled") return refreshPage();
-      } catch (lookup) {
-        if (lookup.code === "AUTH01") return;
-      }
-      previewButton.textContent = "重新查询";
-      showFeedback("结算结果暂未确认，请重新查询后核对名单。");
-    } else {
-      showFeedback(error.message);
+    document.getElementById("batch-summary").textContent =
+      "现场 " + data.onsite + " 人　补签 " + data.manual + " 人　未签到 " + data.absent + " 人";
+    const list = dialog.querySelector("ol");
+    list.replaceChildren();
+    for (const member of data.members) {
+      const item = document.createElement("li");
+      item.className = "list";
+      const person = document.createElement("div");
+      person.className = "grow";
+      person.style.overflowWrap = "anywhere";
+      person.textContent = member.name + "　" + (member.student_no || member.account);
+      const meta = document.createElement("p");
+      meta.textContent = (member.method === "manual" ? "补签" : "现场") + "　" + member.checked_at;
+      person.append(meta);
+      const amount = document.createElement("b");
+      amount.textContent = member.amount + " 分";
+      item.append(person, amount);
+      list.append(item);
     }
-    unlock();
-    settlement.close();
-    previewButton.focus();
+    const details = dialog.querySelector("details");
+    details.hidden = !data.count;
+    details.open = false;
+    dialog.querySelector("[data-empty]").hidden = !!data.count || paid;
+    confirm.hidden = paid;
+    confirm.textContent = data.count ? "确认结算" : "完成零人结算";
+    download.hidden = !paid || !data.count;
+    dialog.querySelector(".actions [data-close]").textContent = paid ? "关闭" : "取消";
   }
-});
+
+  async function open(button) {
+    if (control?.disabled || dialog.open) return;
+    control = button;
+    control.disabled = true;
+    try {
+      preview = await apiRequest(button.dataset.preview);
+      key = crypto.randomUUID();
+      render(preview);
+      control.disabled = false;
+      control.textContent = preview.status === "settled" ? "发放明细" :
+        control.closest("table") ? "核对结算" : "结算积分";
+      document.getElementById("feedback").hidden = true;
+      control.focus();
+      dialog.showModal();
+    } catch (error) {
+      control.disabled = false;
+      if (error.code !== "AUTH01") showFeedback(error.message);
+    }
+  }
+  for (const button of document.querySelectorAll("[data-preview]")) {
+    button.addEventListener("click", () => open(button));
+  }
+
+  function success() {
+    if (location.pathname === "/admin/settlements") {
+      location.replace("/admin/settlements?status=settled&activity_id=" + control.dataset.id);
+    } else refreshPage();
+  }
+  confirm.addEventListener("click", async () => {
+    if (confirm.disabled || preview.status === "settled" || !dialog.open) return;
+    const path = control.dataset.preview;
+    const unlock = lockDialog(dialog, confirm, "结算中…");
+    try {
+      await apiRequest(path, {preview_token: preview.preview_token}, "POST", key);
+      success();
+    } catch (error) {
+      if (error.code === "AUTH01") return;
+      if (error.code === "SYS02" || !error.code) {
+        confirm.textContent = "核实中…";
+        try {
+          const data = await apiRequest(path);
+          if (data.status === "settled") return success();
+        } catch (lookup) {
+          if (lookup.code === "AUTH01") return;
+        }
+        control.textContent = "重新查询";
+        showFeedback("结算结果尚未确认，请重新查询。");
+      } else showFeedback(error.message);
+      unlock();
+      dialog.close();
+      control.focus();
+    }
+  });
+  download.addEventListener("click", async () => {
+    dialog.close();
+    try {
+      await downloadExport("/api/admin/activities/" + control.dataset.id + "/export", {type: "points"});
+    } catch (error) {
+      if (error.code !== "AUTH01") showFeedback(error.message);
+    }
+  });
+  document.getElementById("export-ledger")?.addEventListener("click", async () => {
+    const query = new URLSearchParams(location.search);
+    const data = {};
+    for (const name of ["activity_id", "from_date", "to_date"]) {
+      if (query.get(name)) data[name] = name === "activity_id" ? Number(query.get(name)) : query.get(name);
+    }
+    try {
+      await downloadExport("/api/admin/settlements/export", data);
+    } catch (error) {
+      if (error.code !== "AUTH01") showFeedback(error.message);
+    }
+  });
+})();

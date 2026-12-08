@@ -10,10 +10,28 @@ from . import bp, service
 @bp.get("/me/points")
 @require("student")
 def mine():
-    if request.args:
-        raise BusinessError("REQ01")
+    from app.checkins.exports import dates
+    from app.common.v2 import CATEGORIES
+    from app.registrations.student import paginate
+    args = request.args
+    page = args.get("page", 1, type=int)
+    category = args.get("category")
+    if (args.keys() - {"category", "page", "from_date", "to_date"}
+            or page < 1 or (category and category not in CATEGORIES)
+            or ("page" in args and not args["page"].isdecimal())):
+        raise BusinessError("REQ04")
+    start, end = dates(args)
     records, total = service.mine(g.user["id"])
-    return render_template("points/mine.html", records=records, total=total, server_now=clock.now())
+    now = clock.now()
+    year = int(now[:4])
+    cutoff = max(day for y in (year-1, year) for day in (f"{y}-02-01", f"{y}-09-01") if day <= now)
+    semester = sum(r["amount"] for r in records if r["credited_at"] >= cutoff)
+    hits = [r for r in records if (not category or r["category"] == category)
+            and start <= r["credited_at"][:10] <= end]
+    result = paginate(hits, page, 20)
+    return render_template("points/mine.html", records=result["activities"], total=total,
+                           semester=semester, earned_count=len(records), server_now=now,
+                           page=result["page"], pages=result["pages"])
 
 
 @bp.get("/api/admin/activities/<int:id>/settlement")
@@ -27,7 +45,7 @@ def preview(id):
 @bp.post("/api/admin/activities/<int:id>/settlement")
 @require("admin")
 def settle(id):
-    if request.args or request.get_json():
+    if request.args or request.get_json().keys() - {"preview_token"}:
         raise BusinessError("REQ01")
-    data = service.settle(id, g.user["id"])
+    data = service.settle(id, g.user["id"], request.get_json())
     return ok(data, "已结算" if data["replayed"] else "结算成功")

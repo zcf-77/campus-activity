@@ -1,16 +1,19 @@
 {% from "components/modal.html" import modal %}
 {% call modal('settlement-dialog','确认结算积分') %}
-  <h3>{{ activity.title }}</h3>
-  <div class="calculation" aria-label="人数乘以每人积分等于发放总额">
+  <h3 class="mt" id="batch-title" style="overflow-wrap:anywhere"></h3>
+  <p id="batch-origin"></p>
+  <div class="hint center">
     <span data-value="count"></span> × <span data-value="points"></span> ＝ <strong data-value="total"></strong>
   </div>
-  <p class="muted" data-empty hidden>本场无人有效签到。完成后活动将标记为已结算，不发放积分。</p>
-  <details>
+  <p data-empty hidden>无人有效签到。本场将标为已结算，不发放积分。</p>
+  <p id="batch-summary"></p>
+  <details class="mt">
     <summary>核对发放名单</summary>
-    <ul></ul>
+    <ol style="max-height:190px;overflow:auto;padding-left:1.5em"></ol>
   </details>
-  <div class="actions">
-    <button class="secondary" data-close>取消</button>
-    <button data-testid="points-confirm">确认结算</button>
+  <div class="actions row mt">
+    <button data-close>取消</button>
+    <button class="s" data-testid="points-confirm">确认结算</button>
+    <button id="export-batch" hidden>导出明细</button>
   </div>
 {% endcall %}
