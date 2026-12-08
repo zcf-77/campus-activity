@@ -81,7 +81,10 @@ def export(id=None):
             raise BusinessError("EXP01")
         state = ["export", id, data, records]
         if request.path.endswith("-preview"):
-            return ok(dict(count=len(records), activity_id=id, preview_token=v2.preview(state)))
+            target = id or data.get("activity_id") or None
+            return ok(dict(count=len(records), activity_id=target,
+                           activity_title=records[0][0] if target else "全部活动",
+                           preview_token=v2.preview(state)))
         v2.verify(token, state)
 
         def log():

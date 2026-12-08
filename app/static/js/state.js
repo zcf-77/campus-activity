@@ -2,39 +2,41 @@
 (() => {
   const {view, serverTime, boundary} = document.body.dataset;
   const admin = view === "activities.list_page";
-  const key = "list:" + location.pathname + ":" +
-    (new URLSearchParams(location.search).get("status") || "all");
-  const list = document.querySelector(".events, .admin-table, .mine, .ledger");
+  const key = "list:" + location.pathname + location.search;
+  const list = admin && document.querySelector(".admin-table");
   if (list) {
     list.addEventListener("click", event => {
       const row = event.target.closest("[data-activity-id]");
-      if (!row) return;
-      sessionStorage.setItem(key, JSON.stringify({top: scrollY, id: row.dataset.activityId}));
-      if (admin) {
-        const filter = new URLSearchParams(location.search).get("status") || "all";
-        sessionStorage.setItem("filter:" + row.dataset.activityId, filter);
-      }
+      if (!row || event.target.closest("button")) return;
+      const id = row.dataset.activityId;
+      sessionStorage.setItem(key, JSON.stringify({top: scrollY, id}));
+      sessionStorage.setItem("filter:" + id, location.search);
     });
     const saved = JSON.parse(sessionStorage.getItem(key) || "null");
     if (saved) {
       sessionStorage.removeItem(key);
-      if (admin && !list.querySelector('[data-activity-id="' + CSS.escape(saved.id) + '"]')) {
-        showFeedback("活动已不在当前筛选中，可在全部活动中查看");
-      }
-      requestAnimationFrame(() => window.scrollTo(0, saved.top));
+      const row = list.querySelector('[data-activity-id="' + CSS.escape(saved.id) + '"]');
+      if (!row) showFeedback("活动已不在当前筛选中，可在全部活动中查看");
+      requestAnimationFrame(() => {
+        row?.querySelector("a")?.focus({preventScroll:true});
+        window.scrollTo(0, saved.top);
+      });
     }
   }
-  if (["activities.detail", "activities.edit", "activities.update"].includes(view)) {
+  if (view === "activities.detail") {
     const id = location.pathname.split("/")[3];
     const filter = sessionStorage.getItem("filter:" + id);
     const back = document.querySelector("a.back");
-    if (back && ["draft", "published", "settled"].includes(filter)) {
-      back.href = "/admin/activities?status=" + filter;
-    }
+    if (back && filter?.startsWith("?")) back.href = "/admin/activities" + filter;
   }
   if (boundary === undefined) return;
 
-  const snapshot = document.querySelector("main").innerHTML;
+  function content(doc) {
+    const copy = doc.querySelector("main").cloneNode(true);
+    copy.querySelectorAll("#feedback, dialog, [data-deadline]").forEach(node => node.remove());
+    return copy.innerHTML;
+  }
+  const snapshot = content(document);
   const timestamp = value => Date.parse(value.replace(" ", "T") + "+08:00");
   let timer;
   let fetching = false;
@@ -52,7 +54,7 @@
       return;
     }
     fetching = true;
-    if (atBoundary) document.querySelector("#display-dialog[open], #checkin-dialog[open]")?.close();
+    if (atBoundary) document.querySelector("#display-dialog[open], #checkin-dialog[open], dialog[open]:has(#student-sign)")?.close();
     try {
       const response = await fetch(location.href, {cache: "no-store", signal: AbortSignal.timeout(8000)});
       if (response.redirected) {
@@ -63,7 +65,7 @@
       if (!response.ok) throw new Error();
       const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
       const next = fresh.body.dataset.boundary;
-      if (next !== boundary || fresh.querySelector("main").innerHTML !== snapshot) {
+      if (next !== boundary || content(fresh) !== snapshot) {
         if (!document.querySelector('[aria-busy="true"]')) location.reload();
         else timer = setTimeout(() => update(true), 500);
         return;

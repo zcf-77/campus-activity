@@ -13,6 +13,20 @@ async function apiRequest(path, body, method = "POST", key = crypto.randomUUID()
     response = await fetch(path, options);
     result = await response.json();
   } catch {
+    if (body !== undefined && !path.endsWith("preview") && !path.endsWith("/password")) {
+      try {
+        const lookup = await fetch("/api/me/receipts/" + encodeURIComponent(key),
+          {cache:"no-store", signal:AbortSignal.timeout(4000)});
+        if (lookup.ok) {
+          const saved = (await lookup.json()).data;
+          if (["register", "withdraw", "checkin"].includes(saved.operation)) return saved;
+          if (saved.operation === "settle") return {status:"settled"};
+          throw Object.assign(new Error("操作已生效，请刷新查看最新记录。"), {code:"RECORDED"});
+        }
+      } catch (error) {
+        if (error.code === "RECORDED") throw error;
+      }
+    }
     throw new Error("网络连接异常，请刷新页面核对结果");
   }
   if (!response.ok) {
@@ -64,7 +78,7 @@ async function downloadExport(path, params) {
   const dialog = document.createElement("dialog");
   dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><div class="row"><button class="t" value="cancel" autofocus>取消</button><button value="ok">确认导出</button></div></form>';
   dialog.querySelector("h2").textContent = "导出" + name;
-  const scope = Object.values({...params, type: "", state: ({active:"有效报名",present:"已签到",absent:"未签到",withdrawn:"退出记录"})[params.state]}).filter(Boolean);
+  const scope = Object.values({title:state.activity_title, ...params, activity_id:"", type: "", state: ({active:"有效报名",present:"已签到",absent:"未签到",withdrawn:"退出记录"})[params.state]}).filter(Boolean);
   dialog.querySelector("p").textContent = (scope.join(" · ") || "当前范围") + "，共 " + state.count + " 条记录";
   document.body.append(dialog);
   dialog.showModal();
