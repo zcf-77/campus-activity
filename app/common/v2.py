@@ -29,9 +29,8 @@ def phase(a, now=None):
 
 
 def granted(permission):
-    return bool(g.user and g.user["role"] == "admin" and get_db().execute(
-        "SELECT 1 FROM admin_grants WHERE admin_id=? AND permission=?",
-        (g.user["id"], permission)).fetchone())
+    from app.accounts.policy import can
+    return can(permission)
 
 
 def audit(db, action, target_type, target_id, summary=None):

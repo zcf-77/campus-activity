@@ -3,7 +3,7 @@ from uuid import uuid4
 from flask import Flask, g, request
 
 from config import configuration
-from . import activities, auth, checkins, db, inbox, notices, home, students, profile, points, registrations
+from . import accounts, activities, auth, checkins, db, inbox, notices, home, students, profile, points, registrations
 from .common import clock, csrf, responses, v2
 from .common.access import login_required
 from .common.errors import BusinessError
@@ -26,7 +26,8 @@ def prepare():
         return
     if (result := auth.load_user()) is not None:
         return result
-    if not g.user and request.endpoint not in {"auth.index", "auth.login"}:
+    if (not g.user and not request.endpoint.startswith("accounts.public_")
+            and request.endpoint not in {"auth.index", "auth.login", "auth.login_json", "auth.choose"}):
         return login_required()
     if not 1 <= request.view_args.get("id", 1) <= 2**63 - 1:
         raise BusinessError("RES01")
@@ -65,6 +66,7 @@ def create_app(mode="demo", overrides=None):
     loads = app.json.loads
     app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)
+    app.register_blueprint(accounts.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(activities.bp)
     app.register_blueprint(registrations.bp)
