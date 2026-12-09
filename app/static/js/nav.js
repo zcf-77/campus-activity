@@ -2,7 +2,8 @@
   const toggle = document.querySelector("#toggle-menu");
   const side = document.getElementById("side");
   const screen = document.querySelector(".drawer-screen");
-  document.querySelector('form[action="/logout"]')?.addEventListener("submit", () => {
+  document.addEventListener("submit", event => {
+    if (!event.target.matches('form[action="/logout"]')) return;
     for (const key of Object.keys(sessionStorage)) {
       if (/^(list|notice|filter|return|menu):/.test(key)) sessionStorage.removeItem(key);
     }

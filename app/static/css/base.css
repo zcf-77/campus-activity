@@ -267,3 +267,14 @@ button.drawer-screen {position:fixed;inset:0;background:#10274177;border:0;z-ind
   .masthead .brand {gap:4px}
   .masthead .brand .logo {display:none}
 }
+
+.skip-main {position:fixed;left:12px;top:-100px;z-index:1000;background:white;padding:12px}
+.skip-main:focus {top:12px}
+:focus-visible {outline:2px solid #185bd6;outline-offset:3px}
+.admin .sidebar {overflow-y:auto;overscroll-behavior:contain}
+.admin .sidebar a.btn {padding:10px 16px;margin:2px 0}
+dialog {max-height:90dvh;overscroll-behavior:contain}
+@media (max-width:800px) {
+  input,textarea,select {scroll-margin-block:90px}
+  .admin .sidebar a.btn {min-height:44px}
+}

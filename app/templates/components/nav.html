@@ -57,6 +57,7 @@
         {% endif %}
         <span class="hide">{{ user.name }}</span>
       </a>
+      {% if user.dual %}<a href="/choose">切换身份</a>{% endif %}
       <form action="/logout" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="t" data-testid="auth-logout">退出</button>

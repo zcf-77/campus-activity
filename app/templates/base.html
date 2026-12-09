@@ -19,7 +19,8 @@
 <body class="{{ 'admin' if user and user.role == 'admin' else 'student-detail' if request.endpoint == 'registrations.detail' else '' }}" data-server-time="{{ server_now }}" data-view="{{ request.endpoint }}"
       {% if tracked %}data-boundary="{{ boundary if boundary is defined else next_boundary([activity] if activity else activities|default([]), server_now) }}"{% endif %}>
   {% if user and not user.must_change %}{% include 'components/nav.html' %}{% endif %}
-  <main class="{{ 'container' if user else 'guest' }}">
+  <a href="#main-content" class="skip-main">跳到主要内容</a>
+  <main id="main-content" tabindex="-1" class="{{ 'container' if user else 'guest' }}">
     <div id="feedback" role="alert" data-testid="feedback" hidden></div>
     {% block content %}{% endblock %}
   </main>
