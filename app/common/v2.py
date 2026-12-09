@@ -94,9 +94,11 @@ def once(db, operation, data, fn):
         if row["fingerprint"] != fingerprint:
             raise BusinessError("REQ05")
         return json.loads(row["result"])
+    if not db.in_transaction:
+        raise RuntimeError("业务写入与回执必须同事务")
     result = fn()
     safe = {k: v for k, v in result.items() if k.endswith("_id") or k in (
-        "id", "version", "count", "created", "status", "registered", "settled", "total")}
+        "id", "version", "count", "created", "status", "registered", "settled", "total", "state", "method", "checked_at", "remaining", "position", "held_until")}
     db.execute("INSERT INTO request_receipts VALUES(?,?,?,?,?,?)",
                (*args, operation, fingerprint, json.dumps(safe), clock.now()))
     return result
