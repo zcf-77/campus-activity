@@ -88,7 +88,8 @@ def load_snapshot(app, snapshot):
             raise ValueError("实际连接与临时测试库不一致")
         with db:
             db.execute("BEGIN")
-            for table in ("recipients", "notifications", "request_receipts", "audit_logs",
+            for table in ("ticket_events", "tickets", "identifiers", "preferences", "sessions",
+                          "login_events", "grants", "challenges", "recipients", "notifications", "request_receipts", "audit_logs",
                           "admin_grants", "point_records", "settlements", "checkins", "registrations", "activities", "users"):
                 db.execute(f"DELETE FROM {table}")
             users = [(1, "admin01", "测试管理员01", "admin"),
