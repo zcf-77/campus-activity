@@ -10,7 +10,7 @@ from app.db import get_db
 from . import service
 from .repository import IDENTITY
 
-TITLES = ("学号", "姓名", "学院", "专业", "班级")
+TITLES = ("学号", "姓名", "学院", "专业", "班级", "入学年份")
 
 
 def template():
@@ -18,7 +18,7 @@ def template():
     sheet = book.active
     sheet.title = "学生档案"
     sheet.append(TITLES)
-    for col in "ABCDE":
+    for col in "ABCDEF":
         sheet.column_dimensions[col].width = 23
         sheet.column_dimensions[col].number_format = "@"
     sheet.freeze_panes = "A2"
@@ -40,7 +40,7 @@ def read_sheet(raw):
         sheet = book.worksheets[0]
         sheet.reset_dimensions()
         rows = sheet.iter_rows()
-        if tuple(c.value for c in next(rows, ())) != TITLES:
+        if tuple(c.value for c in next(rows, ())) not in (TITLES,TITLES[:-1]):
             raise BusinessError("USR04", {"file": "表头与模板不一致"})
         entries = []
         for number, cells in enumerate(rows, 2):
@@ -74,10 +74,12 @@ def parse(file, token=None):
     db = get_db()
     for number, cells in entries:
         try:
-            if len(cells) > 5 or any(c.value is not None and c.data_type not in ("s", "inlineStr") for c in cells):
-                raise BusinessError("USR04", {"row": "请使用五列纯文本，不支持数字或公式"})
+            if len(cells) > 6 or any(c.value is not None and c.data_type not in ("s", "inlineStr") for c in cells):
+                raise BusinessError("USR04", {"row": "请使用纯文本，不支持数字或公式"})
             row = service.validate(dict(zip(IDENTITY, (c.value for c in cells))))
             no = row["student_no"]
+            service.unique(db, {"account":no})
+            no = no.casefold()
             if no in seen:
                 raise BusinessError("USR04", {"student_no": f"与第 {seen[no]} 行重复"})
             seen[no] = number

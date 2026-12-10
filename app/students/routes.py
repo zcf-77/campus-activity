@@ -1,3 +1,4 @@
+from functools import wraps
 from flask import render_template, request, send_file
 
 from app.common.access import require
@@ -6,7 +7,15 @@ from app.common.responses import ok
 from app.common.v2 import payload
 from . import bp, repository, service, sheet
 
-allowed = require("admin", "student_manage")
+def allowed(fn):
+    @require("admin")
+    @wraps(fn)
+    def checked(*args, **kwargs):
+        service.check_permission()
+        return fn(*args, **kwargs)
+    return checked
+
+
 ROOT = "/api/admin/students"
 
 

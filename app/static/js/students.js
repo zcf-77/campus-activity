@@ -76,7 +76,7 @@
     box.replaceChildren();
     for (const b of info.querySelectorAll("[data-tab]")) b.classList.toggle("active", b.dataset.tab === tab);
     if (tab === "profile") {
-      for (const [k, label] of Object.entries({account:"账号",student_no:"学号",college:"学院",major:"专业",class_name:"班级"})) {
+      for (const [k, label] of Object.entries({account:"账号",student_no:"学号",college:"学院",major:"专业",class_name:"班级",entry_year:"入学年份"})) {
         add(box, label + "　" + (current[k] || "未登记")).className = "list";
       }
       return;
@@ -128,7 +128,7 @@
       const result = await apiRequest(root+"/"+current.id+"/status-preview", body);
       body.preview_token = result.preview_token;
       const lines = body.enabled ? ["启用后须重新登录。"] :
-        ["未结束报名 " + result.pending.length + " 场，名额与参与记录将保留。",...result.pending.map(a => a.title+" · "+a.start_at)];
+        ["未开场报名 " + result.pending.length + " 场，将取消这些报名并释放候补和留位。",...result.pending.map(a => a.title+" · "+a.start_at)];
       ask(body.enabled ? "启用账号" : "停用账号", "status", body, lines);
     } catch(error) { el("student-content").textContent = error.message; }
   };

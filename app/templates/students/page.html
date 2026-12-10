@@ -63,8 +63,8 @@
 {% endmacro %}
 {% call modal('student-edit','新增学生') %}
 <form>
-  {% for key,title,size in [('student_no','学号',32),('name','姓名',50),('college','学院',100),('major','专业',100),('class_name','班级',100)] %}
-  <label>{{ title }}<input required maxlength="{{ size }}" name="{{ key }}"></label>
+  {% for key,title,size in [('student_no','学号',32),('name','姓名',50),('college','学院',100),('major','专业',100),('class_name','班级',100),('entry_year','入学年份',4)] %}
+  <label>{{ title }}<input {{ "required" if key!="entry_year" }} maxlength="{{ size }}" name="{{ key }}"></label>
   {% endfor %}
   {{ submit('保存') }}
 </form>
