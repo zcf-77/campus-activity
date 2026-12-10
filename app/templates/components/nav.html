@@ -4,6 +4,7 @@
     ('/admin', '工作台', 0), ('/admin/activities', '活动管理', 1),
     ('/admin/attendance', '报名签到', 2), ('/admin/notices', '通知管理', 5),
     ('/admin/settlements', '积分管理', 3), ('/admin/students', '学生管理', 6),
+    ('/admin/units','组织机构',1),
     ('/admin/profile', '个人中心', 7)
 ] %}
 {% set links = [
@@ -28,7 +29,8 @@
   <aside class="sidebar" id="side">
     <a href="/admin">{{ brand() }}</a>
     <nav aria-label="管理导航">
-      {% for url,label,n in areas if url != '/admin/students' or 'student_manage' in user.grants %}
+      {% for url,label,n in areas if (url != '/admin/students' or 'student_manage' in user.grants or 'college' in user.grants) and
+        (url not in ['/admin/units','/admin/admins','/admin/settings'] or 'system' in user.grants) %}
         {{ link(url,label,n) }}
       {% endfor %}
     </nav>

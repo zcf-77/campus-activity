@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}组织机构{% endblock %}
+{% block content %}
+<div class="row between mb"><h1>组织机构</h1><button class="s" id="new-unit">新增单位</button></div>
+<section class="card">
+<div class="row mb"><input style="flex:1" type="search" placeholder="搜索名称、上级单位" aria-label="搜索组织" id="search"></div>
+{% for r in rows %}
+<div class="list" data-id="{{ r.id }}" data-version="{{ r.version }}" data-name="{{ r.name }}" data-enabled="{{ r.enabled }}" data-kind="{{ r.kind }}">
+<div class="grow"><b>{{ r.name }}</b><p>{{ kinds[r.kind] }}　{{ r.parent or '' }}　{{ '已启用' if r.enabled else '已停用' }}</p></div>
+<div class="row"><button data-action="edit">编辑</button>{% if r.enabled %}<button data-action="map">归并自填项</button>{% endif %}</div>
+</div>
+{% endfor %}
+</section>
+{% from 'components/modal.html' import modal %}
+{% call modal("unit","维护组织") %}
+<form>
+<label>类型<select name="kind">{% for k,v in kinds.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+<label>上级单位<select name="parent_id"><option value="">请选择</option>{% for r in rows if r.enabled and r.kind in ['college','major'] %}<option data-kind="{{ r.kind }}" value="{{ r.id }}">{{ r.parent or '' }} {{ r.name }}</option>{% endfor %}</select></label>
+<label>名称<input required name="name" maxlength="100"></label>
+<label><input name="enabled" type="checkbox" checked>启用</label>
+<label>将以下自填名称归入本单位<input name="source"></label>
+<p role="alert"></p>
+<div class="actions right"><button type="button" data-close>取消</button><button class="s">保存</button></div>
+</form>
+{% endcall %}
+<script defer src="/static/js/units.js"></script>
+{% endblock %}
