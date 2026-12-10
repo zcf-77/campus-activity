@@ -6,6 +6,7 @@
     try {
       const row = await apiRequest("/api/me/profile", {version, hide_time_help: !help.checked}, "PATCH");
       version = row.version;
+      document.querySelector("[data-profile-version]").dataset.profileVersion=version;
       showFeedback("已保存提醒设置");
     } catch (error) {
       help.checked = !help.checked;
@@ -69,7 +70,7 @@
       const unlock = lockDialog(dialog, form.querySelector(".s"), "保存中…");
       try {
         await send(data, event.submitter);
-        if (id === "change-password") location.replace("/login");
+        if (id === "change-password") {sessionStorage.setItem("notice:/login","密码已更新，请重新登录"); location.replace("/login");}
         else refreshPage("已保存");
       } catch (error) {
         alert.textContent = Object.values(error.errors || {})[0] || error.message;

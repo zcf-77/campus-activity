@@ -4,7 +4,7 @@
     ('/admin', '工作台', 0), ('/admin/activities', '活动管理', 1),
     ('/admin/attendance', '报名签到', 2), ('/admin/notices', '通知管理', 5),
     ('/admin/settlements', '积分管理', 3), ('/admin/students', '学生管理', 6),
-    ('/me/profile', '个人中心', 7)
+    ('/admin/profile', '个人中心', 7)
 ] %}
 {% set links = [
     ('/home','首页',0), ('/activities','活动中心',1), ('/me/registrations','我的活动',2),
@@ -49,7 +49,7 @@
     {% endif %}
     <div class="right">
       <button class="t bell" id="bell-toggle" aria-label="消息通知" data-open="bell-list">{{ icon(4) }}<span hidden></span></button>
-      <a class="row profile-entry" href="/me/profile" aria-label="个人中心">
+      <a class="row profile-entry" href="{{ '/admin/profile' if admin else '/me/profile' }}" aria-label="个人中心">
         {% if user.avatar_key %}
           <img class="avatar" alt="" src="/api/me/avatar">
         {% else %}

@@ -3,7 +3,7 @@ from app.db import get_db
 
 def personal_data(uid):
     return dict(get_db().execute("""
-        SELECT account,name,student_no,college,major,class_name,department,mobile,email,
+        SELECT intro,entry_year,gender,job,account,name,student_no,college,major,class_name,department,mobile,email,
                hide_time_help,version,avatar_key FROM users WHERE id=?
     """, (uid,)).fetchone())
 
@@ -13,12 +13,11 @@ def overview(user):
     uid = user["id"]
     if user["role"] == "student":
         counts = db.execute("""
-            SELECT count(*),count(c.id),coalesce(sum(p.amount),0)
+            SELECT count(*),count(c.id),(SELECT COALESCE(SUM(amount),0) FROM credit_ledger WHERE student_id=?)
             FROM registrations r JOIN activities a ON r.activity_id=a.id
             LEFT JOIN checkins c ON c.registration_id=r.id
-            LEFT JOIN point_records p ON p.checkin_id=c.id
             WHERE r.student_id=? AND r.withdrawn_at IS NULL AND a.status!='cancelled'
-        """, (uid,)).fetchone()
+        """, (uid,uid)).fetchone()
         return [("参加活动", counts[0], "/me/registrations"), ("完成签到", counts[1], ""),
                 ("累计积分", counts[2], "/me/points")], []
     total = db.execute("SELECT count(*) FROM activities WHERE owner_id=?", (uid,)).fetchone()[0]
