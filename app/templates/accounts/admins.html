@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}管理员与权限{% endblock %}
+{% block content %}
+<h1 class="mb">管理员与权限</h1>
+<section class="card">
+{% for u in rows %}
+<div class="list"><div class="grow"><b>{{ u.name }}　{{ u.account }}</b><p>{{ u.department or '未登记' }}　{{ '启用' if u.enabled else '停用' }}</p>
+{% for item in u.permissions %}
+<div>{{ caps[item.capability] }} {{ item.scope }} {{ item.valid_to or '长期' }}
+{% if item.id>0 and user.id!=u.id %}<button data-revoke="{{ item.id }}" class="t">收回</button>{% endif %}</div>{% endfor %}
+</div>
+{% if user.id!=u.id %}<div class="row">
+{% if u.enabled %}<button data-assign="{{ u.id }}" data-name="{{ u.name }}">授权</button>{% endif %}
+<button data-status="{{ u.id }}" data-enabled="{{ u.enabled }}" data-version="{{ u.version }}">{{ '停用' if u.enabled else '启用' }}</button>
+</div>{% endif %}
+</div>{% endfor %}
+</section>
+{% from 'components/modal.html' import modal %}
+{% call modal("permission","授予权限") %}
+<form><h3></h3>
+<label>权限<select name="capability">{% for key,label in caps.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>所属学院<select name="scope">{% for c in colleges %}<option>{{ c.name }}</option>{% endfor %}</select></label>
+<label>失效时间（不填为长期）<input type="datetime-local" name="valid_to"></label>
+<p role="alert"></p>
+<div class="actions right"><button type="button" data-close>取消</button><button class="s">确认授权</button></div></form>
+{% endcall %}
+<script defer src="/static/js/admins.js"></script>
+{% endblock %}
