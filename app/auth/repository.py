@@ -2,7 +2,7 @@ from app.db import get_db
 
 
 def by_account(account):
-    return get_db().execute("SELECT * FROM users WHERE account=?", (account,)).fetchone()
+    return get_db().execute("SELECT * FROM users WHERE ? IN (lower(account),lower(student_no),lower(email),mobile)", (account.casefold(),)).fetchone()
 
 
 def profile(user_id):

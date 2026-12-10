@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}选择工作身份{% endblock %}
+{% block content %}
+<section class="card"><h1>选择工作身份</h1>
+<form method="post" action="/choose">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button name="role" value="student">学生</button>
+<button name="role" value="admin">管理人员</button>
+</form></section>{% endblock %}

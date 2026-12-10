@@ -18,6 +18,20 @@ def load_user():
             or (user["must_change"] and (not user["temp_claimed"] or now() >= user["temp_expires_at"]))):
         session.clear()
         return
+    if not devices.valid(user["id"]):
+        session.clear()
+        return
+    if user["dual"] and not user["must_change"]:
+        if session.get("role") not in ("student","admin") and request.endpoint not in {"auth.choose","auth.switch","auth.logout"}:
+            if request.path.startswith("/api/"):
+                raise BusinessError("AUTH03")
+            return redirect("/choose",303)
+        user["role"]=session.get("role",user["role"])
+        if user["role"]=="student":
+            user["grants"]=set()
+        else:
+            from app.accounts.policy import active
+            user["grants"]={r[0] for r in active(user["id"])}
     if user["must_change"] and request.endpoint not in {"auth.login", "auth.logout", "auth.password"}:
         if request.path.startswith("/api/"):
             raise BusinessError("AUTH05")
@@ -25,4 +39,4 @@ def load_user():
     g.user = user
 
 
-from . import routes  # noqa: E402, F401
+from . import devices,routes  # noqa: E402, F401

@@ -9,6 +9,7 @@ from app.common.csrf import token
 from app.common.errors import BusinessError
 from app.common.v2 import audit
 from app.db import get_db, transaction
+from . import devices
 from .repository import by_account
 
 
@@ -27,8 +28,10 @@ def matches(row, password):
 
 
 def authenticate(account, password):
-    row = by_account(account) if 1 <= len(account) <= 32 and password else None
-    if not row or not matches(row, password):
+    row = by_account(account) if 1 <= len(account) <= 254 and password else None
+    valid=bool(row and matches(row,password))
+    devices.sign_in(account,valid,row["id"] if row else None)
+    if not valid:
         raise BusinessError("AUTH02")
     version = row["session_version"]
     if not row["enabled"]:
@@ -46,6 +49,7 @@ def authenticate(account, password):
             version += 1
     session.clear()
     session.update(user_id=row["id"], session_version=version)
+    devices.start(row["id"],version)
     token()
     return row
 
@@ -58,7 +62,7 @@ def change_password(data):
         raise BusinessError("REQ01")
     new = data["new_password"]
     row = get_db().execute("SELECT * FROM users WHERE id=?", (g.user["id"],)).fetchone()
-    if (not 12 <= len(new) <= 64 or new != data["confirm_password"]
+    if (not new.strip() or not 12 <= len(new) <= 64 or new != data["confirm_password"]
             or (not g.user["must_change"] and not check_password_hash(row["password_hash"], data["current_password"]))
             or matches(row, new)):
         raise BusinessError("USR02")

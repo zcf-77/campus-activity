@@ -29,11 +29,12 @@
     <p>使用校园账号登录</p>
     <form method="post" action="/login">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <label>账号<input name="account" required maxlength="32" value="{{ account or '' }}" data-testid="auth-account" autocomplete="username" {% if not account %}autofocus{% endif %}></label>
+      <label>账号<input name="account" placeholder="学号、工号、手机或邮箱" required maxlength="254" value="{{ account or '' }}" data-testid="auth-account" autocomplete="username" {% if not account %}autofocus{% endif %}></label>
+      <button type="button" id="clear-account" class="plain t">清空账号</button>
       <label>密码<input id="password" name="password" required type="password" data-testid="auth-password" autocomplete="current-password" aria-describedby="login-error" {% if error and account %}aria-invalid="true" autofocus{% endif %}></label>
-      <div class="login-tools">
+      <small id="caps" hidden>大写锁定已开启</small><div class="login-tools">
         <label><input type="checkbox" data-testid="auth-reveal" aria-controls="password">显示密码</label>
-        <button type="button" class="plain t" data-open="help">忘记密码</button>
+        <label><input type="checkbox" id="remember">记住账号</label><button type="button" class="plain t" data-open="help">忘记密码</button>
       </div>
       <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
       <button class="s" data-testid="auth-submit" type="submit">登录</button>

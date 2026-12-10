@@ -31,6 +31,12 @@ def client(app, snapshot=None, user="S01"):
         session["user_id"] = int(user[1:]) + (2 if user.startswith("S") else 0)
         session["session_version"] = 1
         session["csrf_token"] = TOKEN
+        from app.auth.devices import key
+        session["device"] = uuid4().hex
+        with app.app_context():
+            session["device_id"] = get_db().execute(
+                "INSERT INTO sessions(user_id,token_hash,expires_at,session_version) VALUES(?,?,'2030-01-01',1)",
+                (session["user_id"],key(session["device"]))).lastrowid
     return c
 
 

@@ -6,7 +6,7 @@ from config import ROOT
 
 BASE = ("users", "activities", "registrations", "checkins", "point_records")
 VERSION = 3
-MODULES = ("accounts.sql",)
+MODULES = ("accounts.sql", "ledger.sql")
 
 
 def _schema(db, name="schema.sql"):

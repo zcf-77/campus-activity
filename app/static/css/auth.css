@@ -27,3 +27,6 @@ main:has(.signin){padding:0;width:100%;max-width:none;margin:0}
 .entry .row .s{flex:1}
 .entry a{color:#185bd6}
 .entry .row{margin-bottom:15px}
+
+#clear-account{float:right;margin-top:2px;padding:3px;color:#185bd6;font-size:13px}
+.login-tools{flex-wrap:wrap;gap:5px}

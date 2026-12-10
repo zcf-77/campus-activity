@@ -31,7 +31,7 @@ def login():
         user = service.authenticate(account, request.form.get("password", ""))
     except BusinessError as error:
         return render_template("auth/login.html", account=account, error=error.message), error.status
-    return redirect("/login" if user["must_change"] else home(user["role"]), 303)
+    return redirect("/login" if user["must_change"] else ("/choose" if user["dual"] else home(user["role"])), 303)
 
 
 @bp.post("/api/me/password")
@@ -46,5 +46,40 @@ def password():
 def logout():
     if request.args or request.form.keys() - {"csrf_token"}:
         raise BusinessError("REQ01")
+    from app.db import get_db
+    from app.common.clock import now
+    if session.get("device_id"):
+        get_db().execute("UPDATE sessions SET revoked_at=? WHERE id=?", (now(),session["device_id"]))
     session.clear()
     return redirect("/login", 303)
+
+
+@bp.post("/api/auth/login")
+def login_json():
+    data=request.get_json()
+    if not isinstance(data.get("identifier"),str) or not isinstance(data.get("password"),str):
+        raise BusinessError("REQ01")
+    user=service.authenticate(data["identifier"].strip(),data["password"])
+    return ok({"next":"/login" if user["must_change"] else "/choose" if user["dual"] else home(user["role"])})
+
+
+def select_role(role):
+    if not g.user["dual"] or role not in ("admin","student"):
+        raise BusinessError("AUTH03")
+    session["role"]=role
+    session.pop("csrf_token",None)
+    return home(role)
+
+
+@bp.route("/choose",methods=["GET","POST"])
+def choose():
+    if not g.user["dual"]:
+        raise BusinessError("AUTH03")
+    if request.method=="POST":
+        return redirect(select_role(request.form.get("role")),303)
+    return render_template("auth/choose.html",user=None)
+
+
+@bp.post("/api/auth/switch")
+def switch():
+    return ok({"next":select_role(request.get_json().get("role"))})
