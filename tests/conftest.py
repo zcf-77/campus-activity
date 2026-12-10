@@ -23,7 +23,7 @@ TITLES = {25: "社区服务", 26: "志愿服务培训", 27: "讲座交流会",
 def app(tmp_path):
     path = tmp_path / "test.db"
     application = create_app("test", {
-        "DATABASE": str(path), "CLOCK": lambda: "2026-12-26 10:00:00",
+        "DATABASE": str(path), "DEMO_INBOX": True, "CLOCK": lambda: "2026-12-26 10:00:00",
     })
     application.config["FIXTURE_DB"] = path.resolve()
     return application

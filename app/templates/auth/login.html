@@ -34,16 +34,12 @@
       <label>密码<input id="password" name="password" required type="password" data-testid="auth-password" autocomplete="current-password" aria-describedby="login-error" {% if error and account %}aria-invalid="true" autofocus{% endif %}></label>
       <small id="caps" hidden>大写锁定已开启</small><div class="login-tools">
         <label><input type="checkbox" data-testid="auth-reveal" aria-controls="password">显示密码</label>
-        <label><input type="checkbox" id="remember">记住账号</label><button type="button" class="plain t" data-open="help">忘记密码</button>
+        <label><input type="checkbox" id="remember">记住账号</label><a href="/recover">忘记密码</a>
       </div>
       <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
       <button class="s" data-testid="auth-submit" type="submit">登录</button>
     </form>
     <p>还没有账号？<a href="/register">立即注册</a></p>
-    <dialog id="help" aria-label="找回密码"><h2>找回密码</h2>
-      <p>请联系账号维护人员重置密码。临时凭据将在 24 小时后失效。</p>
-      <button class="s" data-close>知道了</button>
-    </dialog>
   {% endif %}
   {% endblock %}
   </div>
