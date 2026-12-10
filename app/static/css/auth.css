@@ -21,3 +21,9 @@ main:has(.signin){padding:0;width:100%;max-width:none;margin:0}
   .signin .art{width:52%}
   .signin .entry{width:87%;padding:32px 0}
 }
+
+.entry fieldset{padding:0;border:none;min-width:0}
+.entry select{width:100%}
+.entry .row .s{flex:1}
+.entry a{color:#185bd6}
+.entry .row{margin-bottom:15px}

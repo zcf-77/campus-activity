@@ -32,3 +32,9 @@
     }
   });
 })();
+
+if (sessionStorage.getItem("loginHint") && document.querySelector("[name=account]")) {
+  document.querySelector("[name=account]").value=sessionStorage.getItem("loginHint");
+  sessionStorage.removeItem("loginHint");
+  document.getElementById("password").focus();
+}

@@ -11,6 +11,7 @@
     <svg class="art" viewBox="0 0 490 260"><circle cx="337" cy="106" r="68" fill="#ffe09b"/><path d="M95 218Q250 119 490 201V260H0Z" fill="#79b0ff"/><path d="M78 130H394V260H78Z" fill="#b9dbff"/><path d="M60 130L76 108H398L420 130Z" fill="#153b85"/><path d="M142 260V100L249 48L356 100V260Z" fill="#f7f7f4"/><path d="M127 102L249 35L371 102" fill="#b9dbff" stroke="#11337b" stroke-width="12"/><circle cx="249" cy="78" r="15" fill="#fff"/><path d="M249 68V78L257 82" fill="none" stroke="#194ca0" stroke-width="3"/><rect x="163" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="199" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="235" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="271" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><rect x="307" y="124" width="28" height="155" fill="#2f61b9" rx="14"/><path fill="#143573" d="M40 260Q25 218 92 216Q124 162 153 237L210 260M348 260Q331 175 397 205Q377 120 445 139Q507 150 490 260"/><path stroke="#eef5ff" fill="none" stroke-width="3" d="M60 68l12 7l12 -7M87 52l10 6l10 -6M410 37l14 7l12 -7"/></svg>
   </section>
   <div class="entry">
+  {% block entry %}
   {% if force %}
     <h1>设置新密码</h1>
     <p>首次登录请设置 12～64 个字符的新密码。</p>
@@ -37,11 +38,13 @@
       <span role="alert" id="login-error" class="error" data-testid="auth-error">{{ error or message or '' }}</span>
       <button class="s" data-testid="auth-submit" type="submit">登录</button>
     </form>
+    <p>还没有账号？<a href="/register">立即注册</a></p>
     <dialog id="help" aria-label="找回密码"><h2>找回密码</h2>
       <p>请联系账号维护人员重置密码。临时凭据将在 24 小时后失效。</p>
       <button class="s" data-close>知道了</button>
     </dialog>
   {% endif %}
+  {% endblock %}
   </div>
 </div>
 {% endblock %}

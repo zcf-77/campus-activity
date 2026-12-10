@@ -1,0 +1,39 @@
+{% extends "auth/login.html" %}
+{% block title %}注册账号{% endblock %}
+{% block entry %}
+<h1>注册账号</h1>
+<p id="progress">1 / 3　选择身份</p>
+<form id="register">
+ <fieldset>
+  <label><select name="identity" aria-label="身份"><option value="student">学生</option><option value="admin">活动管理员</option></select></label>
+  <label><span id="number">学号</span><input required name="identifier" maxlength="32" pattern="[a-zA-Z0-9_\-]+" autocomplete="username"></label>
+  <label>姓名<input name="name" required maxlength="50"></label>
+ </fieldset>
+ <fieldset hidden disabled>
+  <div id="study">
+   <label>学院<input list="colleges" name="college" required></label>
+   <label>专业<input list="majors" name="major" required></label>
+   <label>入学年份<input name="entry_year" required type="number" min="1900"></label>
+   <label>班级<input list="classes" name="class_name" required></label>
+  </div>
+  <div id="staff" hidden>
+   <label>所属学院或部门<input list="departments" name="department" required></label>
+   <label>职务<input name="job" required></label>
+  </div>
+  <label>性别（选填）<input name="gender"></label>
+  <label>手机号码<input name="mobile" type="tel" required pattern="1[3-9][0-9]{9}"></label>
+  <label>邮箱<input name="email" type="email" required></label>
+ </fieldset>
+ <fieldset hidden disabled>
+  <label>登录密码<input name="password" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
+  <label>确认密码<input name="confirm" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
+  <div class="login-tools"><label><input id="show" type="checkbox">显示密码</label></div>
+  <small id="tips" aria-live="polite">密码长度 12～64 个字符</small>
+ </fieldset>
+ <p role="alert" class="error"></p>
+ <div class="row"><button type="button" id="previous" hidden>上一步</button><button id="next" class="s">下一步</button></div>
+</form>
+<a href="/login">返回登录</a>
+{% include 'auth/directory.html' %}
+<script defer src="/static/js/register.js"></script>
+{% endblock %}
