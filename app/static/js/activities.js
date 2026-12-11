@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const form = $("activity-form");
   const field = key => form.elements.namedItem(key);
-  const editing = !!form.dataset.id;
+  let editing = !!form.dataset.id;
   const updating = form.dataset.published === "1";
   const mode = JSON.parse(form.dataset.mode);
   const help = $("time-help");
@@ -19,6 +19,79 @@
   };
   let dirty = false;
   let submitting = false;
+  const scopeRows = $("scope-rows");
+  const scopeLocked = scopeRows.dataset.locked === "1";
+  let scopeData = JSON.parse($("scopes").value);
+  function syncScopes() {
+    $("scopes").value = JSON.stringify(scopeData);
+    $("scopes").dispatchEvent(new Event("input", {bubbles:true}));
+  }
+  function drawScopes() {
+    scopeRows.replaceChildren();
+    if (!scopeData.length) text(scopeRows, "p", "全校学生");
+    scopeData.forEach((item,i) => {
+      const row = document.createElement("div");
+      row.className = "half";
+      for (const [key,label] of Object.entries({college:"学院",major:"专业",entry_year:"入学年份",class_name:"班级"})) {
+        const input = document.createElement("input");
+        input.placeholder = label;
+        input.setAttribute("aria-label", label + (i + 1));
+        if (key === "college") input.setAttribute("list","colleges");
+        input.value = item[key] || "";
+        input.readOnly = scopeLocked;
+        input.addEventListener("input", () => { item[key]=input.value;syncScopes(); });
+        row.append(input);
+      }
+      if (!scopeLocked) {
+        const remove = text(row,"button","移除此范围");
+        remove.type="button"; remove.className="t";
+        remove.onclick=() => {scopeData.splice(i,1);drawScopes();syncScopes();};
+      }
+      scopeRows.append(row);
+    });
+  }
+  drawScopes();
+  $("add-scope")?.addEventListener("click", () => {
+    scopeData.push({});drawScopes();syncScopes();scopeRows.lastElementChild.querySelector("input").focus();
+  });
+
+  let timer, storing, generation = 0;
+  const status = $("save-status");
+  function autosave() {
+    clearTimeout(timer);
+    if (!dirty || submitting || form.inert || review.open || !$("title").value.trim()) return;
+    if (storing) return;
+    const snapshot = generation;
+    const body = Object.fromEntries(new FormData(form));
+    for (const k of ["csrf_token","preview_token","cover","request_key","remove_cover"]) delete body[k];
+    body.action = updating ? "update" : "save";
+    if (updating) body.revision = status.dataset.revision;
+    const path = "/api/admin/activities/" + (editing ? form.dataset.id+"/revision" : "drafts");
+    status.textContent = "保存中…";
+    storing = apiRequest(path,body,editing ? "PATCH":"POST").then(data => {
+      if (updating) status.dataset.revision = data.version;
+      else {
+        field("version").value = data.version;
+        if (!editing) {
+          editing=true;
+          form.dataset.id = data.activity_id;
+          form.action = "/admin/activities/" + data.activity_id;
+          history.replaceState(null,"",form.action+"/edit");
+        }
+      }
+      const fileChange = custom && imageUrl || field("remove_cover")?.value === "1";
+      if (generation === snapshot && !fileChange) dirty=false;
+      status.textContent = fileChange ? "文字已保存，封面待提交" : "已保存草稿";
+    }).catch(error => {
+      status.textContent = "自动保存失败 · " + error.message;
+    }).finally(() => {
+      storing=null;
+      if (snapshot !== generation) timer=setTimeout(autosave,3000);
+    });
+  }
+  form.addEventListener("focusout", e => {
+    if (!e.relatedTarget?.closest("button") && e.target.matches("input,textarea")) autosave();
+  });
   let manualEnd = editing || !!$("end_at").value;
   const baseClock = Date.parse(document.body.dataset.serverTime.replace(" ", "T") + "Z");
   const stamp = () => new Date(baseClock + performance.now()).toISOString().slice(0, 16);
@@ -182,6 +255,8 @@
   }
   form.addEventListener("input", event => {
     dirty = true;
+    generation++;
+    clearTimeout(timer);timer=setTimeout(autosave,3000);
     title.textContent = "";
     const input = event.target;
     input.removeAttribute("aria-invalid");
@@ -192,7 +267,9 @@
     if (dirty && !submitting) { event.preventDefault(); event.returnValue = true; }
   });
   form.addEventListener("submit", event => { if (!submitting) event.preventDefault(); });
-  function commit() {
+  async function commit() {
+    clearTimeout(timer);
+    if (storing) await storing;
     if (submitting) return;
     submitting = true;
     form.requestSubmit();
@@ -227,6 +304,7 @@
         const range = from.slice(0, 16) + " 至 " + (from.slice(0,10) === to.slice(0,10) ? to.slice(11,16) : to.slice(0,16));
         text(contents, "p", label + "　" + range).style.wordBreak = "keep-all";
       }
+      text(contents,"p","报名范围　"+result.audience+($("wait_enabled").value==="1" ? "　·　可候补" : ""));
       text(contents, "b", "容量 " + $("capacity").value + " 人　每人 " + $("points").value + " 分");
       text(contents, "p", "首次报名后锁定活动名称、分类、主办单位和积分。").className = "hint";
     }
@@ -234,6 +312,8 @@
   }
   $("publish").addEventListener("click", async event => {
     const button = event.currentTarget;
+    clearTimeout(timer);
+    if (storing) await storing;
     field("action").value = updating ? "update" : "publish";
     field("preview_token").value = "";
     const payload = new FormData(form);

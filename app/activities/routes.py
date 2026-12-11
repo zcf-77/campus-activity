@@ -160,6 +160,10 @@ def _form(activity, error=None):
         mode = {}
     return render_template(
         "activities/form.html", activity=activity, server_now=clock.now(), mode=mode,
+        colleges=get_db().execute("SELECT name FROM units WHERE kind='college' AND enabled=1 ORDER BY name").fetchall(),
+        scope_locked=activity.get("id") and (activity.get("status") == "published" and
+            ("title" in activity.get("locked", ()) or get_db().execute("SELECT 1 FROM waitlist WHERE activity_id=?",
+                (activity["id"],)).fetchone())),
         categories=CATEGORIES, request_key=secrets.token_urlsafe(24),
         errors=error.errors if error else {}, message=error.message if error else "",
         code=error.code if error else "",

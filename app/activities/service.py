@@ -8,14 +8,14 @@ from app.common import clock, v2
 from app.common.errors import BusinessError
 from app.common.v2 import CATEGORIES, phase
 from app.db import get_db, transaction
-from . import repository
+from . import repository, scope
 
 
-TEXT_FIELDS = {"title": 100, "location": 100, "organizer": 100, "description": 2000, "category": 100}
+TEXT_FIELDS = {"public_contact": 100, "title": 100, "location": 100, "organizer": 100, "description": 2000, "category": 100}
 TIME_FIELDS = ("reg_start", "reg_end", "start_at", "end_at", "checkin_start", "checkin_end")
 FIELDS = (*TEXT_FIELDS, *TIME_FIELDS, "capacity", "points")
 MODE_KEYS = ("lead_minutes", "offset_minutes", "duration_minutes")
-META = {"version", "csrf_token", "request_key", "preview_token", "schedule_mode", "remove_cover", "action"}
+META = {"scopes", "wait_enabled", "version", "csrf_token", "request_key", "preview_token", "schedule_mode", "remove_cover", "action"}
 
 
 def mode_of(raw):
@@ -82,6 +82,8 @@ def validate_windows(data, now, updating=False):
 
 
 def validate(form, now, previous=None):
+    if not previous or previous["status"] == "draft":
+        form = {"public_contact": "请联系活动主办单位", **form}
     action = form.get("action")
     updating = bool(previous and previous["status"] == "published")
     if updating != (action == "update"):
@@ -163,6 +165,7 @@ def editable(db, owner_id, activity_id, now=None):
         raise BusinessError("ACT11")
     locked = set()
     if a["status"] == "published":
+        a["public_contact"] = a["public_contact"] or "请联系活动主办单位"
         a["category"] = a["category"] or "其他活动"
         a["organizer"] = a["organizer"] or "未登记"
         if db.execute("SELECT 1 FROM registrations WHERE activity_id=?", (activity_id,)).fetchone():
@@ -179,6 +182,14 @@ def form_values(owner_id, activity_id):
     for key in TIME_FIELDS:
         if a[key]:
             a[key] = a[key][:16].replace(" ", "T")
+    db = get_db()
+    a["scopes"] = json.dumps([dict(zip(scope.KEYS, row)) for row in scope.rules(db, activity_id)])
+    row = db.execute("SELECT * FROM revisions WHERE activity_id=? AND editor_id=? AND base_version=?",
+                     (activity_id, owner_id, a["version"])).fetchone()
+    if row:
+        a.update({k: v for k,v in json.loads(row["draft_json"]).items() if k not in a["locked"]})
+        a["revision"] = row["version"]
+        a["saved_at"] = row["saved_at"]
     a.pop("checkin_code", None)
     return a
 
@@ -191,11 +202,22 @@ def _prepare(db, owner_id, activity_id, form, cover_digest):
     if old and "cover_key" in old["locked"] and (cover_digest or form.get("remove_cover") == "1"):
         raise BusinessError("ACT07")
     data = validate(form, now, old)
+    previous = scope.rules(db, activity_id) if old else []
+    scopes = scope.parse(form["scopes"]) if "scopes" in form else previous
+    enabled = form.get("wait_enabled", old["wait_enabled"] if old else "0")
+    if str(enabled) not in ("0", "1"):
+        raise BusinessError("REQ01")
+    data["wait_enabled"] = int(enabled)
+    if old and (previous != scopes or data["wait_enabled"] != old["wait_enabled"]):
+        if (old["status"] == "published" and now >= old["start_at"] or db.execute(
+                """SELECT 1 FROM registrations WHERE activity_id=?
+                   UNION ALL SELECT 1 FROM waitlist WHERE activity_id=?""", (activity_id, activity_id)).fetchone()):
+            raise BusinessError("ACT07")
     immediate = mode_of(data["schedule_mode"]).get("immediate", False)
     schedule = {key: data[key] for key in TIME_FIELDS}
     if immediate:
         schedule["reg_start"] = "发布时"
-    bound = dict(data, **schedule, activity_id=activity_id, version=old["version"] if old else None,
+    bound = dict(data, scopes=scopes, **schedule, activity_id=activity_id, version=old["version"] if old else None,
                  cover_digest=cover_digest, remove_cover=form.get("remove_cover") == "1")
     members, diff = [], {}
     updating = old and old["status"] == "published"
@@ -206,7 +228,7 @@ def _prepare(db, owner_id, activity_id, form, cover_digest):
         bound["members"] = members
         bound["locked"] = old["locked"]
     exit_until = data["start_at"] if diff and old["start_at"] > now else None
-    info = {"schedule": schedule, "affected_count": len(members) if diff else 0,
+    info = {"audience": scope.describe(scopes), "schedule": schedule, "affected_count": len(members) if diff else 0,
             "diff": diff, "exit_until": exit_until}
     return data, old, bound, info
 
@@ -252,6 +274,8 @@ def save(owner_id, activity_id, form, file=None):
             if file:
                 data["cover_key"] = v2.save_image(file)
             number = repository.save(db, owner_id, activity_id, data)
+            scope.save(db, number, bound["scopes"])
+            db.execute("DELETE FROM revisions WHERE activity_id=?", (number,))
             version = old["version"] + 1 if old else 1
             if info["diff"]:
                 notify_change(db, number, version, data["title"], info, bound["members"])

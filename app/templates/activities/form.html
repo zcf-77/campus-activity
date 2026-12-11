@@ -37,13 +37,27 @@
   <input type="hidden" name="request_key" value="{{ request_key }}">
   <input type="hidden" name="preview_token">
   <input type="hidden" name="schedule_mode" value='{{ mode|tojson }}'>
-  {% if edit %}<input type="hidden" name="version" value="{{ activity.version }}">{% endif %}
+  <input type="hidden" name="version" value="{{ activity.version or '' }}">
   <div style="min-width:0">
     <section class="card">
       <h2>01　基本信息</h2>
       {{ field('title','活动名称') }}
       <div class="half">{{ field('category','活动分类','select') }}{{ field('organizer','主办单位') }}</div>
       {{ field('location','活动地点') }}
+      <label for="public_contact">公开联系渠道</label>
+      <input name="public_contact" id="public_contact" maxlength="100" value="{{ activity.public_contact or '请联系活动主办单位' }}" {% if 'public_contact' in locked %}readonly{% endif %}>
+      {{ field_error('public_contact',errors) }}
+      <label>报名范围</label>
+      <div id="scope-rows" data-locked="{{ 1 if scope_locked else 0 }}"></div>
+      <input id="scopes" name="scopes" type="hidden" value="{{ activity.scopes or '[]' }}">
+      <datalist id="colleges">{% for c in colleges %}<option value="{{ c.name }}">{% endfor %}</datalist>
+      {% if not scope_locked %}<button class="t" type="button" id="add-scope">＋ 指定范围</button>{% endif %}
+      <p id="scopes-error" role="alert">{{ errors.get('scopes','') }}</p>
+      <label>名额已满时
+        <select name="wait_enabled" id="wait_enabled" {% if scope_locked %}disabled{% endif %}>
+          <option value="0">停止报名</option><option value="1" {% if activity.wait_enabled|string=='1' %}selected{% endif %}>开放候补</option>
+        </select>
+      </label>
       {{ field('description','活动介绍','textarea') }}
     </section>
     <section class="card mt" id="schedule">
@@ -91,6 +105,7 @@
       {% if locked %}<p class="hint">已锁定的资料和生效的时间无法修改。</p>{% endif %}
     </section>
     <div class="card mt pinned">
+      <small id="save-status" data-revision="{{ activity.revision or 0 }}" role="status">{% if activity.saved_at %}已恢复修订稿 {{ activity.saved_at }}{% endif %}</small>
       <p role="alert" id="form-message">{{ message }}</p>
       <div class="row">
         {% if not updating %}<button type="button" class="secondary" data-testid="activities-save">保存草稿</button>{% endif %}
@@ -103,7 +118,7 @@
   <p>先设置活动时间，系统会自动安排报名和签到。</p>
   <div class="hint">报名截止不能晚于活动开始。默认提前 2 小时截止，若报名时间不足则改为开场时截止。</div>
   <p>签到时段须完整落在活动时间内。默认从开场起 30 分钟，若不足则截止到活动结束。</p>
-  <p>到达截止时刻即关闭相应入口。活动结束后才可结算积分。</p>
+  <p>到达截止时刻即关闭相应入口。活动结束后保留 24 小时补签申请窗口。</p>
   {% if not edit %}<label><input type="checkbox" id="skip-help" {% if user.hide_time_help %}checked{% endif %}>下次不再提醒</label>{% endif %}
   <p id="help-error" role="alert"></p>
   <div class="row mt"><button type="button" id="got-it" class="s" data-testid="activities-help">知道了</button></div>

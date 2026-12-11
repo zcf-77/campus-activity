@@ -214,10 +214,10 @@ def test_T24_code(app):
     r = c.get(CODE)
     assert payload(r)["checkin_code"] == "021486" and r.cache_control.no_store
     load_snapshot(app, "D5")
-    payload(c.get(CODE), 409, "ACT08")
+    payload(client(app, user="M1").get(CODE), 409, "ACT08")
     load_snapshot(app, "D0")
     draft(app)
-    payload(c.get(CODE), 409, "ACT08")
+    payload(client(app, user="M1").get(CODE), 409, "ACT08")
 
 
 def test_T25_cross_owner(app):
