@@ -30,3 +30,13 @@ def test_private_revision(app):
     assert payload(result)["version"] == 1
     assert "南楼" in c.get(ADMIN+"/26/edit").text
     assert scalar(app,"SELECT location FROM activities") != "南楼"
+
+def test_shrink_to_full_sends_once(app):
+    from tests.integration.test_admin_edit import edit_values
+    c = client(app, "D1", "M1")
+    values = dict(edit_values(app), capacity="18")
+    preview = payload(post(c, "/api/admin/activities/preview", dict(values, activity_id=26)))
+    response = c.post(ADMIN+"/26", data=dict(values, csrf_token=TOKEN, request_key="shrink",
+                                               preview_token=preview["preview_token"]))
+    assert response.status_code == 303
+    assert scalar(app, "SELECT COUNT(*) FROM notifications WHERE event_key='full:26'") == 1

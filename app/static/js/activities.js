@@ -291,7 +291,7 @@
         text(contents, "p", "原　" + values.before);
         text(contents, "p", "新　" + values.after);
       }
-      const notice = "通知 " + result.affected_count + " 位已报名学生。";
+      const notice = "通知 " + result.affected_count + " 位报名或候补学生。";
       text(contents, "p", notice + (result.exit_until ? "可退出至 " + result.exit_until : "")).className = "hint";
     } else {
       const thumbnail = image.cloneNode();

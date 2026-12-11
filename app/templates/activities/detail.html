@@ -67,7 +67,8 @@
   {% if tab=='info' %}
     <div class="split" style="overflow-wrap:anywhere">
       <div>
-        {% for label, value in [('活动地点',a.location),('主办单位',a.organizer),('活动分类',a.category),
+        {% for label, value in [('活动地点',a.location),('公开联系',a.public_contact),('报名范围',a.audience),
+                ('满员后','开放候补' if a.wait_enabled else '停止报名'),('主办单位',a.organizer),('活动分类',a.category),
                 ('报名时段',period(a.reg_start,a.reg_end)),('活动时间',period(a.start_at,a.end_at)),
                 ('签到时段',period(a.checkin_start,a.checkin_end)),('活动介绍',a.description)] %}
           <div class="list"><b>{{ label }}</b><p class="grow" style="white-space:pre-wrap">{{ value or '待设置' }}</p></div>

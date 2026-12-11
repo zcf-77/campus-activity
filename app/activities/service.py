@@ -144,7 +144,7 @@ def validate(form, now, previous=None):
                     raise BusinessError("ACT07")
                 if now >= previous["start_at"] and data[key] < previous[key]:
                     raise BusinessError("ACT11")
-        if data["capacity"] is not None and data["capacity"] < previous["registered_count"]:
+        if data["capacity"] is not None and data["capacity"] < previous["registered_count"] + previous.get("held", 0):
             raise BusinessError("ACT09")
     for key in FIELDS:
         if not data[key] and (key == "title" or not draft):
@@ -173,6 +173,8 @@ def editable(db, owner_id, activity_id, now=None):
         locked.update(key for key in TIME_FIELDS if a[key] <= now)
         if a["start_at"] <= now:
             locked.update((*TEXT_FIELDS, "capacity", "points", "cover_key", "checkin_start"))
+    a["held"] = db.execute("""SELECT COUNT(*) FROM waitlist WHERE activity_id=?
+                            AND state='held' AND held_until>?""", (activity_id, now)).fetchone()[0]
     a["locked"] = sorted(locked)
     return a
 
@@ -222,7 +224,7 @@ def _prepare(db, owner_id, activity_id, form, cover_digest):
     members, diff = [], {}
     updating = old and old["status"] == "published"
     if updating:
-        members = repository.active_members(db, activity_id)
+        members = affected(db, activity_id, now)
         diff = {k: {"before": old[k], "after": data[k]} for k in (*TIME_FIELDS, "location")
                 if old[k] != data[k]}
         bound["members"] = members
@@ -277,6 +279,10 @@ def save(owner_id, activity_id, form, file=None):
             scope.save(db, number, bound["scopes"])
             db.execute("DELETE FROM revisions WHERE activity_id=?", (number,))
             version = old["version"] + 1 if old else 1
+            if (old and old["status"] == "published" and data["capacity"] == old["registered_count"]
+                    and old["capacity"] > data["capacity"] and data["reg_start"] <= clock.now() < data["reg_end"]):
+                v2.notify(db, "system", "活动已满员", f"《{data['title']}》报名人数已达上限。",
+                          [owner_id], f"full:{number}", number)
             if info["diff"]:
                 notify_change(db, number, version, data["title"], info, bound["members"])
             v2.audit(db, form["action"], "activity", number, {"version": version, "diff": info["diff"]})
@@ -286,6 +292,8 @@ def save(owner_id, activity_id, form, file=None):
 
 
 def decorate(activity: dict, now: str) -> dict:
+    db = get_db()
+    activity["audience"] = scope.describe(scope.rules(db, activity["id"]))
     activity["stage"] = phase(activity, now)
     activity["checking"] = activity["stage"] == "running" and (
         activity["checkin_start"] <= now < activity["checkin_end"]
@@ -297,6 +305,12 @@ def decorate(activity: dict, now: str) -> dict:
     activity["remaining"] = None if capacity is None else capacity - activity["registered_count"]
     activity.pop("checkin_code", None)
     return activity
+
+
+def affected(db, aid, now):
+    queued = db.execute("""SELECT -id,student_id FROM waitlist WHERE activity_id=?
+                           AND (state='waiting' OR (state='held' AND held_until>?)) ORDER BY id""", (aid, now))
+    return repository.active_members(db, aid) + [tuple(row) for row in queued]
 
 
 def notify_change(db, number, version, title, info, members):
@@ -311,7 +325,7 @@ def notify_change(db, number, version, title, info, members):
     if info["exit_until"]:
         db.execute("""UPDATE registrations SET change_exit=1
                       WHERE activity_id=? AND withdrawn_at IS NULL""", (number,))
-        lines.append(f"如无法参加，可在 {info['exit_until']} 前退出。")
+        lines.append(f"已报名者如无法参加，可在 {info['exit_until']} 前退出。")
     v2.notify(db, "system", "活动安排调整", "\n".join(lines), [uid for _, uid in members],
               f"activity-change:{number}:{version}", activity_id=number, scope="全体报名")
 
@@ -338,12 +352,17 @@ def cancel(owner, number, data, confirm):
                 raise BusinessError("ACT10")
             if activity["status"] != "published" or activity["start_at"] <= now:
                 raise BusinessError("ACT11")
-            members = repository.active_members(db, number)
+            members = affected(db, number, now)
             bound = {"cancel": number, "reason": reason, "version": activity["version"], "members": members}
             if not confirm:
                 return {"preview_token": v2.preview(bound), "affected_count": len(members), "count": len(members)}
             v2.verify(data.get("preview_token"), bound)
             repository.cancel(db, number, owner, reason, now)
+            db.execute("""UPDATE waitlist SET state='cancelled',closed_at=?,version=version+1
+                          WHERE activity_id=? AND state IN ('waiting','held')""", (now, number))
+            db.execute("UPDATE transfers SET state='cancelled',closed_at=? WHERE activity_id=? AND state='pending'",
+                       (now, number))
+            db.execute("DELETE FROM collaborators WHERE activity_id=?", (number,))
             if members:
                 v2.notify(db, "system", "活动已取消", f"《{activity['title']}》已取消。原因：{reason}",
                           [uid for _, uid in members], f"activity-cancel:{number}",
