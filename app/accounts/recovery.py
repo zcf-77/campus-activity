@@ -136,6 +136,7 @@ def public_progress():
         if not t:
             raise BusinessError("RES01")
         state=t["state"]
+        result={}
         if request.path.endswith("withdraw") and state in ("pending","supplement"):
             state="withdrawn"
             db.execute("UPDATE tickets SET state=?,closed_at=?,version=version+1 WHERE id=?",(state,now(),t["id"]))
@@ -148,6 +149,7 @@ def public_progress():
         elif state=="approved" and not t["recovery_ref"].startswith("used:"):
             if (t["closed_at"] or "")<=after(-86400):
                 raise BusinessError("AUTH09")
-            issue(db,t["applicant_id"],"manual",ref())
+            cid=issue(db,t["applicant_id"],"manual",ref())
+            result=dict(challenge_id=cid,code=_mail[ref()][1])
             db.execute("UPDATE tickets SET recovery_ref='used:'||recovery_ref WHERE id=?",(t["id"],))
-    return ok(dict(state=state,comment=t["comment"]))
+    return ok(dict(state=state,comment=t["comment"],**result))

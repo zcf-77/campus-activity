@@ -8,6 +8,7 @@
 {% set identity = [('账号',person.account),('所属部门',person.department)] if admin else [('学号',person.student_no),('学院',person.college),('专业',person.major),('班级',person.class_name)] %}
 <div class="row between mb">
   <h1 data-profile-version="{{ person.version }}">个人中心</h1>
+  <a href="/me/tickets">{{ "我的申请与权限" if admin else "我的申请" }}</a>
   <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>退出登录</button></form>
 </div>
 <div class="split">

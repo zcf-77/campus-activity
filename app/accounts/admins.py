@@ -32,6 +32,8 @@ def grant(db,uid,data):
     if db.execute("""SELECT 1 FROM grants WHERE user_id=? AND capability=? AND scope=? AND revoked_at IS NULL
                    AND (valid_to IS NULL OR valid_to>?)""",(uid,cap,scope,now())).fetchone():
         raise BusinessError("REV01")
+    if db.execute("SELECT 1 FROM admin_grants WHERE admin_id=? AND permission=?",(uid,cap)).fetchone():
+        raise BusinessError("REV01")
     gid=db.execute("INSERT INTO grants(user_id,capability,scope,valid_from,valid_to,granted_by) VALUES(?,?,?,?,?,?)",
                    (uid,cap,scope,now(),until,g.user["id"])).lastrowid
     audit(db,"grant","user",uid,dict(capability=cap,scope=scope))
@@ -72,6 +74,27 @@ def authorize():
         return ok(once(db,"grant",data,lambda:grant(db,uid,data)))
 
 
+def protect_system(db, uid):
+    if db.execute("""SELECT 1 FROM grants WHERE user_id=? AND capability='system'
+                   AND revoked_at IS NULL AND valid_to IS NULL""",(uid,)).fetchone() and not db.execute(
+            """SELECT 1 FROM grants g JOIN users u ON u.id=g.user_id WHERE g.user_id<>?
+               AND u.enabled=1 AND g.capability='system' AND g.valid_from<=?
+               AND g.revoked_at IS NULL AND g.valid_to IS NULL""",(uid,now())).fetchone():
+        raise BusinessError("REV01",{"owner":"请至少保留一名长期系统管理员"})
+
+
+@bp.delete("/api/admin/grants/legacy/<int:id>")
+def legacy(id):
+    with transaction() as db:
+        enforce("system")
+        row=db.execute("SELECT * FROM admin_grants WHERE rowid=?",(id,)).fetchone()
+        if not row or row["admin_id"]==g.user["id"]:
+            raise BusinessError("AUTH03")
+        db.execute("DELETE FROM admin_grants WHERE rowid=?",(id,))
+        audit(db,"revoke","user",row["admin_id"],{"capability":row["permission"]})
+        return ok({"id":id})
+
+
 @bp.delete("/api/admin/grants/<int:id>")
 def revoke(id):
     with transaction() as db:
@@ -79,6 +102,10 @@ def revoke(id):
         row=db.execute("SELECT * FROM grants WHERE id=? AND revoked_at IS NULL",(id,)).fetchone()
         if not row or row["user_id"]==g.user["id"]:
             raise BusinessError("AUTH03")
+        if row["capability"]=="system":
+            protect_system(db,row["user_id"])
+            db.execute("""UPDATE tickets SET assignee_id=NULL,version=version+1 WHERE assignee_id=?
+                          AND kind IN ('recovery','permission') AND state IN ('pending','supplement')""",(row["user_id"],))
         db.execute("UPDATE grants SET revoked_at=? WHERE id=?",(now(),id))
         audit(db,"revoke","user",row["user_id"],{"grant":id})
         return ok({"id":id})
@@ -91,6 +118,8 @@ def status(id):
         enforce("system")
         if id==g.user["id"] or type(data.get("enabled"))!=bool:
             raise BusinessError("AUTH03")
+        if not data["enabled"]:
+            protect_system(db,id)
         if not data["enabled"] and (db.execute("SELECT 1 FROM activities WHERE owner_id=? AND status IN ('draft','published')",(id,)).fetchone()
                 or db.execute("SELECT 1 FROM tickets WHERE assignee_id=? AND state IN ('pending','supplement')",(id,)).fetchone()):
             raise BusinessError("REV01",{"owner":"请先移交草稿、活动与待办"})

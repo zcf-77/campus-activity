@@ -6,6 +6,7 @@
     ('/admin/settlements', '积分管理', 3), ('/admin/students', '学生管理', 6),
     ('/admin/units','组织机构',1),
     ('/admin/admins','管理员与权限',6),
+    ('/admin/reviews','审核中心',2),
     ('/admin/profile', '个人中心', 7)
 ] %}
 {% set links = [
@@ -51,6 +52,7 @@
       </nav>
     {% endif %}
     <div class="right">
+      {% if not admin %}<a href="/me/tickets" class="hide">我的申请</a>{% endif %}
       <button class="t bell" id="bell-toggle" aria-label="消息通知" data-open="bell-list">{{ icon(4) }}<span hidden></span></button>
       <a class="row profile-entry" href="{{ '/admin/profile' if admin else '/me/profile' }}" aria-label="个人中心">
         {% if user.avatar_key %}

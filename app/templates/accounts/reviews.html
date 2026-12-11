@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ '审核中心' if admin else '我的申请' }}{% endblock %}
+{% block content %}
+<h1 class="mb">{{ '审核中心' if admin else '我的申请' }}</h1>
+{% if user.role=='admin' and not admin %}
+<details class="card mb"><summary>申请管理权限</summary>
+<form id="apply" class="mt">
+<label>权限<select name="capability">{% for key,label in caps.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>学院<select name="scope">{% for c in colleges %}<option>{{ c.name }}</option>{% endfor %}</select></label>
+<label>申请理由<textarea name="reason" maxlength="500" required></textarea></label>
+<p role="alert" class="error"></p><button class="s">提交申请</button></form></details>
+{% endif %}
+<form class="row mb">
+<label>类别<select name="kind"><option value="">全部类别</option>{% for k,v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if request.args.kind==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>进度<select name="state"><option value="">全部进度</option>{% for k,v in states.items() %}<option value="{{ k }}" {{ 'selected' if request.args.state==k }}>{{ v }}</option>{% endfor %}</select></label>
+<button>筛选</button><a href="{{ request.path }}">重置</a></form>
+{% for t in items %}
+<section class="card mb">
+<div class="row between"><h2>{{ kinds[t.kind] }} #{{ t.id }}　{{ caps.get(t.capability,'') }} {{ t.scope or '' }}</h2><strong>{{ states[t.state] }}</strong></div>
+{% if t.title %}<a href="{{ '/admin' if admin else '' }}/activities/{{ t.activity_id }}">{{ t.title }}</a>{% endif %}
+<p>{% if admin %}{{ t.name }}（{{ t.account }}）　{% endif %}{{ t.submitted_at }}　{{ t.handler or '尚未认领' }}</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ t.reason }}</p>
+{% if t.attached %}<a target="_blank" href="/api/me/tickets/{{ t.id }}/media">查看材料</a>{% endif %}
+{% if t.comment %}<p>最新进展　{{ t.comment }}</p>{% endif %}
+{% if t.due_at %}<p>补充截止　{{ t.due_at }}</p>{% endif %}
+{% if t.events %}<details><summary>办理记录</summary>{% for e in t.events %}<p>{{ e.created_at }}　{{ states[e.to_state] }}　{{ e.comment or '' }}</p>{% endfor %}</details>{% endif %}
+{% if t.state in ['pending','supplement'] %}
+<form class="mt" data-ticket="{{ t.id }}" data-version="{{ t.version }}" data-admin="{{ 1 if admin else 0 }}">
+{% if admin and t.state=='pending' and (not t.assignee_id or t.assignee_id==user.id or t.owner_id==user.id) %}
+{% if t.kind=='appeal' %}<label>应得积分<input type="number" name="target" min="0"></label>{% endif %}
+<label>审核意见<textarea maxlength="500" name="comment"></textarea></label>
+<div class="row mt">
+{% if not t.assignee_id %}<button value="claim">认领</button>{% endif %}
+<button value="supplement">要求补充</button><button value="reject">拒绝</button><button class="s" value="approve">{{ '预览调整' if t.kind=='appeal' else '通过' }}</button></div>
+{% elif not admin %}
+{% if t.state=='supplement' %}<label>补充说明<textarea maxlength="500" name="reason"></textarea></label><button value="supplement" class="s">提交补充</button>{% endif %}
+<button value="withdraw">撤回申请</button>
+{% endif %}
+<p class="error" role="alert"></p></form>
+{% endif %}
+</section>
+{% else %}<section class="card">暂无相关申请</section>{% endfor %}
+<script defer src="/static/js/reviews.js"></script>
+{% endblock %}

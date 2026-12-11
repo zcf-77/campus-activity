@@ -51,6 +51,6 @@
   for(const name of ["query","withdraw","supplement"])action(name,async()=>{
     const r=await call(name==="query"?"status":name,{credential:f.credential.value,reason:f.reason.value});
     info.textContent=({pending:"待审核",approved:"已通过",withdrawn:"已撤回",supplement:"待补充",rejected:"未通过"})[r.state]+" "+(r.comment||"");
-    if(r.state==="approved") await inbox();
+    if(r.code){id=r.challenge_id;info.textContent="恢复验证码 "+r.code;el("verification").hidden=false;f.code.focus();}
   });
 })();
