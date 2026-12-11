@@ -8,6 +8,20 @@
     <a class="btn s" href="/admin/activities/new" data-testid="activities-new">＋ 新建活动</a>
   </div>
 </div>
+{% if empty %}
+  <section class="card mb"><h2>组织第一场活动</h2>
+    <p>发布后即可向活动范围内的学生发送宣传，邀请他们报名。</p>
+    <a class="btn s" href="/admin/activities/new">新建活动</a>
+  </section>
+{% endif %}
+{% if assignments %}
+  <a class="card row mb between" href="/admin/reviews">待我审核 {{ assignments }} 项　›</a>
+{% endif %}
+{% for t in incoming %}
+  <a class="card row mb" href="/admin/activities/{{ t.activity_id }}?tab=team">
+    {{ t.name }} 邀请你接手《{{ t.title }}》　{{ t.expires_at }} 前处理 ›
+  </a>
+{% endfor %}
 <div class="stats mb">
   {% for label, number, path in metrics %}
     <a class="card stat row between" style="text-decoration:none;color:inherit" href="{{ path }}">

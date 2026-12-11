@@ -26,6 +26,7 @@
       <a class="btn t {{ 'active' if status == key }}" href="/admin/activities?{{ dict(request.args.to_dict(), status=key, page=1)|urlencode }}" {% if status == key %}aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
+  {% if total %}<p>共 {{ total }} 场活动</p>{% endif %}
   {% if items %}
   <div class="tbl">
     <table class="admin-table">

@@ -94,7 +94,17 @@ def dashboard():
          "/admin/activities?status=published&date=" + now[:10]),
         ("待结算", len(pending), "/admin/settlements?status=pending"),
     ]
-    return render_template("activities/dashboard.html", server_now=now, boundary=min(boundaries),
+    db = get_db()
+    assignments = db.execute("""
+        SELECT count(*) FROM tickets WHERE assignee_id=? AND state='pending'
+    """, (g.user["id"],)).fetchone()[0]
+    incoming = db.execute("""
+        SELECT t.id,a.id activity_id,a.title,u.name,t.expires_at FROM transfers t
+        JOIN activities a ON a.id=t.activity_id JOIN users u ON t.sender_id=u.id
+        WHERE t.receiver_id=? AND t.state='pending' AND t.expires_at>? ORDER BY t.expires_at
+    """, (g.user["id"], now)).fetchall()
+    return render_template("activities/dashboard.html", assignments=assignments, incoming=incoming,
+                           empty=not rows, server_now=now, boundary=min(boundaries),
                            tasks=tasks, metrics=metrics, recent=[a for a in ordered if a["end_at"] > now][:5])
 
 
