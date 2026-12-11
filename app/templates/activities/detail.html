@@ -2,6 +2,7 @@
 {% block title %}{{ activity.title }}{% endblock %}
 {% block styles %}<link rel="stylesheet" href="/static/css/attendance.css">{% endblock %}
 {% block scripts %}
+  <script defer src="/static/js/team.js"></script>
   <script defer src="/static/js/activity-stop.js"></script>
   <script defer src="/static/js/attendance.js"></script>
   <script defer src="/static/js/points.js"></script>
@@ -53,7 +54,7 @@
 <section class="card">
   <div class="row mb">
     <nav class="tabs" aria-label="活动详情">
-      {% for key,name in [('info','活动信息'),('roster','报名名单'),('attendance','签到管理'),('notices','通知记录'),('logs','操作记录')] if a.status!='draft' or key in ['info','logs'] %}
+      {% for key,name in [('info','活动信息'),('roster','报名名单'),('attendance','签到管理'),('notices','通知记录'),('team','协作与交接'),('logs','操作记录')] if (a.status!='draft' or key in ['info','team','logs']) and (key!='team' or a.status in ['draft','published']) %}
         <a class="btn t {{ 'active' if tab==key }}" href="?tab={{ key }}" {% if tab==key %}aria-current="page"{% endif %}>{{ name }}</a>
       {% endfor %}
     </nav>
@@ -90,6 +91,8 @@
       <div class="list"><div class="grow" style="overflow-wrap:anywhere"><b>{{ n.title }}</b><p>{{ n.body }}</p>
         <small>{{ n.scope }} · {{ n.sent_at }} · 已读 {{ n.seen }} / {{ n.sent }}</small></div></div>
     {% else %}<p>暂无通知记录</p>{% endfor %}
+  {% elif tab=='team' %}
+    {% include 'activities/team.html' %}
   {% elif tab=='logs' %}
     {% set actions = {'save':'保存草稿','publish':'发布活动','update':'修改活动','cancel':'取消活动','settle':'结算积分','manual':'管理员补签'} %}
     {% for log in history %}

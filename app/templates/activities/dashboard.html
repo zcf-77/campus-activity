@@ -1,5 +1,6 @@
 {% extends "activities/base.html" %}
 {% block title %}工作台{% endblock %}
+{% block scripts %}<script defer src="/static/js/team.js"></script>{% endblock %}
 {% block content %}
 <div class="row mb">
   <h1>工作台</h1>
@@ -18,9 +19,15 @@
   <a class="card row mb between" href="/admin/reviews">待我审核 {{ assignments }} 项　›</a>
 {% endif %}
 {% for t in incoming %}
-  <a class="card row mb" href="/admin/activities/{{ t.activity_id }}?tab=team">
-    {{ t.name }} 邀请你接手《{{ t.title }}》　{{ t.expires_at }} 前处理 ›
-  </a>
+  <section class="card mb"><h2>{{ t.name }} 邀请你接手《{{ t.title }}》</h2>
+    <p>{{ t.start_at or '草稿' }}　报名 {{ t.enrolled }} 人　未办申请 {{ t.unhandled }} 项</p>
+    <p style="overflow-wrap:anywhere">{{ t.reason }}</p>
+    <div class="row"><button class="s" data-transfer="{{ t.id }}" value="accept">确认接手</button>
+    <button data-transfer="{{ t.id }}" value="reject">拒绝</button><small>{{ t.expires_at }} 前有效</small></div>
+  </section>
+{% endfor %}
+{% for row in boards %}
+  <a class="card row mb" href="/admin/{{ 'notices' if row.task=='notice' else 'attendance' }}?activity_id={{ row.id }}">协作　{{ row.title }}　{{ team_tasks[row.task] }} ›</a>
 {% endfor %}
 <div class="stats mb">
   {% for label, number, path in metrics %}

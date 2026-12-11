@@ -1,0 +1,25 @@
+{% for member in team %}
+<div class="list"><b>{{ member.name }}</b><span>{{ tasks[member.task] }}　至 {{ member.expires_at }}</span>
+<button data-revoke="{{ member.user_id }}" type="button">收回该成员全部任务</button></div>
+{% endfor %}
+{% if candidates %}
+{% if a.status=='published' %}
+<form id="collaborate" class="row mb">
+  <label>协作人<select name="user_id" required><option value="">请选择</option>{% for u in candidates %}<option value="{{ u.id }}">{{ u.name }} · {{ u.account }}</option>{% endfor %}</select></label>
+  <label>任务<select name="task">{% for key,name in tasks.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select></label>
+  <button>委派任务</button>
+</form>
+{% endif %}
+<h2>负责人交接</h2>
+{% if pending %}
+<p>等待 {{ pending.name }} 接收，{{ pending.expires_at }} 前有效。</p>
+<button data-transfer="{{ pending.id }}" value="withdraw">撤回交接</button>
+{% else %}
+<form id="handoff">
+  <p>当前有效报名 {{ a.registered_count }} 人。接收后，本场管理权限和未办申请转移，现有协作授权收回。</p>
+  <label>接收人<select name="receiver_id" required><option value="">请选择</option>{% for u in candidates %}<option value="{{ u.id }}">{{ u.name }} · {{ u.account }}</option>{% endfor %}</select></label>
+  <label>交接说明<textarea name="reason" required maxlength="300"></textarea></label>
+  <button>发起交接</button>
+</form>
+{% endif %}
+{% else %}<p>暂无其他可用管理员</p>{% endif %}

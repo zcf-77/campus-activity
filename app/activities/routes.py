@@ -10,7 +10,7 @@ from app.common.errors import BusinessError
 from app.common.responses import ok
 from app.common.v2 import CATEGORIES, payload
 from app.db import get_db
-from . import bp, repository, service
+from . import bp, repository, service, team
 
 
 STAGES = {
@@ -99,12 +99,14 @@ def dashboard():
         SELECT count(*) FROM tickets WHERE assignee_id=? AND state='pending'
     """, (g.user["id"],)).fetchone()[0]
     incoming = db.execute("""
-        SELECT t.id,a.id activity_id,a.title,u.name,t.expires_at FROM transfers t
+        SELECT t.id,a.id activity_id,a.title,u.name,t.expires_at,t.reason,a.start_at,
+               (SELECT count(*) FROM registrations r WHERE r.activity_id=a.id AND r.withdrawn_at IS NULL) enrolled,
+               (SELECT count(*) FROM tickets x WHERE x.activity_id=a.id AND x.state IN ('pending','supplement')) unhandled FROM transfers t
         JOIN activities a ON a.id=t.activity_id JOIN users u ON t.sender_id=u.id
-        WHERE t.receiver_id=? AND t.state='pending' AND t.expires_at>? ORDER BY t.expires_at
+        WHERE a.status IN ('published','draft') AND t.receiver_id=? AND t.state='pending' AND t.expires_at>? ORDER BY t.expires_at
     """, (g.user["id"], now)).fetchall()
     return render_template("activities/dashboard.html", assignments=assignments, incoming=incoming,
-                           empty=not rows, server_now=now, boundary=min(boundaries),
+                           boards=team.boards(db, g.user["id"]), team_tasks=team.TASKS, empty=not rows, server_now=now, boundary=min(boundaries),
                            tasks=tasks, metrics=metrics, recent=[a for a in ordered if a["end_at"] > now][:5])
 
 
@@ -244,7 +246,7 @@ def detail(id):
     if request.args.keys() - {"tab", "q", "state", "page"}:
         raise BusinessError("REQ01")
     tab = request.args.get("tab", "roster" if "page" in request.args else "info")
-    if tab not in ("info", "roster", "attendance", "notices", "logs"):
+    if tab not in ("info", "roster", "attendance", "notices", "logs", "team"):
         raise BusinessError("REQ04")
     db = get_db()
     now = clock.now()
@@ -254,6 +256,8 @@ def detail(id):
         context.update(_roster(db, id))
     elif tab == "notices":
         context["notices"] = repository.notices(db, id)
+    elif tab == "team":
+        context.update(team.team_info(db, id, g.user["id"]))
     elif tab == "logs":
         context["history"] = repository.history(db, id)
     return render_template("activities/detail.html", activity=activity, tab=tab, stages=STAGES,
