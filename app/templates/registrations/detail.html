@@ -27,6 +27,8 @@
           <dt>{{ name }}</dt>
           <dd>{{ time(start,true) }} 至 {{ end[11:16] if start[:10]==end[:10] else time(end,true) }}</dd>
         {% endfor %}
+        <dt>报名范围</dt><dd>{{ a.audience }}</dd>
+        <dt>负责人</dt><dd>{{ a.owner_name }}{% if a.public_contact %} · {{ a.public_contact }}{% endif %}</dd>
       </dl>
     </div>
   </section>
@@ -49,12 +51,16 @@
         {% elif a.active %}
           {% if server_now < a.checkin_start %}{{ time(a.checkin_start) }} 开始签到
           {% elif a.status=='settled' %}本场未获得积分
-          {% else %}签到已截止，如有遗漏请联系管理员{% endif %}
+          {% else %}签到已截止{% endif %}
+        {% elif not a.eligible %}不在报名范围内，请核对个人资料
         {% elif a.can_register %}报名截止至 {{ time(a.reg_end) }}
         {% elif server_now < a.reg_start %}{{ time(a.reg_start) }} 开放报名
         {% elif server_now >= a.reg_end %}报名已截止
         {% else %}名额已满{% endif %}
       </p>
+      {% if a.active and (a.status=='settled' or (not a.checked_at and server_now>=a.checkin_end)) %}
+        <a class="btn t" href="/me/registrations?status={{ a.group }}">{{ '积分申诉' if a.status=='settled' else '查看补签申请' }}</a>
+      {% endif %}
       {% if a.can_register or a.active %}
       <div class="row mt event-actions">
         {% if a.credited_at %}

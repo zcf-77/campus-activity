@@ -1,6 +1,7 @@
 """学生可见的活动与本人最近一次参与。不向模板传出签到码或他人记录。"""
 from datetime import date, timedelta
 
+from app.activities import scope
 from app.common.errors import BusinessError
 from app.common.v2 import CATEGORIES, phase
 from app.db import get_db
@@ -58,7 +59,7 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
         params += [f"{day} 00:00:00", f"{day + timedelta(days=1)} 00:00:00"]
 
     sql = """
-        SELECT a.id,a.title,a.location,a.organizer,a.description,a.capacity,a.points,
+        SELECT a.id,a.public_contact,a.wait_enabled,u.name AS owner_name,a.title,a.location,a.organizer,a.description,a.capacity,a.points,
                a.reg_start,a.reg_end,a.start_at,a.end_at,a.checkin_start,a.checkin_end,
                a.status,a.settled_at,a.published_at,a.cancel_reason,a.cover_key,
                COALESCE(a.category,'其他活动') AS category,
@@ -66,25 +67,34 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
                c.method,c.checked_at,p.amount,p.credited_at,
                (SELECT COUNT(*) FROM registrations
                  WHERE activity_id=a.id AND withdrawn_at IS NULL) AS registered_count
-          FROM activities a
+          FROM activities a JOIN users u ON u.id=a.owner_id
           LEFT JOIN registrations r ON r.id=(
                SELECT MAX(id) FROM registrations WHERE activity_id=a.id AND student_id=?)
           LEFT JOIN checkins c ON c.registration_id=r.id
-          LEFT JOIN point_records p ON p.checkin_id=c.id
+          LEFT JOIN (SELECT activity_id,student_id,SUM(amount) amount,MAX(credited_at) credited_at
+                       FROM credit_ledger GROUP BY activity_id,student_id) p
+                 ON p.activity_id=a.id AND p.student_id=r.student_id
          WHERE """ + " AND ".join(where)
     sql += """
          ORDER BY (a.end_at<=?), CASE WHEN a.end_at>? THEN a.start_at END ASC,
                   a.start_at DESC, a.id
     """
     result = []
-    for row in get_db().execute(sql, (*params, now, now)):
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE id=?", (student,)).fetchone()
+    for row in db.execute(sql, (*params, now, now)):
         a = dict(row)
+        options = scope.rules(db, a["id"])
+        a["eligible"] = scope.matches(options, user)
+        if filters.get("eligible") and not a["eligible"]:
+            continue
+        a["audience"] = scope.describe(options)
         a["phase"] = phase(a, now)
         active = bool(a["registration_id"] and not a["withdrawn_at"] and a["status"] != "cancelled")
         a["active"] = active
         a["remaining"] = a["capacity"] - a["registered_count"]
         a["open"] = a["phase"] == "open" and a["remaining"] > 0
-        a["can_register"] = a["open"] and not active
+        a["can_register"] = a["eligible"] and a["open"] and not active
         a["can_checkin"] = bool(active and not a["checked_at"] and
                                 a["checkin_start"] <= now < a["checkin_end"])
         a["can_withdraw"] = bool(active and not a["checked_at"] and now < a["start_at"]

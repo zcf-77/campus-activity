@@ -27,9 +27,7 @@ def index():
     picks = available[:3]
     popular = sorted(available[3:], key=lambda a: (-a["registered_count"], a["start_at"], a["id"]))[:3]
     balance = get_db().execute("""
-        SELECT COALESCE(SUM(p.amount),0) FROM point_records p
-          JOIN checkins c ON c.id=p.checkin_id JOIN registrations r ON r.id=c.registration_id
-         WHERE r.student_id=?
+        SELECT COALESCE(SUM(amount),0) FROM credit_ledger WHERE student_id=?
     """, (student,)).fetchone()[0]
     today = datetime.fromisoformat(now)
     return render_template(

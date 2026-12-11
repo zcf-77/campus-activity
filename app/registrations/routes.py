@@ -18,10 +18,12 @@ def _status():
 @bp.get("/activities")
 @require("student")
 def list_page():
-    if request.args.keys() - {"status", "date", "category", "q", "page"}:
+    if request.args.keys() - {"status", "date", "category", "q", "page", "eligible"}:
         raise BusinessError("REQ01")
     filters, page = query_filters(request.args, {"all", "open"})
     now = clock.now()
+    if filters.get("eligible", "1") != "1":
+        raise BusinessError("REQ04")
     activities = read_events(g.user["id"], now, filters=filters)
     boundary = clock.next_boundary(activities, now)
     if filters["status"] == "open":

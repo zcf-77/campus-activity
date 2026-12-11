@@ -12,6 +12,7 @@
   {% elif a.can_checkin %}<span class="chip blue">签到中</span>
   {% elif a.active %}
     <span class="chip {{ 'gray' if server_now >= a.checkin_end else 'blue' }}">{{ '未签到' if server_now >= a.checkin_end else '已报名' }}</span>
+  {% elif not a.eligible %}<span class="chip gray">范围不符</span>
   {% elif a.can_register %}<span class="chip">报名中</span>
   {% elif a.phase == 'waiting' %}<span class="chip amber">待报名</span>
   {% else %}
