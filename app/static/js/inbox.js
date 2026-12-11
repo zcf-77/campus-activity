@@ -18,7 +18,7 @@
   all.onclick = async () => {
     all.disabled = true;
     try {
-      const result = await apiRequest(root+"/read-all", {through_id:Number(all.dataset.through)});
+      const result = await apiRequest(root+"/read-all", {through_id:Number(all.dataset.through),kind:new URLSearchParams(location.search).get("kind") || ""});
       refreshPage("已标记 "+result.changed+" 条消息");
     } catch(error) {
       all.disabled = false;

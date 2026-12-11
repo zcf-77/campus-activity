@@ -103,7 +103,7 @@ def notices(student, event_id=None):
     sql = """
         SELECT n.id,n.title,n.body,n.sent_at,r.read_at
           FROM recipients r JOIN notifications n ON n.id=r.notice_id
-         WHERE r.user_id=? """
+         WHERE r.user_id=? AND n.withdrawn_at IS NULL """
     if event_id is None:
         return get_db().execute(sql + "AND n.kind='campus' ORDER BY n.id DESC LIMIT 3",
                                 (student,)).fetchall()

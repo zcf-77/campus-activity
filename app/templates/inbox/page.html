@@ -28,7 +28,7 @@
   <div class="list {{ 'new' if not row.read_at }}">
     <div class="grow">
       <h3>{{ row.title }}</h3>
-      <p>{{ kinds[row.kind] }}　{{ row.sent_at }}</p>
+      <p>{% if row.pinned %}置顶 · {% endif %}{{ kinds[row.kind] }}　{{ row.sent_at }}</p>
       <small>{{ row.summary }}</small>
     </div>
     <button class="t" data-letter="{{ row.id }}">查看</button>

@@ -42,6 +42,6 @@ def read(id):
 @bp.post(ROOT + "/read-all")
 def read_all():
     data = payload()
-    if set(data) != {"through_id"}:
+    if "through_id" not in data or data.keys() - {"through_id","kind"}:
         raise BusinessError("REQ01")
-    return ok(repository.mark_all(data["through_id"]))
+    return ok(repository.mark_all(data["through_id"], data.get("kind","")))
