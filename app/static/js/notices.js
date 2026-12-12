@@ -29,10 +29,38 @@
     if(info.scope==="selected") info.students=fields.students.value.split(/[,，\s]+/).filter(Boolean);
     return info;
   }
+  let draftId,parent;
+  function content(){
+    const result={...targets(),title:fields.title.value.trim(),body:fields.body.value.trim(),pinned:fields.pinned.checked};
+    if(fields.planned_at.value)result.planned_at=fields.planned_at.value;
+    if(draftId)result.draft_id=draftId;
+    if(parent)result.parent_id=parent;
+    return result;
+  }
+  function restore(item,id){
+    form.reset(); draftId=id; parent=item.parent_id;
+    fields.kind.disabled=false;fields.activity_id.disabled=false;
+    for(const k of ["kind","activity_id","scope","title","body","planned_at",...orgFields]){
+      fields[k].value=item[k]??item.filters?.[k]??(k==="scope"?"all":"");
+    }
+    fields.students.value=item.students?.join("，")||"";
+    fields.pinned.checked=item.pinned;
+    open();recount();
+  }
+  document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>restore(JSON.parse(b.dataset.content),+b.dataset.plan));
+  document.querySelectorAll("[data-stop]").forEach(b=>b.onclick=async()=>{
+    try{await apiRequest(root+"/plans/"+b.dataset.stop+"/cancel",{});location.reload();}
+    catch(e){showFeedback(e.message);}
+  });
+  document.getElementById("draft").onclick=async e=>{
+    const b=e.currentTarget;b.disabled=true;
+    try{await apiRequest(root+"/drafts",content());location.reload();}
+    catch(err){feedback.textContent=err.message;b.disabled=false;}
+  };
   let sequence=0;
   async function recount(){
     toggle();
-    const seq=++sequence, q=targets();
+    const seq=++sequence, q=targets(); if(parent)q.parent_id=parent;
     const count=document.getElementById("target-count");
     const list=document.getElementById("target-list");
     list.textContent="";
@@ -52,7 +80,7 @@
   }
   form.addEventListener("input",e=>{if(!["body","title"].includes(e.target.name))recount();});
   document.getElementById("new-notice").onclick = () => {
-    form.reset(); fields.kind.disabled=false;fields.activity_id.disabled=false;
+    form.reset(); draftId=parent=null; fields.kind.disabled=false;fields.activity_id.disabled=false;
     open();recount();
   };
   apiRequest(root+"/options").then(opts=>{
@@ -70,7 +98,7 @@
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (compose.hasAttribute("aria-busy")) return;
-    data = {...targets(),title:fields.title.value.trim(),body:fields.body.value.trim()};
+    data = content();
     if (data.kind === "activity") {
       data.activity_id = Number(fields.activity_id.value);
       data.scope = fields.scope.value;
@@ -86,7 +114,7 @@
       check.querySelector("b").textContent = result.scope+" · "+result.count+" 人";
       check.querySelector("[role=alert]").textContent = "";
       uncertain = false;
-      send.textContent = "确认发送";
+      send.textContent = data.planned_at?"确认定时 · "+data.planned_at.replace("T"," "):"确认发送";
       check.showModal();
     } catch (error) { feedback.textContent = error.message; }
     finally { unlock(); }
@@ -96,6 +124,28 @@
     detail.querySelector("small").textContent = (row.activity_title || "校园公告")+" · "+row.sent_at;
     detail.querySelector("p").textContent = row.body;
     detail.querySelector("b").textContent = row.scope+" "+row.count+" 人　已读 "+row.read_count+"　未读 "+row.unread_count;
+    const alert=detail.querySelector("[role=alert]");
+    alert.textContent=row.withdrawn_at?"已撤回":"";
+    detail.querySelector("#members").textContent=row.members.map(m=>m.name+" "+m.suffix+(m.read_at?" 已读":" 未读")).join("、");
+    detail.querySelector("#manage").hidden=!!row.withdrawn_at;
+    detail.querySelectorAll("[data-op]").forEach(b=>{
+      const op=b.dataset.op;
+      b.disabled=op==="remind"&&!row.unread_count;
+      b.onclick=async()=>{
+        if(op==="correct"){
+          detail.close();
+          restore({...row,scope:"all",parent_id:row.id,title:("更正："+row.title).slice(0,100)});
+          return;
+        }
+        if(op==="withdraw"&&!confirm("撤回后接收人将无法查看原文，确定撤回？"))return;
+        b.disabled=true;
+        try{
+          const r=await apiRequest(root+"/"+row.id+"/"+op,{});
+          if(op==="withdraw")location.reload();
+          else alert.textContent="已提醒 "+r.count+" 人";
+        }catch(e){alert.textContent=e.message;b.disabled=false;}
+      };
+    });
     detail.showModal();
   }
   send.onclick = async () => {
@@ -103,11 +153,12 @@
     const unlock = lockDialog(check, send, uncertain ? "查询中…" : "发送中…");
     try {
       const result = uncertain ? await apiRequest("/api/me/receipts/"+key) : await apiRequest(root,data,"POST",key);
+      if(result.plan_id){location.reload();return;}
       const row = uncertain ? await apiRequest(root+"/"+result.notice_id) : result;
       check.close();
       compose.close();
       show(row);
-      detail.addEventListener("close", () => location.reload(), {once:true});
+      detail.addEventListener("close", () => setTimeout(()=>{if(!compose.open)location.reload();},0), {once:true});
     } catch (error) {
       unlock();
       if (!error.code || ["SYS01","SYS02","SYS03"].includes(error.code) || uncertain) {

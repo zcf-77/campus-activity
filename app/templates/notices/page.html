@@ -17,6 +17,14 @@
   {% if not choices and not can_publish and not can_college %}<a class="btn" href="/admin/activities/new">先新建活动</a>{% endif %}
   <button class="s" id="new-notice">＋ 发布通知</button>
 </div>
+{% if scheduled %}
+<section class="card mb"><h2>草稿与发送计划</h2>
+{% for p in scheduled %}
+<div class="row between mt"><span class="grow notice-item">{{ p.content.title or '无标题' }} · {{ {'review':'待复核','draft':'草稿','scheduled':p.planned_at}[p.state] }}</span>
+{% if p.state!='scheduled' %}<button data-plan="{{ p.id }}" data-content="{{ p.content|tojson|forceescape }}">编辑</button>{% endif %}
+<button data-stop="{{ p.id }}">{{ '取消定时' if p.state=='scheduled' else '删除草稿' }}</button></div>
+{% endfor %}</section>
+{% endif %}
 <section class="card">
   <form class="notice-query" id="filters">
     <div class="tabs mb">
@@ -90,7 +98,9 @@
   <details class="mt"><summary id="target-count">选择范围查看人数</summary><p id="target-list"></p></details>
   <label>通知标题<input required maxlength="100" name="title"></label>
   <label>通知内容<textarea required maxlength="2000" name="body"></textarea></label>
-  <p role="alert"></p>
+  <div class="row"><label>定时发送（留空立即发送）<input type="datetime-local" name="planned_at"></label>
+  <label><input type="checkbox" name="pinned" style="width:auto"> 置顶</label></div>
+  <p role="alert"></p><button type="button" id="draft">保存草稿</button>
   <div class="actions right"><button type="button" data-close>取消</button><button class="s">预览</button></div>
 </form>
 {% endcall %}
@@ -100,6 +110,9 @@
 {% endcall %}
 {% call modal("notice-detail","通知详情") %}
   <h3 class="mt"></h3><small></small><p class="mt mb"></p><b></b>
+  <details class="mt"><summary>接收名单</summary><p id="members"></p></details>
+  <div id="manage" class="row mt"><button data-op="remind">提醒未读</button><button data-op="correct">更正</button>
+    <button data-op="withdraw">撤回</button></div><p role="alert"></p>
   <div class="actions right"><button data-close>关闭</button></div>
 {% endcall %}
 {% endblock %}

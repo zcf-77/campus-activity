@@ -4,7 +4,7 @@ from app.common.access import require
 from app.common.errors import BusinessError
 from app.common.responses import ok
 from app.common.v2 import granted, payload
-from . import bp, repository, service
+from . import bp, repository, service, plans
 
 
 @bp.get("/admin/notices")
@@ -20,7 +20,7 @@ def page():
     compose = request.args.get("compose") == "1"
     if compose and event and event["status"] == "cancelled":
         raise BusinessError("ACT10")
-    return render_template("notices/page.html", choices=activities, records=repository.history(request.args),
+    return render_template("notices/page.html", scheduled=plans.jobs(), choices=activities, records=repository.history(request.args),
                            filters={k: v for k, v in request.args.items() if k not in {"page", "compose"}},
                            event=event, compose=compose, can_publish=granted("campus_publish"),
                            can_college=granted("college") or granted("campus_publish"))

@@ -11,7 +11,7 @@ JOIN = """
     JOIN recipients r ON n.id=r.notice_id WHERE n.sender_id=?
 """
 FIELDS = """
-    n.id,n.title,n.kind,n.body,n.scope,n.activity_id,a.title AS activity_title,n.sent_at,
+    n.withdrawn_at,n.pinned,n.id,n.title,n.kind,n.body,n.scope,n.activity_id,a.title AS activity_title,n.sent_at,
     count(*) AS count,count(r.read_at) AS read_count,count(*)-count(r.read_at) AS unread_count
 """
 
@@ -28,7 +28,10 @@ def detail(nid):
     row = get_db().execute(f"SELECT {FIELDS} {JOIN} AND n.id=? GROUP BY n.id", (g.user["id"], nid)).fetchone()
     if not row:
         raise BusinessError("RES01")
-    return dict(row)
+    labels=[dict(name=r[0][:1]+"同学", suffix=r[1][-4:],read_at=r[2]) for r in get_db().execute(
+        """SELECT u.name,coalesce(u.student_no,u.account),r.read_at FROM recipients r
+           JOIN users u ON u.id=r.user_id WHERE r.notice_id=? ORDER BY u.id""",(nid,))]
+    return dict(row,members=labels)
 
 
 def history(filters):

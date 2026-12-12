@@ -16,7 +16,18 @@ SCOPES.update(promo="活动宣传", selected="指定学生")
 
 def normalize(data):
     from app.accounts.policy import can
-    required = {"kind", "title", "body"}
+    required = {"kind", "title", "body"} | (data.keys() & {"pinned","parent_id","planned_at","draft_id"})
+    if type(data.get("pinned",False)) is not bool:
+        raise BusinessError("REQ01")
+    if "planned_at" in data:
+        from datetime import datetime
+        try:
+            stamp = datetime.fromisoformat(data["planned_at"])
+            if stamp.tzinfo is not None:
+                raise ValueError
+            data["planned_at"]=stamp.isoformat(" ", timespec="seconds")
+        except (TypeError, ValueError):
+            raise BusinessError("ACT04") from None
     if data.get("kind") == "activity":
         required |= {"activity_id", "scope"}
         aid = data.get("activity_id")
@@ -89,6 +100,8 @@ def audience(db, data):
 def recipients(data):
     db = get_db()
     ids, scope = audience(db, normalize(dict(data, title="名单", body="名单")))
+    from .plans import check_parent
+    ids = check_parent(db,data,ids)
     active = set(ids)
     labels = [r[1][:1] + "同学 · " + r[2][-4:] for r in db.execute(
         "SELECT id,name,coalesce(student_no,account) FROM users ORDER BY id") if r[0] in active]
@@ -98,6 +111,8 @@ def recipients(data):
 def prepare(data):
     data = normalize(data)
     ids, scope = audience(get_db(), data)
+    from .plans import check_parent
+    ids = check_parent(get_db(),data,ids)
     if not ids:
         raise BusinessError("MSG02")
     return {"count": len(ids), "scope": scope, "preview_token": preview(["notices", data, ids])}
@@ -112,14 +127,33 @@ def publish(data):
         def send():
             nonlocal created
             ids, scope = audience(db, data)
+            from .plans import check_parent
+            ids = check_parent(db,data,ids)
             verify(token, ["notices", data, ids])
             if not ids:
                 raise BusinessError("MSG02")
-            nid = notify(db, "campus" if data["kind"]=="college" else data["kind"], data["title"], data["body"], ids, "manual:" + uuid4().hex,
-                         activity_id=data.get("activity_id"), sender_id=g.user["id"], scope=scope)
-            audit(db, "notice_send", "notice", nid, {"scope": scope, "count": len(ids)})
+            import json
+            from . import plans
+            from app.common.clock import now
+            pid = data.get("draft_id")
+            if pid:
+                if type(pid) is not int or not 0<pid<2**63:
+                    raise BusinessError("REQ01")
+                if not db.execute("""UPDATE dispatch_plans SET state='discarded'
+                    WHERE id=? AND owner_id=? AND state IN ('draft','review')""",(pid,g.user["id"])).rowcount:
+                    raise BusinessError("REV01")
+            if data.get("planned_at"):
+                if data["planned_at"] <= now():
+                    raise BusinessError("ACT04")
+                plan=db.execute("""INSERT INTO dispatch_plans(owner_id,payload,snapshot,planned_at,state)
+                    VALUES(?,?,?,?,'scheduled')""",(g.user["id"],json.dumps(data),json.dumps(ids),
+                                                    data["planned_at"])).lastrowid
+                return {"plan_id":plan, "status":"scheduled"}
+            nid=plans.deliver(db,data,ids,scope,"manual:"+uuid4().hex)
             created = True
             return {"notice_id": nid}
 
         result = once(db, "notices." + data["kind"], data, send)
+        if "plan_id" in result:
+            return result, 200
         return {**detail(result["notice_id"]), **result}, 201 if created else 200
