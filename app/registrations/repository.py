@@ -1,5 +1,6 @@
 from sqlite3 import Connection
 
+from app.activities import scope
 from app.common.errors import BusinessError
 
 
@@ -12,7 +13,9 @@ _STUDENT = """
       FROM activities a
       LEFT JOIN registrations r ON r.activity_id=a.id AND r.student_id=? AND r.withdrawn_at IS NULL
       LEFT JOIN checkins c ON c.registration_id=r.id
-      LEFT JOIN point_records p ON p.checkin_id=c.id
+      LEFT JOIN (SELECT activity_id,student_id,SUM(amount) amount,MAX(credited_at) credited_at
+                 FROM credit_ledger GROUP BY activity_id,student_id) p
+           ON p.activity_id=a.id AND p.student_id=r.student_id
      WHERE a.status IN ('published','settled','cancelled')
 """
 
@@ -26,5 +29,5 @@ def visible(db: Connection, activity_id: int, student_id: int) -> dict:
 
 def insert(db: Connection, activity_id: int, student_id: int, now: str) -> int:
     return db.execute("""
-        INSERT INTO registrations(activity_id,student_id,registered_at) VALUES (?,?,?)
-    """, (activity_id, student_id, now)).lastrowid
+        INSERT INTO registrations(activity_id,student_id,registered_at,scope_snapshot) VALUES (?,?,?,?)
+    """, (activity_id, student_id, now, scope.describe(scope.rules(db, activity_id)))).lastrowid

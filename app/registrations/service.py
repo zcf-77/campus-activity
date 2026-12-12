@@ -1,5 +1,6 @@
 import sqlite3
 
+from app.activities import scope
 from app.common import clock, v2
 from app.common.errors import BusinessError
 from app.db import get_db, transaction
@@ -28,11 +29,13 @@ def prepare(db, a, uid):
     return dict(activity_id=a["id"], version=a["version"], batch=batch, conflicts=overlaps)
 
 
-def can_join(a, stamp):
+def can_join(a, stamp, db, uid):
     if a["status"] == "cancelled":
         raise BusinessError("ACT10")
     if a["registration_id"]:
         return
+    if not scope.eligible(db, a["id"], uid):
+        raise BusinessError("AUTH03")
     if stamp < a["reg_start"]:
         raise BusinessError("REG01")
     if stamp >= a["reg_end"] or a["status"] == "settled":
@@ -48,7 +51,7 @@ def register(activity_id, student_id, body):
 
             def join():
                 now = clock.now()
-                can_join(a, now)
+                can_join(a, now, db, student_id)
                 if a["registration_id"]:
                     return _receipt(a, True)
                 state = prepare(db, a, student_id)
@@ -90,17 +93,21 @@ def withdraw(aid, uid, rid):
             if (a["registration_id"] != rid or a["checkin_id"] or now >= a["start_at"]
                     or not (a["reg_start"] <= now < a["reg_end"] or a["change_exit"])):
                 raise BusinessError("REG05")
-            db.execute("UPDATE registrations SET withdrawn_at=? WHERE id=?", (now, rid))
+            db.execute("UPDATE registrations SET withdrawn_at=?,change_exit=0,version=version+1 WHERE id=?", (now, rid))
             v2.audit(db, "withdraw", "registration", rid)
             v2.notify(db, "system", "已取消报名", f"已退出《{a['title']}》，名额已释放。",
                       [uid], f"withdraw:{rid}", aid)
             return {"registration_id": rid}
 
         v2.once(db, "withdraw", {"id": rid}, leave)
+        current = repository.visible(db, aid, uid)
         return dict(db.execute("""
             SELECT r.id registration_id,r.withdrawn_at,
                    a.capacity-(SELECT COUNT(*) FROM registrations
                        WHERE activity_id=a.id AND withdrawn_at IS NULL) remaining
             FROM registrations r JOIN activities a ON r.activity_id=a.id
             WHERE r.id=? AND r.student_id=? AND r.activity_id=?""", (rid, uid, aid)).fetchone(),
-                    can_register=clock.now() < a["reg_end"] and a["registration_id"] in (None, rid) and a["status"] == "published")
+                    can_register=bool(a["reg_start"] <= clock.now() < a["reg_end"]
+                                      and not current["registration_id"] and a["status"] == "published"
+                                      and current["registered_count"] < a["capacity"]
+                                      and scope.eligible(db, aid, uid)))

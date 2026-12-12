@@ -16,7 +16,7 @@ def preflight(id):
     uid = g.user["id"]
     db = get_db()
     a = repository.visible(db, id, uid)
-    service.can_join(a, clock.now())
+    service.can_join(a, clock.now(), db, uid)
     state = service.prepare(db, a, uid)
     return ok(dict(conflicts=state["conflicts"], preview_token=v2.preview(state)))
 
