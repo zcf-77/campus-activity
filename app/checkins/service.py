@@ -1,7 +1,7 @@
 import re
 import sqlite3
 
-from app.activities.repository import owned
+from .access import venue
 from app.common import clock, v2
 from app.common.errors import BusinessError
 from app.db import get_db, transaction
@@ -10,7 +10,7 @@ from . import repository
 
 
 def code(activity_id: int, owner_id: int) -> dict:
-    activity = owned(get_db(), activity_id, owner_id)
+    activity = venue(get_db(), activity_id, owner_id, "checkin")
     if activity["status"] != "published" or clock.now() >= activity["checkin_end"]:
         raise BusinessError("ACT08")
     return {

@@ -4,6 +4,7 @@ from app.common.access import require
 from app.common.errors import BusinessError
 from app.common.responses import ok
 from . import bp, service
+from .access import venue
 
 
 @bp.post("/api/activities/<int:id>/checkins")
@@ -29,7 +30,7 @@ def code(id):
 @bp.get("/api/admin/activities/<int:id>/attendance")
 @require("admin")
 def attendance(id):
-    from app.activities.repository import members, owned
+    from app.activities.repository import members
     from app.common import clock
     from app.db import get_db
     args = request.args
@@ -38,14 +39,16 @@ def attendance(id):
             or state not in ("active", "present", "absent", "withdrawn")):
         raise BusinessError("REQ04")
     db = get_db()
-    a = owned(db, id, g.user["id"])
+    a = venue(db, id, g.user["id"])
     if a["status"] == "draft":
         raise BusinessError("ACT11")
-    active = members(db, id, "active", "")
-    manual = sum(m["method"] == "manual" for m in active)
-    onsite = sum(m["method"] == "code" for m in active)
-    result = dict(registered=len(active), manual=manual, onsite=onsite, checked=manual+onsite,
-                  absent=len(active)-manual-onsite, checkin_start=a["checkin_start"],
+    manual, onsite, total = db.execute("""
+        SELECT COUNT(CASE WHEN c.method='manual' THEN 1 END),
+               COUNT(CASE WHEN c.method='code' THEN 1 END), COUNT(*)
+        FROM registrations r LEFT JOIN checkins c ON c.registration_id=r.id
+        WHERE r.activity_id=? AND r.withdrawn_at IS NULL""", (id,)).fetchone()
+    result = dict(registered=total, manual=manual, onsite=onsite, checked=manual+onsite,
+                  absent=total-manual-onsite, checkin_start=a["checkin_start"],
                   checkin_end=a["checkin_end"], now=clock.now(), status=a["status"])
     if args.get("full_screen") != "1":
         result["members"] = members(db, id, state, args.get("q", "").strip().casefold())
@@ -55,7 +58,6 @@ def attendance(id):
 @bp.post("/api/admin/activities/<int:id>/checkins")
 @require("admin")
 def manual(id):
-    from app.activities.repository import owned
     from app.common import clock, v2
     from app.db import transaction
     body = request.get_json()
@@ -66,7 +68,9 @@ def manual(id):
         raise BusinessError("CHK07")
     with transaction() as db:
         uid = g.user["id"]
-        a = owned(db, id, uid)
+        a = venue(db, id, uid, "checkin")
+        if a["owner_id"] != uid:
+            raise BusinessError("AUTH03")
         row = db.execute("""SELECT r.student_id,c.id checkin_id,c.method,c.checked_at FROM registrations r
             LEFT JOIN checkins c ON c.registration_id=r.id
             WHERE r.id=? AND r.activity_id=? AND r.withdrawn_at IS NULL""", (rid, id)).fetchone()

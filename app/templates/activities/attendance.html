@@ -53,7 +53,7 @@
   {% for label,value,target,n in [('取消前报名' if a.status=='cancelled' else '有效报名',a.registered_count,'active',6),
                                  ('已签到',a.checked_count,'present',2),
                                  ('未签到',a.registered_count-a.checked_count,'absent',1),
-                                 ('签到率',(a.checked_count*100/a.registered_count)|round|int ~ '%' if a.registered_count else '—','active',3)] %}
+                                 ('签到率',(a.checked_count*100/a.registered_count)|round|int ~ '%' if a.registered_count else '暂无报名','active',3)] %}
     <a class="card stat row between" style="text-decoration:none;color:inherit" href="?activity_id={{ a.id }}&amp;state={{ target }}">
       <div><p>{{ label }}</p><div class="num">{{ value }}</div></div>
       <span class="badge {{ ['', 'g', 'o', 'p'][loop.index0] }}">{{ icon(n) }}</span>
@@ -64,14 +64,22 @@
   <div class="row mb">
     <h2 style="overflow-wrap:anywhere">{{ a.title }}</h2>{{ badge('签到中' if a.checking else stages[a.stage]) }}
     <div class="right">
-      <a class="btn t" href="/admin/activities/{{ a.id }}">活动详情</a>
-      {% if a.can_show_code %}
+      {% if a.owner_id == user.id %}<a class="btn t" href="/admin/activities/{{ a.id }}">活动详情</a>{% endif %}
+      {% if a.can_show_code and a.may_check %}
         <button class="s" data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
         {% include 'checkins/display.html' %}
       {% endif %}
     </div>
   </div>
   <p>签到时段　{{ period(a.checkin_start,a.checkin_end) }}</p>
+  {% if queue %}
+  <details class="mt">
+    <summary>候补与留位（{{ queue|length }}）</summary>
+    <ol>{% for entry in queue %}
+      <li>{{ entry.name }}　{{ entry.number }}　{{ '留位至 ' ~ entry.held_until if entry.state=='held' else '排队中' }}</li>
+    {% endfor %}</ol>
+  </details>
+  {% endif %}
   <div class="mt">{% include 'activities/roster.html' %}</div>
 </section>
 {% endif %}
