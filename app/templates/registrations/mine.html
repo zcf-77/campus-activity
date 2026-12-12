@@ -42,6 +42,11 @@
             <td><div class="row">
               {% if a.can_checkin %}{{ sign(a) }}{% endif %}
               {% if a.can_withdraw %}{{ withdraw(a,server_now) }}{% endif %}
+              {% set action = participation_action(a) %}
+              {% if action and action.submitted %}<a class="btn t" href="/me/tickets">查看进度</a>
+              {% elif action %}<button class="t" data-ticket="{{ action.kind }}" data-registration="{{ a.registration_id }}"
+                 data-title="{{ a.title }}" data-deadline="{{ action.deadline }}">{{ '申请补签' if action.kind=='makeup' else '积分申诉' }}</button>
+              {% endif %}
               <a href="{{ href }}" class="btn t">{{ '确认递补' if a.queue.state=='held' else '查看详情' }}</a>
             </div></td>
           </tr>
@@ -58,6 +63,7 @@
     </div>
   {% endif %}
 </section>
+{% include 'checkins/request.html' %}
 {% if activities|selectattr('can_checkin')|list %}{{ sign_modal() }}{% endif %}
 {% if activities|selectattr('can_withdraw')|list %}{{ withdraw_modal() }}{% endif %}
 {% endblock %}

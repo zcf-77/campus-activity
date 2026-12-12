@@ -5,6 +5,7 @@ from app.common.errors import BusinessError
 from app.common.responses import ok
 from . import bp, service
 from .access import venue
+from .requests import close_manual
 
 
 @bp.post("/api/activities/<int:id>/checkins")
@@ -85,6 +86,7 @@ def manual(id):
                 return dict(row)
             number = db.execute("""INSERT INTO checkins(registration_id,checked_at,method,operator_id,reason)
                                    VALUES(?,?,'manual',?,?)""", (rid, stamp, uid, reason.strip())).lastrowid
+            close_manual(db, rid, number, uid, reason.strip(), stamp)
             v2.audit(db, "manual", "activity", id, dict(registration_id=rid, checkin_id=number))
             v2.notify(db, "system", "补签成功", f"《{a['title']}》已由管理员补签。",
                       [row["student_id"]], f"checked:{number}", id)

@@ -1,0 +1,13 @@
+{% from "components/modal.html" import modal %}
+{% call modal("participation-dialog", "提交申请") %}
+<form id="participation-request">
+  <h3 class="mb"></h3>
+  <p></p>
+  <label>申请理由<textarea name="reason" required maxlength="500" rows="4"></textarea></label>
+  <label>证明图片（选填）<input type="file" name="evidence" accept="image/jpeg,image/png"></label>
+  <img hidden alt="证明预览" style="max-width:100%;max-height:180px">
+  <p role="alert" class="error"></p>
+  <div class="row right mt"><button type="button" data-close>取消</button><button class="s">提交申请</button></div>
+</form>
+{% endcall %}
+<script defer src="/static/js/participation.js"></script>
