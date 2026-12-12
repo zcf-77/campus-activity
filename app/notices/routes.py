@@ -22,7 +22,8 @@ def page():
         raise BusinessError("ACT10")
     return render_template("notices/page.html", choices=activities, records=repository.history(request.args),
                            filters={k: v for k, v in request.args.items() if k not in {"page", "compose"}},
-                           event=event, compose=compose, can_publish=granted("campus_publish"))
+                           event=event, compose=compose, can_publish=granted("campus_publish"),
+                           can_college=granted("college") or granted("campus_publish"))
 
 
 @bp.get("/api/admin/notices/<int:id>")
@@ -42,3 +43,23 @@ def preview():
 def publish():
     result, status = service.publish(payload())
     return ok(result, status=status)
+
+
+
+@bp.post("/api/admin/notices/audience")
+@require("admin")
+def audience():
+    return ok(service.recipients(payload()))
+
+
+@bp.get("/api/admin/notices/options")
+@require("admin")
+def options():
+    from app.accounts.policy import scopes
+    from app.db import get_db
+    colleges = scopes()
+    rows = [r for r in get_db().execute("SELECT * FROM users WHERE role='student' AND enabled=1")
+            if granted("campus_publish") or r["college"] in colleges]
+    opts = {k:sorted({str(r[k]) for r in rows if r[k]}) for k in service.ORG}
+    opts["college"] = sorted(set(opts["college"]) | colleges)
+    return ok(opts)

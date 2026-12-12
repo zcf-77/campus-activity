@@ -14,6 +14,7 @@
 {% block content %}
 <div class="row between mb">
   <h1>通知管理</h1>
+  {% if not choices and not can_publish and not can_college %}<a class="btn" href="/admin/activities/new">先新建活动</a>{% endif %}
   <button class="s" id="new-notice">＋ 发布通知</button>
 </div>
 <section class="card">
@@ -59,6 +60,7 @@
   <label>通知类型
     <select name="kind" {% if compose and event %}disabled{% endif %}>
       <option value="activity">活动通知</option>
+      {% if can_college %}<option value="college">学院通知</option>{% endif %}
       {% if can_publish %}<option value="campus">校园公告</option>{% endif %}
     </select>
   </label>
@@ -74,9 +76,18 @@
     <label>接收范围
       <select name="scope">
         <option value="all">全体报名学生</option><option value="present">已签到学生</option><option value="absent">未签到学生</option>
+        <option value="promo">活动宣传（符合条件的未报名学生）</option><option value="selected">指定报名学生</option>
       </select>
     </label>
   </div>
+  <label hidden id="chosen">学生学号（逗号分隔）<input name="students"></label>
+  <div hidden id="org-filter"><div class="row">
+    {% for name,label in [('college','学院'),('major','专业'),('entry_year','入学年份'),('class_name','班级')] %}
+    <label class="grow">{{ label }}<input name="{{ name }}" maxlength="100" placeholder="{{ '请选择或填写' if name=='college' else '全部' }}" list="org-{{ name }}"></label>
+    <datalist id="org-{{ name }}"></datalist>
+    {% endfor %}
+  </div></div>
+  <details class="mt"><summary id="target-count">选择范围查看人数</summary><p id="target-list"></p></details>
   <label>通知标题<input required maxlength="100" name="title"></label>
   <label>通知内容<textarea required maxlength="2000" name="body"></textarea></label>
   <p role="alert"></p>

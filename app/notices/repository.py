@@ -4,6 +4,7 @@ from flask import g
 
 from app.common.errors import BusinessError
 from app.db import get_db
+from app.common.clock import now
 
 JOIN = """
     FROM notifications n LEFT JOIN activities a ON a.id=n.activity_id
@@ -18,8 +19,9 @@ FIELDS = """
 def activities():
     return [dict(row) for row in get_db().execute("""
         SELECT id,title,status,start_at FROM activities
-        WHERE owner_id=? AND status!='draft' ORDER BY start_at DESC,id DESC
-    """, (g.user["id"],))]
+        WHERE (owner_id=? OR id IN (SELECT activity_id FROM collaborators
+        WHERE user_id=? AND task='notice' AND expires_at>?)) AND status!='draft' ORDER BY start_at DESC,id DESC
+    """, (g.user["id"],g.user["id"],now()))]
 
 
 def detail(nid):
