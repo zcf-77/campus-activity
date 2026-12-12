@@ -13,13 +13,15 @@
   async function enroll(confirmed) {
     const body = {preview_token:preview.preview_token};
     if (confirmed) body.confirmed = true;
-    await apiRequest("/api/activities/" + register.dataset.register + "/registrations", body);
+    const action = register.dataset.hold ? "/waitlist/" + register.dataset.hold + "/confirm" : "/registrations";
+    await apiRequest("/api/activities/" + register.dataset.register + action, body);
     refreshPage("报名成功");
   }
   register?.addEventListener("click", async () => {
     register.disabled = true;
     try {
-      preview = await apiRequest("/api/activities/" + register.dataset.register + "/registration-preview", {});
+      preview = await apiRequest("/api/activities/" + register.dataset.register + "/registration-preview",
+        register.dataset.hold ? {wait_id: Number(register.dataset.hold)} : {});
       if (!preview.conflicts.length) {
         await enroll(false);
         return;
@@ -46,6 +48,18 @@
       recover(error);
     }
   });
+
+  for (const button of document.querySelectorAll("[data-queue]")) {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const row = await apiRequest(button.dataset.queue, {});
+        refreshPage(row.state === "left" ? "已退出候补" : "已加入候补");
+      } catch (error) {
+        recover(error);
+      }
+    });
+  }
 
   for (const button of document.querySelectorAll("[data-withdraw]")) {
     button.addEventListener("click", () => {

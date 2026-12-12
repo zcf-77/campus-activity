@@ -277,6 +277,9 @@ def save(owner_id, activity_id, form, file=None):
                 data["cover_key"] = v2.save_image(file)
             number = repository.save(db, owner_id, activity_id, data)
             scope.save(db, number, bound["scopes"])
+            if old and old["status"] == "published":
+                from app.registrations.queue import process
+                process(db, number)
             db.execute("DELETE FROM revisions WHERE activity_id=?", (number,))
             version = old["version"] + 1 if old else 1
             if (old and old["status"] == "published" and data["capacity"] == old["registered_count"]
@@ -299,10 +302,17 @@ def decorate(activity: dict, now: str) -> dict:
         activity["checkin_start"] <= now < activity["checkin_end"]
     )
     published = activity["status"] == "published"
-    activity["can_settle"] = published and now >= activity["end_at"]
+    ended = published and now >= activity["end_at"]
+    activity["can_settle"] = bool(ended and datetime.fromisoformat(now) >=
+        datetime.fromisoformat(activity["end_at"]) + timedelta(hours=24) and not db.execute("""
+        SELECT 1 FROM tickets WHERE activity_id=? AND kind='makeup' AND state IN ('pending','supplement')
+        """, (activity["id"],)).fetchone())
+    activity["blocked"] = ended and not activity["can_settle"]
+    activity["held"] = db.execute("""SELECT COUNT(*) FROM waitlist WHERE activity_id=?
+                                      AND state='held' AND held_until>?""", (activity["id"], now)).fetchone()[0]
     activity["can_show_code"] = published and now < activity["checkin_end"]
     capacity = activity["capacity"]
-    activity["remaining"] = None if capacity is None else capacity - activity["registered_count"]
+    activity["remaining"] = None if capacity is None else capacity - activity["registered_count"] - activity["held"]
     activity.pop("checkin_code", None)
     return activity
 

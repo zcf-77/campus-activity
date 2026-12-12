@@ -19,6 +19,12 @@
   {% endif %}
 {% endmacro %}
 {% block content %}
+{% for a in offers %}
+  <div class="card row between mb">
+    <h3>{{ a.title }}</h3><span>留位至 {{ a.queue.held_until }}</span>
+    <a class="btn s" href="/activities/{{ a.id }}?from=home">确认递补</a>
+  </div>
+{% endfor %}
 <div class="split mb events">
   <section class="hero agenda">
     {{ art() }}

@@ -12,6 +12,8 @@ from . import bp
 
 def scan():
     """只补当前仍有效的提醒，返回至下一轮的等待秒数。"""
+    from app.registrations.queue import scan as process_queue
+    process_queue()
     wait = 60
     with transaction() as db:
         stamp = now()

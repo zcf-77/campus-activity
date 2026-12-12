@@ -5,7 +5,9 @@ from app.common.errors import BusinessError
 
 
 _STUDENT = """
-    SELECT a.owner_id, a.version, r.change_exit, c.method, a.id, a.title, a.location, a.description, a.capacity, a.points,
+    SELECT a.wait_enabled,
+           (SELECT COUNT(*) FROM waitlist WHERE activity_id=a.id AND state='held') AS held,
+           a.owner_id, a.version, r.change_exit, c.method, a.id, a.title, a.location, a.description, a.capacity, a.points,
            a.reg_start, a.reg_end, a.start_at, a.end_at, a.checkin_start, a.checkin_end,
            a.status, a.settled_at, r.id AS registration_id, r.registered_at,
            c.id AS checkin_id, c.checked_at, p.amount, p.credited_at,

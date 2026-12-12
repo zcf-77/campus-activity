@@ -12,6 +12,9 @@
   {% elif a.can_checkin %}<span class="chip blue">签到中</span>
   {% elif a.active %}
     <span class="chip {{ 'gray' if server_now >= a.checkin_end else 'blue' }}">{{ '未签到' if server_now >= a.checkin_end else '已报名' }}</span>
+  {% elif a.queue.state=='held' %}<span class="chip amber">留位待确认</span>
+  {% elif a.queued %}<span class="chip blue">候补第 {{ a.queue.position }} 位</span>
+  {% elif a.can_wait %}<span class="chip">可候补</span>
   {% elif not a.eligible %}<span class="chip gray">范围不符</span>
   {% elif a.can_register %}<span class="chip">报名中</span>
   {% elif a.phase == 'waiting' %}<span class="chip amber">待报名</span>

@@ -5,6 +5,7 @@ from app.activities import scope
 from app.common.errors import BusinessError
 from app.common.v2 import CATEGORIES, phase
 from app.db import get_db
+from . import queue
 
 
 def query_filters(args, statuses):
@@ -38,11 +39,11 @@ def paginate(items, page, size=12):
 
 def read_events(student, now, *, filters=None, mine=False, event_id=None):
     where = ["a.status IN ('published','settled')"]
-    params = [student]
+    params = [student, student]
     if mine or event_id is not None:
-        where[0] = "(a.status IN ('published','settled') OR (a.status='cancelled' AND r.id IS NOT NULL))"
+        where[0] = "(a.status IN ('published','settled') OR (a.status='cancelled' AND (r.id IS NOT NULL OR w.id IS NOT NULL)))"
     if mine:
-        where.append("r.id IS NOT NULL")
+        where.append("(r.id IS NOT NULL OR w.id IS NOT NULL)")
     if event_id is not None:
         where.append("a.id=?")
         params.append(event_id)
@@ -65,11 +66,15 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
                COALESCE(a.category,'其他活动') AS category,
                r.id AS registration_id,r.registered_at,r.withdrawn_at,r.change_exit,
                c.method,c.checked_at,p.amount,p.credited_at,
+               w.id AS wait_id,
+               (SELECT COUNT(*) FROM waitlist WHERE activity_id=a.id AND state='held') AS held,
                (SELECT COUNT(*) FROM registrations
                  WHERE activity_id=a.id AND withdrawn_at IS NULL) AS registered_count
           FROM activities a JOIN users u ON u.id=a.owner_id
           LEFT JOIN registrations r ON r.id=(
                SELECT MAX(id) FROM registrations WHERE activity_id=a.id AND student_id=?)
+          LEFT JOIN waitlist w ON w.id=(
+               SELECT MAX(id) FROM waitlist WHERE activity_id=a.id AND student_id=?)
           LEFT JOIN checkins c ON c.registration_id=r.id
           LEFT JOIN (SELECT activity_id,student_id,SUM(amount) amount,MAX(credited_at) credited_at
                        FROM credit_ledger GROUP BY activity_id,student_id) p
@@ -92,14 +97,20 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
         a["phase"] = phase(a, now)
         active = bool(a["registration_id"] and not a["withdrawn_at"] and a["status"] != "cancelled")
         a["active"] = active
-        a["remaining"] = a["capacity"] - a["registered_count"]
+        a["remaining"] = a["capacity"] - a["registered_count"] - a["held"]
         a["open"] = a["phase"] == "open" and a["remaining"] > 0
         a["can_register"] = a["eligible"] and a["open"] and not active
         a["can_checkin"] = bool(active and not a["checked_at"] and
                                 a["checkin_start"] <= now < a["checkin_end"])
         a["can_withdraw"] = bool(active and not a["checked_at"] and now < a["start_at"]
                                  and (a["reg_start"] <= now < a["reg_end"] or a["change_exit"]))
-        if not active:
+        a["queue"] = queue.latest(db, a["id"], student) if a["wait_id"] else {}
+        a["queued"] = a["queue"].get("state") in ("waiting", "held")
+        a["can_wait"] = (not active and not a["queued"] and a["wait_enabled"] and a["eligible"]
+                         and a["phase"] == "open" and a["remaining"] == 0)
+        if a["queued"]:
+            a["group"] = "queue"
+        elif not active:
             a["group"] = "cancelled"
         elif now < a["start_at"]:
             a["group"] = "upcoming"

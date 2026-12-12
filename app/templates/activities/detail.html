@@ -26,6 +26,7 @@
     {% if a.can_show_code %}
       <button data-display="/api/admin/activities/{{ a.id }}/code" data-testid="checkins-display">查看签到码</button>
       {% include 'checkins/display.html' %}
+    {% elif a.blocked %}<a class="btn" href="/admin/settlements">查看结算条件</a>
     {% elif a.can_settle or a.status=='settled' %}
       <button class="s" data-preview="/api/admin/activities/{{ a.id }}/settlement"
               data-testid="points-{{ 'preview' if a.can_settle else 'receipt' }}"

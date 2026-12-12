@@ -52,6 +52,9 @@
           {% if server_now < a.checkin_start %}{{ time(a.checkin_start) }} 开始签到
           {% elif a.status=='settled' %}本场未获得积分
           {% else %}签到已截止{% endif %}
+        {% elif a.queue.state=='held' %}请于 {{ a.queue.held_until }} 前确认报名
+        {% elif a.queued %}有名额时将通过站内消息通知
+        {% elif a.can_wait %}名额已满，递补后请在 15 分钟内且报名截止前确认
         {% elif not a.eligible %}不在报名范围内，请核对个人资料
         {% elif a.can_register %}报名截止至 {{ time(a.reg_end) }}
         {% elif server_now < a.reg_start %}{{ time(a.reg_start) }} 开放报名
@@ -61,7 +64,18 @@
       {% if a.active and (a.status=='settled' or (not a.checked_at and server_now>=a.checkin_end)) %}
         <a class="btn t" href="/me/registrations?status={{ a.group }}">{{ '积分申诉' if a.status=='settled' else '查看补签申请' }}</a>
       {% endif %}
-      {% if a.can_register or a.active %}
+      {% if a.can_wait or a.queued %}
+        <div class="row mt event-actions">
+          {% if a.queued %}
+            {% if a.queue.state=='held' %}
+              <button class="s" data-register="{{ a.id }}" data-hold="{{ a.wait_id }}">确认递补</button>
+            {% endif %}
+            <button data-queue="/api/activities/{{ a.id }}/waitlist/{{ a.wait_id }}/leave">{{ '放弃留位' if a.queue.state=='held' else '退出候补' }}</button>
+          {% else %}
+            <button class="s" data-queue="/api/activities/{{ a.id }}/waitlist">加入候补</button>
+          {% endif %}
+        </div>
+      {% elif a.can_register or a.active %}
       <div class="row mt event-actions">
         {% if a.credited_at %}
           <a class="btn s" href="/me/points">查看积分</a>
@@ -95,7 +109,7 @@
     <h3 class="mt"></h3><p class="lead"></p><small role="alert"></small>
   {% endcall %}
 {% endif %}
-{% if a.can_register %}
+{% if a.can_register or a.queue.state=="held" %}
   {% call modal('registration-conflict','已有活动时间重叠') %}
     <div class="hint"></div>
     <div class="actions"><button data-close>返回</button><button class="s" id="confirm-register">继续报名</button></div>

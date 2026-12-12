@@ -58,7 +58,7 @@ def detail(id):
 def mine():
     if request.args.keys() - {"status", "page"}:
         raise BusinessError("REQ01")
-    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled"})
+    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled", "queue"})
     now = clock.now()
     events = read_events(g.user["id"], now, mine=True)
     boundary = clock.next_boundary(events, now)

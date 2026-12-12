@@ -33,6 +33,7 @@ def index():
     return render_template(
         "home/index.html", server_now=now, boundary=clock.next_boundary(activities, now),
         calendar_label=f"{today.month} 月 {today.day} 日　周{'一二三四五六日'[today.weekday()]}",
+        offers=[a for a in activities if a["queue"].get("state") == "held"],
         due=due, focus=focus, running=running,
         upcoming=[a for a in upcoming if a is not focus][:3], balance=balance,
         joined=len(joined), announcements=notices(student), picks=picks, popular=popular,
