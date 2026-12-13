@@ -26,11 +26,15 @@ def mine():
     year = int(now[:4])
     cutoff = max(day for y in (year-1, year) for day in (f"{y}-02-01", f"{y}-09-01") if day <= now)
     semester = sum(r["amount"] for r in records if r["credited_at"] >= cutoff)
+    balances = {}
+    for row in records:
+        aid = row["activity_id"]
+        balances[aid] = balances.get(aid, 0) + row["amount"]
     hits = [r for r in records if (not category or r["category"] == category)
             and start <= r["credited_at"][:10] <= end]
     result = paginate(hits, page, 20)
     return render_template("points/mine.html", records=result["activities"], total=total,
-                           semester=semester, earned_count=len(records), server_now=now,
+                           semester=semester, earned_count=sum(v > 0 for v in balances.values()), server_now=now,
                            page=result["page"], pages=result["pages"])
 
 

@@ -5,12 +5,12 @@
 <section class="hero">
   <div class="row overview center">
     <div style="flex:1"><small>累计积分</small><div class="num" data-testid="points-total">{{ total }}</div></div>
-    <div style="flex:1"><small>本学期到账</small><div class="num">{{ semester }}</div></div>
+    <div style="flex:1"><small>本学期净额</small><div class="num">{{ semester }}</div></div>
     <div style="flex:1"><small>获分活动数</small><div class="num">{{ earned_count }}</div></div>
   </div>
 </section>
 <section class="card mt">
-  <h2>积分明细</h2>
+  <div class="row between"><h2>积分明细</h2><a href="/me/registrations?status=ended">查看未到账活动</a></div>
   <form class="row student-filter mb">
     <label class="grow">活动分类
       <select name="category" style="display:block;width:100%">
@@ -30,9 +30,12 @@
         <div class="list" data-activity-id="{{ row.activity_id }}">
           <a class="grow" href="/activities/{{ row.activity_id }}?from=points">
             <h3>{{ row.title }}</h3>
+            {% if row.kind=='adjustment' %}
+              <p>申诉调整 #{{ row.ticket_id }}　{{ row.comment or '审核调整' }}</p>
+            {% endif %}
             <small>{{ row.category or '其他活动' }}　·　{{ time(row.credited_at, true) }}</small>
           </a>
-          <span class="points">+{{ row.amount }} 分</span>
+          <span class="points">{{ '+' if row.amount>0 else '' }}{{ row.amount }} 分</span>
         </div>
       {% endfor %}
     </div>

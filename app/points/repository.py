@@ -3,11 +3,12 @@ from sqlite3 import Connection
 
 def mine(db: Connection, student_id: int) -> list[dict]:
     rows = db.execute("""
-        SELECT a.id AS activity_id, a.title, a.category, p.amount, p.credited_at
-          FROM registrations r JOIN activities a ON a.id=r.activity_id
-          JOIN checkins c ON c.registration_id=r.id
-          JOIN point_records p ON p.checkin_id=c.id
-         WHERE r.student_id=?
+        SELECT p.id, p.activity_id, a.title, a.category, p.amount, p.credited_at, p.kind,
+               p.ticket_id, r.id AS registration_id, t.comment
+          FROM credit_ledger p JOIN activities a ON a.id=p.activity_id
+          JOIN registrations r ON r.activity_id=a.id AND r.student_id=p.student_id AND r.withdrawn_at IS NULL
+          LEFT JOIN tickets t ON t.id=p.ticket_id
+         WHERE p.student_id=?
          ORDER BY p.credited_at DESC, p.id DESC
     """, (student_id,))
     return [dict(row) for row in rows]
