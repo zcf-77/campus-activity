@@ -42,7 +42,13 @@
             <td data-k="报名">{{ a.registered_count }}</td>
             <td data-k="签到">{{ a.checked_count }}</td>
             <td data-k="每人积分">{{ a.points }}</td>
-            <td data-k="总额"><b>{{ a.total if settled else a.points * a.checked_count }} 分</b></td>
+            <td data-k="总额"><b>{{ a.total if settled else a.points * a.checked_count }} 分</b>
+              {% if settled and a.changes %}
+              <details><summary>净额 {{ a.net }} 分</summary>
+                {% for change in a.changes %}<p>{{ change.name }}　{{ change.amount }} 分<br>申诉 #{{ change.ticket_id }} {{ change.credited_at }}</p>{% endfor %}
+              </details>
+              {% endif %}
+            </td>
             <td data-k="操作">
               {% if not settled and (a.pending_tickets or a.eligible_at > server_now) %}
                 {% if a.pending_tickets %}<a href="/admin/reviews">待审补签 {{ a.pending_tickets }} 条</a>{% endif %}

@@ -26,6 +26,8 @@ def mine():
     year = int(now[:4])
     cutoff = max(day for y in (year-1, year) for day in (f"{y}-02-01", f"{y}-09-01") if day <= now)
     semester = sum(r["amount"] for r in records if r["credited_at"] >= cutoff)
+    from app.checkins.requests import deadline, outstanding
+    from app.db import get_db
     balances = {}
     for row in records:
         aid = row["activity_id"]
@@ -33,7 +35,10 @@ def mine():
     hits = [r for r in records if (not category or r["category"] == category)
             and start <= r["credited_at"][:10] <= end]
     result = paginate(hits, page, 20)
-    return render_template("points/mine.html", records=result["activities"], total=total,
+    for row in result["activities"]:
+        row["due_at"] = deadline(row["credited_at"], 7)
+        row["submitted"] = bool(outstanding(get_db(), row["registration_id"], "appeal"))
+    return render_template("points/mine.html", records=result["activities"], total=total, has_history=bool(records),
                            semester=semester, earned_count=sum(v > 0 for v in balances.values()), server_now=now,
                            page=result["page"], pages=result["pages"])
 

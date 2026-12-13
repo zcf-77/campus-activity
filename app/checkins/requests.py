@@ -32,6 +32,8 @@ def participation_action(a):
         kind, limit = "makeup", deadline(a["end_at"])
         if clock.now() < a["checkin_end"]:
             return None
+    elif a["status"] == "settled" and not a["credited_at"]:
+        kind, limit = "appeal", deadline(a["settled_at"], 7)
     else:
         return None
     opened = outstanding(get_db(), a["registration_id"], kind)
@@ -69,7 +71,16 @@ def validate(db, row, kind, record, now):
                 or not row["checkin_end"] <= now < deadline(row["end_at"])):
             raise BusinessError("CHK06")
         return
-    raise BusinessError("REQ01")
+    if kind != "appeal" or row["status"] != "settled":
+        raise BusinessError("REQ01")
+    records = db.execute("""SELECT id,credited_at FROM credit_ledger
+                            WHERE student_id=? AND activity_id=?""", (g.user["id"], row["id"])).fetchall()
+    valid = {r["id"]:r["credited_at"] for r in records}
+    if (record is not None and record not in valid) or (record is None and records):
+        raise BusinessError("RES01")
+    start = valid.get(record, row["settled_at"])
+    if not start <= now < deadline(start, 7):
+        raise BusinessError("TKT01")
 
 
 @bp.post("/api/me/participation-tickets")

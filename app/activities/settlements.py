@@ -45,8 +45,17 @@ def settlements():
               JOIN point_records p ON p.checkin_id=c.id
              WHERE a.owner_id=? AND a.status='settled' GROUP BY a.id
         """, (g.user["id"],)))
+        adjustments = [dict(r) for r in get_db().execute("""
+            SELECT p.activity_id, p.ticket_id,p.amount,p.credited_at,u.name
+            FROM credit_ledger p JOIN activities a ON p.activity_id=a.id
+            JOIN users u ON u.id=p.student_id
+            WHERE a.owner_id=? AND p.kind='adjustment'
+            ORDER BY p.credited_at DESC, p.id DESC
+        """, (g.user["id"],))]
         for a in matches:
             a["total"] = ledger.get(a["id"], 0)
+            a["changes"] = [e for e in adjustments if e["activity_id"] == a["id"]]
+            a["net"] = a["total"] + sum(e["amount"] for e in a["changes"])
     return render_template("points/management.html", status=status, activities=options,
                            selected=number, server_now=now, boundary=min(filter(None, upcoming), default=""),
                            **_paginate(matches))

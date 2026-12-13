@@ -56,13 +56,14 @@ def rows(db, aid, data):
             owned(db, aid, uid)
     start, end = dates(data)
     result = db.execute("""SELECT a.title,COALESCE(u.student_no,u.account),u.name,u.class_name,
-                                  p.amount,p.credited_at
-        FROM point_records p JOIN checkins c ON p.checkin_id=c.id
-        JOIN registrations r ON c.registration_id=r.id JOIN users u ON r.student_id=u.id
-        JOIN activities a ON a.id=r.activity_id WHERE a.owner_id=? AND a.status='settled'
+                                  p.amount,p.credited_at,
+                                  CASE p.kind WHEN 'adjustment' THEN '申诉调整' ELSE '结算发放' END,
+                                  p.ticket_id
+        FROM credit_ledger p JOIN users u ON p.student_id=u.id
+        JOIN activities a ON a.id=p.activity_id WHERE a.owner_id=? AND a.status='settled'
         AND (? IS NULL OR a.id=?) AND substr(p.credited_at,1,10) BETWEEN ? AND ?
         ORDER BY p.credited_at DESC,p.id DESC""", (uid, aid, aid, start, end))
-    return ["活动", "学号", "姓名", "班级", "积分", "到账时间"], [list(r) for r in result]
+    return ["活动", "学号", "姓名", "班级", "积分", "到账时间", "类型", "申请编号"], [list(r) for r in result]
 
 
 @bp.post("/api/admin/activities/<int:id>/export-preview")

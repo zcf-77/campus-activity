@@ -36,16 +36,23 @@
             <small>{{ row.category or '其他活动' }}　·　{{ time(row.credited_at, true) }}</small>
           </a>
           <span class="points">{{ '+' if row.amount>0 else '' }}{{ row.amount }} 分</span>
+          {% if row.submitted %}
+            <a class="btn t" href="/me/tickets">查看进度</a>
+          {% elif row.credited_at <= server_now < row.due_at %}
+            <button class="t" data-ticket="appeal" data-record="{{ row.id }}" data-registration="{{ row.registration_id }}"
+                    data-deadline="{{ row.due_at }}" data-title="{{ row.title }}">积分申诉</button>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
     {% if pages is defined %}{{ pages_nav() }}{% endif %}
   {% else %}
     <div class="center">
-      <h3>{{ '暂无符合条件的积分记录' if total else '暂无积分记录' }}</h3>
-      {% if total %}<a class="btn t" href="/me/points">查看全部</a>
+      <h3>{{ '暂无符合条件的积分记录' if has_history else '暂无积分记录' }}</h3>
+      {% if has_history %}<a class="btn t" href="/me/points">查看全部</a>
       {% else %}<a class="btn t" href="/activities">去活动中心</a>{% endif %}
     </div>
   {% endif %}
 </section>
+{% include 'checkins/request.html' %}
 {% endblock %}
