@@ -78,13 +78,12 @@ def parse(file, token=None):
                 raise BusinessError("USR04", {"row": "请使用纯文本，不支持数字或公式"})
             row = service.validate(dict(zip(IDENTITY, (c.value for c in cells))))
             no = row["student_no"]
-            service.unique(db, {"account":no})
+            if token is None:
+                service.unique(db, {"account":no})
             no = no.casefold()
             if no in seen:
                 raise BusinessError("USR04", {"student_no": f"与第 {seen[no]} 行重复"})
             seen[no] = number
-            if token is None and db.execute("SELECT 1 FROM users WHERE account=? OR student_no=?", (no, no)).fetchone():
-                raise BusinessError("USR03", {"student_no": f"学号 {no} 已存在"})
             rows.append(row)
         except BusinessError as exc:
             field, message = next(iter(exc.errors.items()), ("row", exc.message))

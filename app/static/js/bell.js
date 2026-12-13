@@ -30,7 +30,7 @@
       link.hidden = !msg.url;
       if (msg.url) {
         link.href = msg.url;
-        link.textContent = msg.url.includes("/me/points") ? "查看积分" : "查看活动";
+        link.textContent = ({"/me/points":"查看积分","/me/tickets":"查看申请","/admin/reviews":"前往审核","/admin/notices":"查看通知"})[msg.url] || "查看活动";
       }
       dialog.close();
       detail.showModal();
@@ -56,6 +56,7 @@
     for (const message of messages) {
       const entry = document.createElement("button");
       entry.textContent = message.title;
+      entry.disabled = !!message.withdrawn_at;
       entry.classList.toggle("unread", !message.read_at);
       const meta = document.createElement("small");
       meta.textContent = (message.read_at ? "已读" : "未读") + "　" + message.sent_at;

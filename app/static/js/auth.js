@@ -1,7 +1,7 @@
 (() => {
   const reveal = document.querySelector(".login-tools input");
   const password = document.getElementById("password");
-  if (reveal) {
+  if (reveal && password) {
     function sync() { password.type = reveal.checked ? "text" : "password"; }
     reveal.addEventListener("change", sync);
     password.form.addEventListener("input", () => {

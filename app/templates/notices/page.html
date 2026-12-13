@@ -7,7 +7,15 @@
 .notice-query label{margin:0}
 .notice-item{overflow-wrap:anywhere}
 #notice-preview p,#notice-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
-#notice-compose textarea{min-height:144px}
+#notice-compose textarea{min-height:105px}
+#notice-compose {width:min(94vw,620px)}
+#notice-compose .row {flex-wrap:wrap}
+#org-filter label {min-width:min(202px,100%)}
+#notice-compose details,#members {overflow-wrap:anywhere}
+#members,#target-list {max-height:170px;overflow:auto}
+#manage {flex-wrap:wrap}
+#notice-compose .actions{flex-wrap:wrap;gap:6px}
+#notice-compose .actions button{padding-inline:12px}
 </style>
 {% endblock %}
 {% block scripts %}<script defer src="/static/js/notices.js"></script>{% endblock %}
@@ -46,7 +54,7 @@
   {% for row in records['items'] %}
   <div class="list notice-item">
     <div class="grow">
-      <h3>{{ row.title }}</h3>
+      <h3>{{ row.title }}{% if row.withdrawn_at %} · 已撤回{% elif row.pinned %} · 已置顶{% endif %}</h3>
       <p>{{ row.activity_title or '校园公告' }}　·　{{ row.sent_at[:16] }}</p>
     </div>
     <span>{{ row.scope }}　{{ row.count }} 人</span>
@@ -100,8 +108,8 @@
   <label>通知内容<textarea required maxlength="2000" name="body"></textarea></label>
   <div class="row"><label>定时发送（留空立即发送）<input type="datetime-local" name="planned_at"></label>
   <label><input type="checkbox" name="pinned" style="width:auto"> 置顶</label></div>
-  <p role="alert"></p><button type="button" id="draft">保存草稿</button>
-  <div class="actions right"><button type="button" data-close>取消</button><button class="s">预览</button></div>
+  <p role="alert"></p>
+  <div class="actions right"><button type="button" data-close>取消</button><button type="button" id="draft">保存草稿</button><button class="s">预览</button></div>
 </form>
 {% endcall %}
 {% call modal("notice-preview","确认发送") %}

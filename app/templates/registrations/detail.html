@@ -25,7 +25,7 @@
       <dl class="schedule">
         {% for name,start,end in [('活动时间',a.start_at,a.end_at),('报名时段',a.reg_start,a.reg_end),('签到时段',a.checkin_start,a.checkin_end)] %}
           <dt>{{ name }}</dt>
-          <dd>{{ time(start,true) }} 至 {{ end[11:16] if start[:10]==end[:10] else time(end,true) }}</dd>
+          <dd>{{ time(start,true) }} 至 <span>{{ end[11:16] if start[:10]==end[:10] else time(end,true) }}</span></dd>
         {% endfor %}
         <dt>报名范围</dt><dd>{{ a.audience }}</dd>
         <dt>负责人</dt><dd>{{ a.owner_name }}{% if a.public_contact %} · {{ a.public_contact }}{% endif %}</dd>
@@ -42,7 +42,7 @@
         <dt>活动积分</dt><dd class="points">+{{ a.points }} 分</dd>
       </dl>
       {% if a.active %}<p>报名凭证 #{{ a.registration_id }}　{{ time(a.registered_at) }}</p>{% endif %}
-      {% if a.withdrawn_at %}<p>已于 {{ time(a.withdrawn_at) }} 退出</p>{% endif %}
+      {% if a.withdrawn_at and not a.queued %}<p>已于 {{ time(a.withdrawn_at) }} 退出</p>{% endif %}
       {% if a.checked_at %}<p>{{ '管理员补签' if a.method=='manual' else '首次签到' }}　{{ a.checked_at }}</p>{% endif %}
       <p>
         {% if a.credited_at %}{{ time(a.credited_at) }} 到账 {{ a.amount }} 分
@@ -54,16 +54,15 @@
           {% else %}签到已截止{% endif %}
         {% elif a.queue.state=='held' %}请于 {{ a.queue.held_until }} 前确认报名
         {% elif a.queued %}有名额时将通过站内消息通知
-        {% elif a.can_wait %}名额已满，递补后请在 15 分钟内且报名截止前确认
+        {% elif a.can_wait %}递补后留位 15 分钟，最晚至报名截止
         {% elif not a.eligible %}不在报名范围内，请核对个人资料
         {% elif a.can_register %}报名截止至 {{ time(a.reg_end) }}
         {% elif server_now < a.reg_start %}{{ time(a.reg_start) }} 开放报名
         {% elif server_now >= a.reg_end %}报名已截止
         {% else %}名额已满{% endif %}
       </p>
-      {% if a.active and (a.status=='settled' or (not a.checked_at and server_now>=a.checkin_end)) %}
-        <a class="btn t" href="/me/registrations?status={{ a.group }}">{{ '积分申诉' if a.status=='settled' else '查看补签申请' }}</a>
-      {% endif %}
+      {% set action = participation_action(a) %}
+      {% if action and not action.submitted %}{% include 'checkins/request.html' %}{% endif %}
       {% if a.can_wait or a.queued %}
         <div class="row mt event-actions">
           {% if a.queued %}
@@ -83,6 +82,11 @@
           {{ sign(a) }}
         {% elif a.active %}
           <a class="btn s" href="/me/registrations" data-testid="registrations-mine">我的活动</a>
+          {% if action and action.submitted %}<a class="btn t" href="/me/tickets">查看申请进度</a>
+          {% elif action %}
+            <button class="t" data-ticket="{{ action.kind }}" data-registration="{{ a.registration_id }}"
+                    data-title="{{ a.title }}" data-deadline="{{ action.deadline }}">{{ '申请补签' if action.kind=='makeup' else '积分申诉' }}</button>
+          {% endif %}
           {% if a.can_withdraw %}{{ withdraw(a, server_now) }}{% endif %}
         {% else %}
           <button class="s" data-testid="registrations-submit" data-register="{{ a.id }}">立即报名</button>

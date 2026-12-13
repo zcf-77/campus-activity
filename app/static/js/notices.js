@@ -45,6 +45,7 @@
     }
     fields.students.value=item.students?.join("，")||"";
     fields.pinned.checked=item.pinned;
+    fields.kind.disabled=fields.activity_id.disabled=!!parent;
     open();recount();
   }
   document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>restore(JSON.parse(b.dataset.content),+b.dataset.plan));
@@ -134,7 +135,13 @@
       b.onclick=async()=>{
         if(op==="correct"){
           detail.close();
-          restore({...row,scope:"all",parent_id:row.id,title:("更正："+row.title).slice(0,100)});
+          const item={...row,scope:"all",parent_id:row.id,title:("更正："+row.title).slice(0,100)};
+          if(row.kind==="campus" && row.scope!=="全校" && !fields.kind.querySelector('[value=campus]')){
+            item.kind="college";
+            item.filters={college:row.scope.split(" / ")[0]};
+          }
+          if(row.scope==="活动宣传")item.scope="promo";
+          restore(item);
           return;
         }
         if(op==="withdraw"&&!confirm("撤回后接收人将无法查看原文，确定撤回？"))return;
@@ -157,6 +164,7 @@
       const row = uncertain ? await apiRequest(root+"/"+result.notice_id) : result;
       check.close();
       compose.close();
+      unlock();
       show(row);
       detail.addEventListener("close", () => setTimeout(()=>{if(!compose.open)location.reload();},0), {once:true});
     } catch (error) {

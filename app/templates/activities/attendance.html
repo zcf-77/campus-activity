@@ -72,8 +72,8 @@
     </div>
   </div>
   <p>签到时段　{{ period(a.checkin_start,a.checkin_end) }}</p>
-  {% if queue %}
-  <details class="mt">
+  {% if a.wait_enabled %}
+  <details class="mt" id="queue-list" {% if queue %}open{% endif %}>
     <summary>候补与留位（{{ queue|length }}）</summary>
     <ol>{% for entry in queue %}
       <li>{{ entry.name }}　{{ entry.number }}　{{ '留位至 ' ~ entry.held_until if entry.state=='held' else '排队中' }}</li>

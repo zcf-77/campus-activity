@@ -31,7 +31,7 @@
       <p>{% if row.pinned %}置顶 · {% endif %}{{ kinds[row.kind] }}　{{ row.sent_at }}</p>
       <small>{{ row.summary }}</small>
     </div>
-    <button class="t" data-letter="{{ row.id }}">查看</button>
+    {% if not row.withdrawn_at %}<button class="t" data-letter="{{ row.id }}">查看</button>{% endif %}
   </div>
   {% else %}<p class="center">{{ '暂无未读消息' if unread=='1' else '暂无消息' }}</p>{% endfor %}
   {% if records.total>20 %}

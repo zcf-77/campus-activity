@@ -42,7 +42,7 @@ def messages(filters):
     page = min(page, max(1, (count+19)//20))
     items = db.execute("""
         SELECT n.id,CASE WHEN n.kind='campus' AND n.scope!='全校' THEN 'college' ELSE n.kind END kind,
-        n.activity_id,n.pinned,CASE WHEN n.withdrawn_at IS NULL THEN n.title ELSE '通知已撤回' END title,
+        n.activity_id,n.pinned,n.withdrawn_at,CASE WHEN n.withdrawn_at IS NULL THEN n.title ELSE '通知已撤回' END title,
         CASE WHEN n.withdrawn_at IS NULL THEN substr(n.body,1,90) ELSE '' END AS summary,n.sent_at,
         coalesce(r.read_at,n.withdrawn_at) AS read_at
         """ + sql + " ORDER BY n.pinned DESC,n.sent_at DESC,n.id DESC LIMIT 20 OFFSET ?", (*args, (page-1)*20))
@@ -69,13 +69,17 @@ def detail(nid):
             url = f"/activities/{aid}?from=messages"
     if row["kind"] == "system" and any(word in row["title"] for word in ("申请","申诉","审核")):
         url = "/me/tickets" if g.user["role"] == "student" else "/admin/reviews"
+    if row["title"] in ("待办提醒","超时待办") and g.user["role"]=="admin":
+        url="/admin/reviews"
+    if row["title"]=="定时通知待复核" and g.user["role"]=="admin":
+        url="/admin/notices"
     return {**row, "url": url}
 
 
 def mark(nid):
     with transaction() as db:
         uid = g.user["id"]
-        row = db.execute("SELECT read_at FROM recipients JOIN notifications n ON n.id=notice_id WHERE user_id=? AND notice_id=?", (uid, nid)).fetchone()
+        row = db.execute("SELECT read_at FROM recipients JOIN notifications n ON n.id=notice_id WHERE user_id=? AND notice_id=? AND n.withdrawn_at IS NULL", (uid, nid)).fetchone()
         if not row:
             raise BusinessError("RES01")
         read_at = row["read_at"] or now()

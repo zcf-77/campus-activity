@@ -14,7 +14,7 @@
 <div class="row mt mb" data-activity-id="{{ a.id }}">
   <h1 data-testid="activities-title" style="overflow-wrap:anywhere">{{ a.title }}</h1>
   {{ badge(stages[a.stage]) }}
-  <div class="right">
+  <div class="right activity-tools">
     {% if a.stage in ['draft','waiting','open','closed','running'] %}
       <a class="btn" href="{{ path }}/edit" data-testid="activities-edit">{{ '继续编辑' if a.status=='draft' else '编辑活动' }}</a>
     {% endif %}
@@ -86,6 +86,9 @@
       </div>
     </div>
   {% elif tab in ('roster','attendance') %}
+    {% if a.wait_enabled %}
+      <a class="btn t mb" href="/admin/attendance?activity_id={{ a.id }}#queue-list">查看候补与留位 · 已留 {{ a.held }} 席</a>
+    {% endif %}
     {% include 'activities/roster.html' %}
   {% elif tab=='notices' %}
     {% for n in notices %}

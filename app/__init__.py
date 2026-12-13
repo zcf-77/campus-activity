@@ -24,9 +24,6 @@ def prepare():
         request.max_content_length = current_app.config["BODY_LIMIT"]
     if request.routing_exception or request.endpoint == "static":
         return
-    if request.method == 'GET' and request.blueprint in ('activities','registrations','home'):
-        from .registrations.queue import scan
-        scan()
     if (result := auth.load_user()) is not None:
         return result
     if (not g.user and not request.endpoint.startswith("accounts.public_")
@@ -52,6 +49,9 @@ def prepare():
             if any(len(request.form.getlist(k)) != 1 for k in request.form):
                 raise BusinessError("REQ01")
         csrf.validate()
+    if g.user and request.blueprint in ("activities","registrations","home"):
+        from .registrations.queue import scan
+        scan()
 
 
 def create_app(mode="demo", overrides=None):

@@ -35,7 +35,9 @@ def check_parent(db, data, ids):
     parent = data["parent_id"]
     if type(parent) is not int or not 0 < parent < 2**63:
         raise BusinessError("REQ01")
-    repository.detail(parent)
+    previous = repository.detail(parent)
+    if previous["activity_id"] != data.get("activity_id") or previous["withdrawn_at"]:
+        raise BusinessError("MSG03")
     original = {r[0] for r in db.execute("SELECT user_id FROM recipients WHERE notice_id=?", (parent,))}
     return [uid for uid in ids if uid in original]
 
@@ -48,6 +50,7 @@ def draft():
     if old is not None and (type(old) is not int or not 0 < old < 2**63):
         raise BusinessError("REQ01")
     if (len(json.dumps(data, ensure_ascii=False)) > 10000
+            or data.get("kind") not in ("activity","campus","college")
             or data.keys()-{"title","body","filters","kind","activity_id","scope","students","planned_at","pinned","parent_id"}
             or not isinstance(data.get("students",[]),list)
             or not isinstance(data.get("filters",{}),dict)

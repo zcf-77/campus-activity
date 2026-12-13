@@ -11,3 +11,17 @@
 #display-dialog.projecting::backdrop {background:#0e2754}
 #display-dialog:not([open]) {display:none}
 .roster td {white-space:normal;overflow-wrap:anywhere}
+
+#queue-list {scroll-margin-top:80px}
+#queue-list summary {cursor:pointer;color:var(--b)}
+#queue-list ol {max-height:16rem;overflow:auto;overflow-wrap:anywhere}
+#collaborate label,#handoff label {display:grid;gap:6px;min-width:0}
+#collaborate {align-items:end}
+#collaborate select,#handoff select {max-width:100%;margin:0}
+@media (max-width:620px) {
+  .activity-tools,.tabs[aria-label="活动详情"] {width:100%;display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs[aria-label="活动详情"] {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tabs[aria-label="活动详情"] a {padding-inline:2px;font-size:13px}
+  #collaborate {display:grid;grid-template-columns:1fr}
+  #collaborate label {margin:0}
+}

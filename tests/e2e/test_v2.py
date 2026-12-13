@@ -4,7 +4,7 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as ec
 
 from app.db import get_db
-from tests.conftest import set_clock
+from tests.conftest import PASSWORD, set_clock
 from tests.e2e.test_flows import Page
 from tests.e2e.test_ui import scenario
 from tests.support import scalar
@@ -17,6 +17,7 @@ def test_profile_and_grants(case, scene, app):
     p.find(".profile-entry").click()
     p.find('[data-open="contact"]').click()
     p.find('#contact [name="email"]').send_keys("student@example.org")
+    p.find('#contact [name="current_password"]').send_keys(PASSWORD)
     p.find("#contact .s").click()
     p.contains("feedback", "已保存")
     assert scalar(app, "SELECT email FROM users WHERE account='stu01'") == "student@example.org"

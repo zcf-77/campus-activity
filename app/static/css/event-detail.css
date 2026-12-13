@@ -21,3 +21,6 @@ dd {margin:0;font-weight:600}
   .event-actions>* {padding-inline:8px}
   .schedule {gap:7px 12px;font-size:13px}
 }
+
+.schedule dd {overflow-wrap:anywhere}
+.schedule dd span {white-space:nowrap}

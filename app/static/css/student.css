@@ -32,3 +32,9 @@ a.list:hover,.list a:hover,.overview a:hover {color:var(--b)}
   .student-filter.card {grid-template-columns:1fr 1fr}
   .student-filter.card :is([type=date],select) {grid-column:1/-1}
 }
+
+@media (max-width:800px) {
+  .student-filter.card label:has([name=eligible]) {grid-column:1/-1;margin:0}
+  nav[aria-label="参与状态"].tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  nav[aria-label="参与状态"].tabs a {padding-inline:2px}
+}

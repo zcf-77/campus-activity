@@ -57,7 +57,8 @@ def test_q007_disabled_sessions_stay_invalid(app):
     payload(post(old, path), 401, "AUTH01")
     status(manager, 4, True, row["version"])
     payload(post(stale, path), 401, "AUTH01")
-    assert scalar(app, "SELECT count(*) FROM registrations WHERE withdrawn_at IS NULL") == 18
+    assert scalar(app, "SELECT count(*) FROM registrations WHERE withdrawn_at IS NULL") == 17
+    assert scalar(app, f"SELECT withdrawn_at FROM registrations WHERE id={rid}")
 
 
 @pytest.mark.parametrize("length", [11, 12, 64, 65])

@@ -30,7 +30,7 @@
     else img.addEventListener("error", fallback, {once:true});
   }
 
-  const deadlines = main.querySelectorAll("[data-deadline]");
+  const deadlines = main.querySelectorAll("span[data-deadline]");
   if (deadlines.length) {
     const timestamp = value => Date.parse(value.replace(" ", "T") + "+08:00");
     const start = timestamp(document.body.dataset.serverTime);
