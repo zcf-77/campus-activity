@@ -228,7 +228,7 @@ def test_settlement_from_work_queue(case, scene, app):
     p.click("points-confirm")
     p.click("points-receipt")
     assert "发放明细" in p.find("dialog[open]").text
-    assert "2026-12-26 16:00:00" in p.find("#batch-origin").text
+    assert "2026-12-27 16:00:00" in p.find("#batch-origin").text
     assert not p.driver.find_element(By.CSS_SELECTOR, "[data-testid=points-confirm]").is_displayed()
     assert scalar(app, "SELECT count(*) FROM point_records") == 28
     assert scalar(app, "SELECT sum(amount) FROM point_records") == 56

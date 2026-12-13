@@ -170,7 +170,7 @@ def test_T43_T44_blocked(app, snapshot, error):
 
 def verify_total(app):
     ledger = rows(app, """
-        SELECT student_id, amount, credited_at, settled_at FROM point_records p
+        SELECT r.student_id, amount, credited_at, settled_at FROM point_records p
         JOIN checkins c ON p.checkin_id=c.id
         JOIN registrations r ON c.registration_id=r.id
         JOIN activities a ON r.activity_id=a.id
@@ -203,7 +203,7 @@ def test_T46_credit(app):
 
 def test_T47_replay(app):
     data = payload(post(client(app, "D6", "M1"), SETTLE))
-    assert data["replayed"] is True and data["settled_at"] == "2026-12-26 16:05:00"
+    assert data["replayed"] is True and data["settled_at"] == "2026-12-27 16:05:00"
     verify_total(app)
     assert scalar(app, "SELECT SUM(amount) FROM point_records") == 61
 
@@ -222,7 +222,7 @@ def test_T49_zero(app):
     for r in (c.get(url), post(c, url)):
         data = payload(r)
         assert data["members"] == [] and data["count"] == data["total"] == 0
-    assert data["status"] == "settled" and data["settled_at"] == "2026-12-26 16:00:00"
+    assert data["status"] == "settled" and data["settled_at"] == "2026-12-27 16:00:00"
     assert scalar(app, "SELECT count(*) FROM point_records") == 0
 
 

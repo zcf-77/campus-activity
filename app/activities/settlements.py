@@ -4,6 +4,8 @@ from app.common import clock
 from app.common.access import require
 from app.common.errors import BusinessError
 from app.db import get_db
+from app.checkins.requests import deadline
+from app.points.service import pending
 from . import bp
 from .routes import _all, _date, _paginate, _positive
 
@@ -28,6 +30,13 @@ def settlements():
                      reverse=status == "settled")
     matches = [a for a in options if (not number or number == a["id"]) and
                start <= a[field][:10] and (not end or a[field][:10] <= end)]
+    upcoming = [clock.next_boundary(rows, now)]
+    if status == "pending":
+        for a in matches:
+            a["eligible_at"] = deadline(a["end_at"])
+            a["pending_tickets"] = pending(get_db(), a["id"])
+            if a["eligible_at"] > now:
+                upcoming.append(a["eligible_at"])
     if status == "settled":
         ledger = dict(get_db().execute("""
             SELECT a.id, SUM(p.amount) FROM activities a
@@ -39,5 +48,5 @@ def settlements():
         for a in matches:
             a["total"] = ledger.get(a["id"], 0)
     return render_template("points/management.html", status=status, activities=options,
-                           selected=number, server_now=now, boundary=clock.next_boundary(rows, now),
+                           selected=number, server_now=now, boundary=min(filter(None, upcoming), default=""),
                            **_paginate(matches))

@@ -1,6 +1,6 @@
 import math
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import click
 
@@ -16,6 +16,7 @@ def scan():
     process_queue()
     from app.notices.plans import scan as dispatch
     dispatch()
+    from app.points.service import pending
     wait = 60
     with transaction() as db:
         stamp = now()
@@ -32,7 +33,7 @@ def scan():
             if row["checkin_start"] <= stamp < row["checkin_end"]:
                 event, title = "checkin-open", "签到已开放"
                 body = f"《{row['title']}》已可签到，截止 {row['checkin_end']}。"
-            elif row["end_at"] <= stamp:
+            elif instant >= datetime.fromisoformat(row["end_at"])+timedelta(days=1) and not pending(db,aid):
                 event, title = "pending", "活动待结算"
                 body = f"《{row['title']}》已结束，请核对签到名单并结算积分。"
             else:

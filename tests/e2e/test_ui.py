@@ -282,5 +282,5 @@ def test_admin_code_cutoff_and_settlement_open(case, scene, app):
     set_clock(app, "26 15:59:59")
     p.driver.refresh()
     assert not p.driver.find_elements(By.CSS_SELECTOR, "[data-preview]")
-    set_clock(app, "26 16:00:00")
+    set_clock(app, "27 16:00:00")
     assert p.field("points-preview").is_enabled()

@@ -36,7 +36,7 @@ def test_reminders_recheck_boundaries(app):
         set_clock(app, "26 14:00:00")
         scan()
         scan()
-        set_clock(app, "26 16:00:00")
+        set_clock(app, "27 16:00:00")
         scan()
         scan()
     assert payload(c.get(ROOT))["unread_count"] == 2

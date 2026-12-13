@@ -12,8 +12,8 @@ PASSWORD = "Test519!"
 _PASSWORD_HASH = generate_password_hash(PASSWORD)
 CLOCKS = {
     "D0": "24 08:00:00", "D1": "26 10:00:00", "D2": "26 11:59:50",
-    "D3": "26 14:08:00", "D4": "26 14:30:00", "D5": "26 16:00:00",
-    "D6": "26 16:10:00", "D7": "26 16:00:00", "L": "26 10:00:00",
+    "D3": "26 14:08:00", "D4": "26 14:30:00", "D5": "27 16:00:00",
+    "D6": "27 16:10:00", "D7": "27 16:00:00", "L": "26 10:00:00",
 }
 TITLES = {25: "社区服务", 26: "志愿服务培训", 27: "讲座交流会",
           28: "校友分享会", 29: "阅读沙龙"}
@@ -56,7 +56,7 @@ def add_activity(db, number=26, draft=False):
 
 def _participation(db, number, students, arrivals=0, settled=False):
     day = 25 if number == 25 else 26
-    credited = f"2026-12-{day} 16:05:00"
+    credited = f"2026-12-{day+1 if day==26 else day} 16:05:00"
     for index, student in enumerate(students):
         registration = db.execute("""
             INSERT INTO registrations(activity_id,student_id,registered_at)

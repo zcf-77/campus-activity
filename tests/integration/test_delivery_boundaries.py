@@ -75,7 +75,7 @@ def test_q097_full_and_time_reminders_are_delivered_once(app):
     payload(post(student, REG), 201)
     set_clock(app, "26 13:30:00")
     assert "即将签到" in page(admin, "/admin")
-    for time in ("26 14:00:00", "26 16:00:00"):
+    for time in ("26 14:00:00", "27 16:00:00"):
         set_clock(app, time)
         with app.app_context():
             scan()

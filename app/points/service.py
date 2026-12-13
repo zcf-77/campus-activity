@@ -1,6 +1,7 @@
 import sqlite3
 
 from app.activities.repository import mark_settled, owned
+from app.checkins.requests import deadline
 from app.common import clock, v2
 from app.common.errors import BusinessError
 from app.db import get_db, transaction
@@ -12,6 +13,11 @@ def mine(student_id: int) -> tuple[list[dict], int]:
     return records, sum(row["amount"] for row in records)
 
 
+def pending(db, aid):
+    return db.execute("""SELECT COUNT(*) FROM tickets WHERE activity_id=?
+                         AND kind='makeup' AND state IN ('pending','supplement')""", (aid,)).fetchone()[0]
+
+
 def _eligible(db, activity_id: int, owner_id: int, now: str) -> dict:
     activity = owned(db, activity_id, owner_id)
     if activity["status"] == "cancelled":
@@ -20,19 +26,23 @@ def _eligible(db, activity_id: int, owner_id: int, now: str) -> dict:
         raise BusinessError("SET01")
     if activity["status"] != "settled" and now < activity["end_at"]:
         raise BusinessError("SET02")
+    if activity["status"] != "settled" and (now < deadline(activity["end_at"]) or pending(db, activity_id)):
+        raise BusinessError("SET04")
     return activity
 
 
 def _result(db, activity: dict, replayed: bool) -> dict:
     members = repository.members(db, activity["id"], activity["status"] == "settled")
     for member in members:
-        member.pop("checkin_id")
         member.pop("student_id")
     manual = sum(m["method"] == "manual" for m in members)
     operator = db.execute("SELECT name FROM users WHERE id=?", (activity["settled_by"],)).fetchone()
     return {
         "activity_id": activity["id"],
         "status": activity["status"],
+        "version": activity["version"],
+        "eligible_at": deadline(activity["end_at"]),
+        "pending": 0,
         "count": len(members),
         "manual": manual, "onsite": len(members) - manual,
         "registered": activity["registered_count"],
@@ -65,6 +75,10 @@ def settle(activity_id: int, owner_id: int, body: dict) -> dict:
                     return {"activity_id": activity_id, "replayed": True}
                 current = _result(db, activity, False)
                 v2.verify(body.get("preview_token"), current)
+                db.execute("""INSERT INTO settlements(activity_id,operator_id,settled_at,source_version,
+                                  roster_digest,count,points,total) VALUES(?,?,?,?,?,?,?,?)""",
+                           (activity_id, owner_id, now, activity["version"], v2.digest(current["members"]),
+                            current["count"], current["points"], current["total"]))
                 for member in repository.members(db, activity_id, False):
                     repository.credit(db, member["checkin_id"], member["amount"], now)
                     v2.notify(db, "system", "积分到账",

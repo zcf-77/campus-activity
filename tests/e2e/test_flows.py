@@ -122,7 +122,7 @@ def end_to_end(p, app):
         assert len(code) == 6 and code.isdigit()
         student.driver.refresh()
         student.attend(code)
-        set_clock(app, "26 16:00:00")
+        set_clock(app, "27 16:00:00")
         p.driver.refresh()
         p.settle(1, 2)
         student.go("/me/points")
@@ -274,7 +274,7 @@ def empty(p, app):
     p.login("admin01")
     p.go("/admin/activities/27")
     p.settle(0, 0)
-    assert scalar(app, "SELECT settled_at FROM activities") == "2026-12-26 16:00:00"
+    assert scalar(app, "SELECT settled_at FROM activities") == "2026-12-27 16:00:00"
 
 
 def expired(p, app):
