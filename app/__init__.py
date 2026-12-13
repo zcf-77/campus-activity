@@ -69,6 +69,8 @@ def create_app(mode="demo", overrides=None):
     loads = app.json.loads
     app.json.loads = lambda s, **kw: loads(s, object_pairs_hook=_unique, **kw)
     db.init_app(app)
+    from app import settings
+    app.register_blueprint(settings.bp)
     app.register_blueprint(accounts.bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(activities.bp)

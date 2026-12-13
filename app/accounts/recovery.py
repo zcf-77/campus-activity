@@ -15,7 +15,8 @@ _mail={}
 
 
 def enabled():
-    return current_app.config.get("DEMO_INBOX",True)
+    row = get_db().execute("SELECT demo FROM system_settings WHERE id=1").fetchone()
+    return current_app.config.get("DEMO_INBOX",False) and (row is None or bool(row[0]))
 
 
 def ref():

@@ -28,7 +28,11 @@ def metrics(rows):
 def report(db, filters):
     if filters.keys() - {"from_date", "to_date", "college", "activity_id"}:
         raise BusinessError("REQ01")
-    start, end = dates(filters)
+    term = db.execute("SELECT term_start,term_end FROM system_settings WHERE id=1").fetchone()
+    if term and all(term) and not {"from_date", "to_date"} & filters.keys():
+        start, end = term
+    else:
+        start, end = dates(filters)
     selected, college = filters.get("activity_id", ""), filters.get("college", "")
     if not isinstance(college, str) or not isinstance(selected, (str, int)):
         raise BusinessError("REQ04")
@@ -66,7 +70,7 @@ def report(db, filters):
                   owned=group[0]["owner_id"] == g.user["id"], **metrics(group))
              for aid, group in groups.items()]
     scope = "全校" if school else "本人负责的活动" + ("及" + "、".join(sorted(allowed)) + "的参与记录" if allowed else "")
-    return dict(options=options, colleges=colleges, summary=metrics(hits), items=items, scope=scope)
+    return dict(start=start, end=end if end!="9999-12-31" else "", options=options, colleges=colleges, summary=metrics(hits), items=items, scope=scope)
 
 
 @bp.get("/admin/statistics")
@@ -86,7 +90,7 @@ def export_statistics():
         count = len(result["items"])
         if not count:
             raise BusinessError("EXP01")
-        state = ["statistics", data, result["scope"], result["items"], result["summary"]]
+        state = ["statistics", data, result["start"], result["end"], result["scope"], result["items"], result["summary"]]
         if request.path.endswith("-preview"):
             return ok(dict(count=count, filename="活动统计", activity_title=result["scope"],
                            preview_token=v2.preview(state)))

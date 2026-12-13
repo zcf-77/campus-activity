@@ -1,0 +1,58 @@
+{% extends 'activities/base.html' %}
+{% block title %}日志与设置{% endblock %}
+{% block scripts %}<script defer src="/static/js/settings.js"></script>{% endblock %}
+{% block content %}
+<h1 class="mb">日志与设置</h1>
+<section class="card">
+  <nav class="tabs mb" aria-label="系统管理">
+    {% for key,label in [('audit','操作日志'),('settings','系统设置'),('jobs','后台任务')] %}
+      <a class="btn {{ 'active' if tab==key }}" href="/admin/settings?tab={{ key }}"
+         {% if tab==key %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if tab=='audit' %}
+    <form class="row mb">
+      <input class="grow" name="q" value="{{ q }}" placeholder="搜索操作者、操作或对象编号" maxlength="100" aria-label="搜索日志">
+      <input type="date" name="date" value="{{ day }}" aria-label="操作日期">
+      <button class="s">查询</button><a class="btn t" href="/admin/settings">重置</a>
+    </form>
+    {% if records %}
+      <div class="tbl"><table>
+        <thead><tr><th>时间</th><th>操作者</th><th>操作</th><th>对象</th><th>结果</th></tr></thead>
+        <tbody>
+        {% set labels={'settings.update':'更新设置','job.retry':'重试任务','job.failed':'任务异常','job.done':'任务完成','update':'修改活动','publish':'发布活动','cancel':'取消活动','register':'报名','withdraw':'退出报名','queue.join':'加入候补','queue.hold':'递补留位','queue.confirmed':'确认递补','queue.left':'退出候补','queue.expired':'候补到期'} %}
+        {% for item in records %}
+          <tr>
+            <td>{{ item.created_at }}</td>
+            <td>{{ item.actor }}{% if item.actor_id %} #{{ item.actor_id }}{% endif %}</td>
+            <td>{{ labels.get(item.action,item.action) }}</td>
+            <td>{{ item.target_type }} #{{ item.target_id }}</td>
+            <td>{{ {'success':'成功','failure':'失败','failed':'失败'}.get(item.outcome,item.outcome) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {{ pager(page,pages,total) }}
+    {% else %}<p class="center">暂无符合条件的日志</p>{% endif %}
+  {% elif tab=='settings' %}
+    <form id="system-settings" data-version="{{ config_data.version }}">
+      <h2 class="mb">学期边界</h2>
+      <div class="row mb">
+        <label>开始日期<input type="date" name="term_start" value="{{ config_data.term_start }}" required></label>
+        <label>结束日期<input type="date" name="term_end" value="{{ config_data.term_end }}" required></label>
+      </div>
+      <label class="row mb"><input type="checkbox" name="demo" {% if config_data.demo %}checked{% endif %}>演示收件箱</label>
+      <button class="s">保存设置</button>
+    </form>
+  {% else %}
+    {% for job in jobs %}
+      <div class="row between">
+        <div class="grow"><h2>消息提醒与定时任务</h2><p>{{ job.run_at }}　已尝试 {{ job.attempts }} 次</p></div>
+        <span class="chip {{ 'red' if job.can_retry }}">{{ '执行超时' if job.can_retry and job.state=='running' else {'running':'执行中','failed':'执行失败','done':'已完成'}.get(job.state,'等待执行') }}</span>
+        {% if job.can_retry %}<button class="s" data-retry="{{ job.id }}">重试任务</button>{% endif %}
+      </div>
+    {% else %}<p class="center">暂无异常任务</p>{% endfor %}
+  {% endif %}
+  <p class="error" role="alert" id="settings-error"></p>
+</section>
+{% endblock %}

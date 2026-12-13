@@ -1,5 +1,4 @@
 import argparse
-import sqlite3
 import time
 from threading import Thread
 
@@ -12,7 +11,7 @@ def reminders(app):
         try:
             with app.app_context():
                 interval = scan()
-        except sqlite3.OperationalError:
+        except Exception:
             app.logger.exception("提醒扫描失败，稍后重试")
             interval = 5
         time.sleep(interval)

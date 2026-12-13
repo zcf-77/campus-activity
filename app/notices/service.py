@@ -85,6 +85,7 @@ def audience(db, data):
         if row["reg_end"] <= now():
             raise BusinessError("REG02")
         users = db.execute("""SELECT id FROM users WHERE enabled=1 AND (role='student' OR dual=1)
+            AND NOT EXISTS (SELECT 1 FROM preferences WHERE user_id=users.id AND channel='events' AND enabled=0)
             AND NOT EXISTS (SELECT 1 FROM registrations WHERE activity_id=? AND student_id=users.id
                             AND withdrawn_at IS NULL) ORDER BY id""", (aid,))
         return [r[0] for r in users if eligible(db, aid, r[0])], SCOPES[selected]

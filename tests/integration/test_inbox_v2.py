@@ -40,5 +40,7 @@ def test_reminders_recheck_boundaries(app):
         scan()
         scan()
     assert payload(c.get(ROOT))["unread_count"] == 2
-    assert scalar(app, "SELECT count(*) FROM notifications") == 2
+    assert scalar(app, "SELECT count(*) FROM notifications WHERE event_key NOT LIKE 'student-%'") == 2
+    for channel in ("start","checkin"):
+        assert scalar(app, f"SELECT count(*) FROM notifications WHERE event_key LIKE 'student-{channel}:%'") == 18
     assert app.test_cli_runner().invoke(args=["reminders", "--once"]).exit_code == 0

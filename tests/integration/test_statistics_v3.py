@@ -38,3 +38,19 @@ def test_statistics_scopes_and_deduplication(app):
         get_db().execute("INSERT INTO grants(user_id,capability,valid_from) VALUES(2,'school','2026-01-01')")
     payload(post(outsider, EXPORT, {"preview_token":token}), 409, "REV02")
     assert download(outsider, college="乙学院")[-1][2:] == (1, 1, 1, "100.0%", 2, 0, 2)
+
+
+def test_term_scope_filters_by_distinct_dates(app):
+    admin = client(app, "D6", "M1")
+    student = client(app)
+    with app.app_context():
+        get_db().execute("""INSERT INTO system_settings(id,term_start,term_end)
+                          VALUES(1,'2026-12-26','2026-12-27')
+                          ON CONFLICT(id) DO UPDATE SET term_start=excluded.term_start, term_end=excluded.term_end""")
+    assert download(admin)[-1][2:] == (30, 30, 28, "93.3%", 56, 0, 56)
+    assert download(admin, from_date="", to_date="")[-1][2:] == (31, 30, 29, "93.5%", 61, 0, 61)
+    page_html = page(student, "/me/points")
+    assert 'title="2026-12-26 至 2026-12-27"' in page_html
+    assert '本学期净额</small></a><div class="num">2</div>' in page_html
+    filtered = page(student, "/me/points?from_date=2026-12-26&to_date=2026-12-27")
+    assert "志愿服务培训" in filtered and "社区服务" not in filtered

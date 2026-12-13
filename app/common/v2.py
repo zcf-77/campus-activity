@@ -44,6 +44,13 @@ def notify(db, kind, title, body, ids, event_key, activity_id=None, sender_id=No
     row = db.execute("SELECT id FROM notifications WHERE event_key=?", (event_key,)).fetchone()
     if row:
         return row[0]
+    channel = {"credit":"credit","full":"full","pending":"settle","checkin-open":"start",
+               "student-checkin":"checkin","student-deadline":"deadline","student-start":"start"}.get(event_key.split(":")[0])
+    if event_key.startswith("ticket:alert:"):
+        channel = "review"
+    if channel:
+        muted = {r[0] for r in db.execute("SELECT user_id FROM preferences WHERE channel=? AND enabled=0",(channel,))}
+        ids = [uid for uid in ids if uid not in muted]
     nid = db.execute("""INSERT INTO notifications(kind,title,body,event_key,activity_id,sender_id,scope,sent_at)
                         VALUES(?,?,?,?,?,?,?,?)""",
                      (kind, title, body, event_key, activity_id, sender_id, scope, clock.now())).lastrowid

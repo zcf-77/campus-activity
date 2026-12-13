@@ -5,7 +5,7 @@
 <section class="hero">
   <div class="row overview center">
     <div style="flex:1"><small>累计积分</small><div class="num" data-testid="points-total">{{ total }}</div></div>
-    <div style="flex:1"><small>本学期净额</small><div class="num">{{ semester }}</div></div>
+    <div style="flex:1"><a href="{{ url_for('points.mine',from_date=term_start,to_date=term_end) }}" title="{{ term_start }} 至 {{ term_end }}"><small>本学期净额</small></a><div class="num">{{ semester }}</div></div>
     <div style="flex:1"><small>获分活动数</small><div class="num">{{ earned_count }}</div></div>
   </div>
 </section>

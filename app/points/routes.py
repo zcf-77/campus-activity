@@ -1,3 +1,4 @@
+from app.db import get_db
 from flask import g, render_template, request
 
 from app.common import clock
@@ -25,9 +26,10 @@ def mine():
     now = clock.now()
     year = int(now[:4])
     cutoff = max(day for y in (year-1, year) for day in (f"{y}-02-01", f"{y}-09-01") if day <= now)
-    semester = sum(r["amount"] for r in records if r["credited_at"] >= cutoff)
+    term = get_db().execute("SELECT term_start,term_end FROM system_settings WHERE id=1").fetchone()
+    term_start, term_end = tuple(term) if term and all(term) else (cutoff, now[:10])
+    semester = sum(r["amount"] for r in records if term_start <= r["credited_at"][:10] <= term_end)
     from app.checkins.requests import deadline, outstanding
-    from app.db import get_db
     balances = {}
     for row in records:
         aid = row["activity_id"]
@@ -39,7 +41,8 @@ def mine():
         row["due_at"] = deadline(row["credited_at"], 7)
         row["submitted"] = bool(outstanding(get_db(), row["registration_id"], "appeal"))
     return render_template("points/mine.html", records=result["activities"], total=total, has_history=bool(records),
-                           semester=semester, earned_count=sum(v > 0 for v in balances.values()), server_now=now,
+                           semester=semester, term_start=term_start, term_end=term_end,
+                           earned_count=sum(v > 0 for v in balances.values()), server_now=now,
                            page=result["page"], pages=result["pages"])
 
 

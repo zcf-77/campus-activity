@@ -8,8 +8,8 @@
 </div>
 <section class="card mb">
   <form class="row mb">
-    <label>开始日期<input type="date" name="from_date" value="{{ request.args.from_date }}"></label>
-    <label>至<input type="date" name="to_date" value="{{ request.args.to_date }}"></label>
+    <label>开始日期<input type="date" name="from_date" value="{{ start }}"></label>
+    <label>至<input type="date" name="to_date" value="{{ end }}"></label>
     <label>参与学院<select name="college">
       <option value="">全部学院</option>
       {% for name in colleges %}<option {% if name==request.args.college %}selected{% endif %}>{{ name }}</option>{% endfor %}

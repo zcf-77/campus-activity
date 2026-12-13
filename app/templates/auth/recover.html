@@ -7,7 +7,7 @@
 {% if mail %}
 <label>验证方式<select name="channel"><option value="email">已绑定邮箱</option><option value="mobile">已绑定手机</option></select></label>
 <div class="row mt"><button id="send">获取验证码</button><button id="mail">演示收件箱</button></div>
-{% endif %}
+{% else %}<p>演示收件箱已关闭，请提交人工找回申请。</p>{% endif %}
 <p id="info" aria-live="polite"></p>
 <div id="verification" hidden>
 <label>验证码<input inputmode="numeric" maxlength="6" autocomplete="one-time-code" name="code"></label>
