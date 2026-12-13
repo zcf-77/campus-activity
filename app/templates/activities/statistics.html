@@ -1,0 +1,57 @@
+{% extends "activities/base.html" %}
+{% block title %}数据统计{% endblock %}
+{% block scripts %}<script defer src="/static/js/statistics.js"></script>{% endblock %}
+{% block content %}
+<div class="row between mb">
+  <h1>数据统计</h1>
+  {% if items %}<button id="export-statistics">导出统计</button>{% endif %}
+</div>
+<section class="card mb">
+  <form class="row mb">
+    <label>开始日期<input type="date" name="from_date" value="{{ request.args.from_date }}"></label>
+    <label>至<input type="date" name="to_date" value="{{ request.args.to_date }}"></label>
+    <label>参与学院<select name="college">
+      <option value="">全部学院</option>
+      {% for name in colleges %}<option {% if name==request.args.college %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label class="grow">活动<select name="activity_id">
+      <option value="">全部活动</option>
+      {% for id,title in options.items() %}<option value="{{ id }}" {% if id==request.args.activity_id %}selected{% endif %}>{{ title }} · #{{ id }}</option>{% endfor %}
+    </select></label>
+    <button class="s">查询</button><a class="btn t" href="/admin/statistics">重置</a>
+  </form>
+  <small>统计范围　{{ scope }} · 按活动开始日筛选</small>
+</section>
+{% if items %}
+<section class="row mb">
+  {% for label,value,note in [
+    ('参与人次',summary.count,items|length|string ~ ' 场活动的有效报名，不含退出、取消和候补'),
+    ('去重人数',summary.people,'每名学生跨场次只计一次'),
+    ('签到率',summary.rate,summary.checked|string ~ ' 人次到场 / ' ~ summary.count|string ~ ' 人次报名，含补签'),
+    ('净积分',summary.net,'原发 ' ~ summary.original|string ~ ' 分，调整 ' ~ summary.changes|string ~ ' 分')] %}
+    <details class="card grow">
+      <summary>{{ label }}　<strong>{{ value }}</strong></summary>
+      <p>{{ note }}</p>
+    </details>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2 class="mb">活动明细</h2>
+  <div style="overflow:auto">
+    <table>
+      <thead><tr><th>活动</th><th>开始日</th><th>报名</th><th>到场</th><th>签到率</th><th>原发</th><th>调整</th><th>净积分</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td data-k="活动">{% if item.owned %}<a href="/admin/activities/{{ item.id }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</td>
+          {% for key, label in [('day','开始日'),('count','报名'),('checked','到场'),('rate','签到率'),('original','原发'),('changes','调整'),('net','净积分')] %}
+          <td data-k="{{ label }}">{{ item[key] }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}<p class="card center">当前范围暂无活动</p>{% endif %}
+{% endblock %}

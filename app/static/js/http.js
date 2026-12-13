@@ -74,7 +74,7 @@ document.addEventListener("submit", (event) => {
 
 async function downloadExport(path, params) {
   const state = await apiRequest(path + "-preview", params);
-  const name = params.type === "roster" ? "报名名单" : "积分明细";
+  const name = state.filename || (params.type === "roster" ? "报名名单" : "积分明细");
   const dialog = document.createElement("dialog");
   dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><div class="row"><button class="t" value="cancel" autofocus>取消</button><button value="ok">确认导出</button></div></form>';
   dialog.querySelector("h2").textContent = "导出" + name;
