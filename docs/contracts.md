@@ -1,4 +1,4 @@
-# V2.0 页面、接口与数据约束
+# V3.0 页面、接口与数据约束
 
 ## 请求规则
 
@@ -8,10 +8,11 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 
 ## 共用入口
 
+- /register 注册学生或活动管理员，POST /api/auth/register 接收身份、编号、资料和密码。/recover 提供演示验证码和人工恢复两条路径。/choose 仅供已有双身份的账号切换。
 - GET / 按身份跳转。GET、POST /login 读取或提交账号密码，POST /logout 退出。学生进入 /home，管理员进入 /admin。
-- GET /me/profile 查看个人中心。PATCH /api/me/profile 提交 version 及联系方式或管理员时间提醒偏好。GET、POST、DELETE /api/me/avatar 读取、上传、移除头像。
+- GET /me/profile 或 /admin/profile 查看个人中心。PATCH /api/me/profile 携带 version 更新资料，修改登录标识需当前密码。PATCH /api/me/preferences 保存可选提醒。GET、POST、DELETE /api/me/avatar 读取、上传、移除头像。
 - POST /api/me/password 修改密码。临时口令有效期为 24 小时，首次登录须设置新密码，修改完成后重新登录。常规改密还需提供当前密码。
-- GET /api/me/messages 获取本人收件箱，GET /api/me/messages/{id} 查看消息，POST 其 /read 标记已读。POST /api/me/messages/read-all 携带 through_id，仅处理已展示范围内的消息。
+- GET /api/me/messages 获取本人收件箱，GET /api/me/messages/{id} 查看消息，POST 其 /read 标记已读。POST /api/me/messages/read-all 携带 through_id 和可选 kind，仅处理已展示范围内的消息。
 
 ## 学生
 
@@ -19,12 +20,13 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 
 - POST /registration-preview 获取 conflicts 和 preview_token。POST /registrations 提交预览凭证，重叠时还需 confirmed=true。时间首尾相接不冲突。
 - POST /registrations/{rid}/withdraw 按报名批次退出。退出后名额释放，重新报名使用新编号。调整影响下的特殊退出权只属于原有效批次。
+- POST /waitlist 排队，GET /waitlist/me 看状态，POST /waitlist/{wid}/confirm 或 /leave 确认或离开。候补按序留位，确认时限取 15 分钟与报名截止时间中更早的一个。
 - POST /checkins 接收六位数字字符串 checkin_code，保留前导零。本人签到和补签共用一条记录。
 - GET /cover 读取有权查看的活动封面。草稿只对创建者可见。
 
 ## 管理员
 
-工作台 /admin。活动管理 /admin/activities 下有 /new、/{id} 和 /{id}/edit。POST /api/admin/activities/preview 核对安排及影响人数，POST /admin/activities 或 /admin/activities/{id} 以表单提交。以下接口以 /api/admin/activities/{id} 为前缀，限创建者。
+工作台 /admin。活动管理 /admin/activities 下有 /new、/{id} 和 /{id}/edit。POST /api/admin/activities/preview 核对安排及影响人数，POST /admin/activities 或 /admin/activities/{id} 以表单提交。以下接口以 /api/admin/activities/{id} 为前缀，默认由当前负责人操作，协作者只可办理授权任务。
 
 - DELETE 当前资源仅删除草稿。POST /cancel-preview、/cancel 预览和取消活动，保留参与记录并通知有效报名者。
 - GET /attendance 查看名单，full_screen=1 排除成员信息。GET /code 在签到截止前返回本场码。POST /checkins 携带 registration_id、reason 人工补签。
@@ -33,10 +35,17 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 
 签到管理 /admin/attendance，通知管理 /admin/notices，积分管理 /admin/settlements，学生管理 /admin/students。活动通知和校园公告分别按活动归属和 campus_publish 授权决定范围。POST /api/admin/notices/preview 核对接收快照，POST /api/admin/notices 发送，GET /api/admin/notices/{id} 核对记录。
 
-学生管理要求 student_manage 授权。/api/admin/students 支持 POST 建档，下级 /{id} 支持 GET、PATCH。POST /{id}/status-preview、/{id}/status、/{id}/reset-password 分别核对影响、切换状态和重置密码。GET /template 下载模板，POST /import-preview、/import 两步导入同一份工作簿。
+学生管理按 student_manage 或学院范围授权。/api/admin/students 支持 POST 建档，下级 /{id} 支持 GET、PATCH。POST /{id}/status-preview、/{id}/status、/{id}/reset-password 分别核对影响、切换状态和重置密码。GET /template 下载模板，POST /import-preview、/import 两步导入同一份工作簿。
+
+## V3.0 业务衔接
+
+- 通知管理支持活动、学院与全校范围。/api/admin/notices 下的 /audience 计算受众，/drafts 存稿，/{id}/remind 与 /{id}/withdraw 处理提醒和撤回。定时发送重新核对收件人和授权，范围改变转待复核。
+- /me/tickets 汇总个人申请，/admin/reviews 处理有权办理的工单。待审、待补充的补签单都会阻止结算。活动结束满 24 小时后才能结算。积分申诉窗口为相应到账或结算后的 7 天，差额另记流水。
+- /admin/units 维护组织，/admin/admins 管理授权。/admin/statistics 按授权范围统计，/admin/settings 管理学期、演示收件箱及异常任务。运行时路由可通过 `python -m flask --app app:create_app routes` 查询。
+- 使用请求回执的操作按原键查询。登录、注册、找回和部分资料设置由独立校验规则保护，不保证所有写请求都能从回执接口查询。
 
 ## 数据约束
 
-北京时间按开始时刻包含、结束时刻排除计算。有效报名以 withdrawn_at 为空判断，活动取消后保留历史。数据库以部分唯一索引防止重复占位，以签到记录和积分记录的唯一外键防止重复入账。完整定义见 [schema.sql](../database/schema.sql)。
+北京时间按开始时刻包含、结束时刻排除计算。有效报名以 withdrawn_at 为空判断，活动取消后保留历史。数据库以部分唯一索引防止重复占位，以签到记录和积分记录的唯一外键防止重复入账。[schema.sql](../database/schema.sql) 是迁移起点。[v3.sql](../database/v3.sql) 增补旧表，模块由 [migrations.py](../app/migrations.py) 按顺序安装。credit_ledger 将历史签到积分与调整合并查询。
 
 单次请求上限 6 MiB，非 multipart 请求上限 128 KiB，头像及封面仅接收 JPEG、PNG，文件最多 5,000,000 字节。学生导入 xlsx 上限 2 MiB、500 条。图片归属和数据库均按运行环境隔离。
