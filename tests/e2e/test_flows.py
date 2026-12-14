@@ -46,9 +46,11 @@ class Page:
         self.go("/login")
         self.field("auth-account").send_keys(account)
         self.field("auth-password").send_keys(password)
-        submit = self.field("auth-submit")
-        submit.click()
-        self.wait.until(ec.staleness_of(submit))
+        document_start = self.driver.execute_script("return performance.timeOrigin")
+        self.click("auth-submit")
+        self.wait.until(lambda d: d.execute_script(
+            "return performance.timeOrigin !== arguments[0] && document.readyState === 'complete'",
+            document_start))
         if password == PASSWORD:
             path = "/admin" if account.startswith("admin") else "/home"
             self.wait.until(ec.url_to_be(self.origin + path))
