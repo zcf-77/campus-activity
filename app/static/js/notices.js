@@ -79,7 +79,10 @@
       previewButton.disabled=!r.count;
     } catch(e){if(seq===sequence)count.textContent=e.message;}
   }
-  form.addEventListener("input",e=>{if(!["body","title"].includes(e.target.name))recount();});
+  form.addEventListener("change",e=>{if(e.target.matches("select"))recount();});
+  form.addEventListener("input",e=>{
+    if(orgFields.includes(e.target.name)||e.target.name==="students")recount();
+  });
   document.getElementById("new-notice").onclick = () => {
     form.reset(); draftId=parent=null; fields.kind.disabled=false;fields.activity_id.disabled=false;
     open();recount();
