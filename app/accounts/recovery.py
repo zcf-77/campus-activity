@@ -71,6 +71,8 @@ def public_mail():
 @bp.post("/api/recovery/verify")
 def public_verify():
     data=request.get_json()
+    if set(data)!={"challenge_id","code"}:
+        raise BusinessError("REQ01")
     box=ref()
     with transaction() as db:
         row=db.execute("""SELECT * FROM challenges WHERE session_ref=? AND id=? AND status='issued'
@@ -91,6 +93,8 @@ def public_verify():
 @bp.post("/api/recovery/reset")
 def public_reset():
     data=request.get_json()
+    if set(data)!={"token","new_password","confirm_password"}:
+        raise BusinessError("REQ01")
     new=data.get("new_password")
     if not isinstance(new,str) or not new.strip() or not 12<=len(new)<=64 or new!=data.get("confirm_password"):
         raise BusinessError("USR02")

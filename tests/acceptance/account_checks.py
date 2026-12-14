@@ -144,7 +144,7 @@ def test_q036(app):
     set_clock(app,"24 08:14:59")
     r=login(c,"stu01")
     payload(r,429,"AUTH08")
-    assert r.json["message"]
+    assert "2026-12-24 08:15:00" in r.json["message"]
     set_clock(app,"24 08:15:00")
     assert payload(login(c,"stu01"))["next"]=="/home"
 
@@ -201,6 +201,8 @@ def test_q029(app):
     with ThreadPoolExecutor(2) as pool:
         approved,rejected=pool.map(compete,[(a,"approve"),(b,"reject")])
     assert sorted([approved.status_code,rejected.status_code])==[200,409]
+    conflict = approved if approved.status_code==409 else rejected
+    assert "刷新" in conflict.json["message"]
     is_approved=approved.status_code==200
     assert scalar(app,f"SELECT state FROM tickets WHERE id={tid}")==("approved" if is_approved else "rejected")
     assert scalar(app,f"SELECT count(*) FROM grants WHERE user_id={uid} AND scope='法学院'")==int(is_approved)
@@ -255,13 +257,14 @@ def test_q024(app):
     college=payload(create("college","甲院"))["id"]
     other=payload(create("college","乙院"))["id"]
     major=payload(create("major","甲专业",college))["id"]
-    payload(create("grade","2025",major),422,"USR01")
-    group=payload(create("class","一班",major))["id"]
+    grade=payload(create("grade","2025",major))["id"]
+    group=payload(create("class","一班",grade))["id"]
     page=guest(app).get("/register")
     assert page.status_code==200 and 'name="entry_year"' in page.text
     rows=json.loads(re.search(r'<script id="units" type="application/json">(.*?)</script>',page.text,re.S)[1])
     assert [v["id"] for v in rows if v["kind"]=="major" and v["parent_id"]==college]==[major]
-    assert [v["id"] for v in rows if v["kind"]=="class" and v["parent_id"]==major]==[group]
+    assert [v["id"] for v in rows if v["kind"]=="grade" and v["parent_id"]==major]==[grade]
+    assert [v["id"] for v in rows if v["kind"]=="class" and v["parent_id"]==grade]==[group]
     assert not any(v["parent_id"]==other and v["id"]==major for v in rows)
 
 

@@ -1,6 +1,6 @@
 <div class="row between"><h2>基本资料</h2><button id="edit-info" class="t">编辑</button></div>
 {% set fields=[('name','姓名'),('identifier','工号' if admin else '学号'),('gender','性别')]+([('department','所属部门'),('job','职务')] if admin else [('college','学院'),('major','专业'),('entry_year','入学年份'),('class_name','班级')])+[('intro','个人简介')] %}
-{% set lists={'department':'departments','college':'colleges','major':'majors','class_name':'classes'} %}
+{% set lists={'department':'departments','college':'colleges','major':'majors','entry_year':'grades','class_name':'classes'} %}
 <div id="read-info">
 {% for key,label in fields %}
 <div class="list"><span class="grow">{{ label }}</span><span style="max-width:65%;overflow-wrap:anywhere">{{ (person.account if key=='identifier' else person[key]) or '未填写' }}</span></div>

@@ -57,7 +57,7 @@ def create(rows, fingerprint, batch=False):
                 no = row["student_no"]
                 if db.execute("SELECT 1 FROM users WHERE account=? OR student_no=?", (no, no)).fetchone():
                     raise BusinessError("USR03", {"student_no": f"学号 {no} 已存在"})
-                unique(db, {"account": no})
+                unique(db, {"account": no, "email":row.get("email")})
                 authorize(row["college"])
                 uid = db.execute("""
                     INSERT INTO users(account,student_no,name,college,major,class_name,role,
@@ -65,7 +65,7 @@ def create(rows, fingerprint, batch=False):
                     VALUES(?,?,?,?,?,?,'student',?,1,?)
                 """, (no, no, row["name"], row["college"], row["major"], row["class_name"],
                       digest, until)).lastrowid
-                db.execute("UPDATE users SET entry_year=? WHERE id=?", (row.get("entry_year"),uid))
+                db.execute("UPDATE users SET entry_year=?,email=? WHERE id=?", (row.get("entry_year"),row.get("email"),uid))
                 reindex(db,uid)
                 ids.append(uid)
                 audit(db, "student_create", "user", uid)

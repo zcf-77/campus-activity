@@ -18,17 +18,30 @@ def key(value):
     return sha256(value.encode()).hexdigest()
 
 
+def limited(code, stamp):
+    retry = (stamp + timedelta(minutes=15)).isoformat(" ")
+    error = BusinessError(code, {"retry_at": retry})
+    error.message = f"登录失败次数过多，请于 {retry} 重试"
+    return error
+
+
 def sign_in(account, valid, uid):
     source = key(request.remote_addr+"|"+account.strip().casefold())
     device = request.user_agent.string[:150]
+    window = timedelta(minutes=15)
     with transaction() as db:
-        count = db.execute("""SELECT count(*) FROM login_events WHERE source_key=? AND result='failed'
-              AND occurred_at>? AND id>COALESCE((SELECT max(id) FROM login_events
-               WHERE source_key=? AND result='ok'),0)""",(source,after(-900),source)).fetchone()[0]
-        if count>=5:
-            raise BusinessError("AUTH08")
+        stamp = datetime.fromisoformat(now())
+        failures = [datetime.fromisoformat(r[0]) for r in db.execute("""
+            SELECT occurred_at FROM login_events WHERE source_key=? AND result='failed'
+            AND id>COALESCE((SELECT max(id) FROM login_events WHERE source_key=? AND result='ok'),0)
+            ORDER BY id DESC LIMIT 5""", (source,source))]
+        if len(failures) == 5 and failures[0]-failures[-1] < window and stamp < failures[0]+window:
+            raise limited("AUTH08", failures[0])
         db.execute("INSERT INTO login_events(user_id,source_key,device,result,occurred_at) VALUES(?,?,?,?,?)",
-                   (uid,source,device,"ok" if valid else "failed",now()))
+                   (uid,source,device,
+                    "ok" if valid else "failed",stamp.isoformat(" ")))
+    if not valid and len(failures) >= 4 and stamp-failures[3] < window:
+        raise limited("AUTH02", stamp)
 
 
 def start(uid,version):

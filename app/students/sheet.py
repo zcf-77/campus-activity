@@ -4,13 +4,14 @@ from zipfile import BadZipFile, ZipFile
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from app.accounts.enroll import validate as validate_profile
 from app.common.errors import BusinessError
 from app.common.v2 import digest, preview, verify
 from app.db import get_db
 from . import service
 from .repository import IDENTITY
 
-TITLES = ("学号", "姓名", "学院", "专业", "班级", "入学年份")
+TITLES = ("学号", "姓名", "学院", "专业", "班级", "入学年份", "邮箱")
 
 
 def template():
@@ -18,7 +19,7 @@ def template():
     sheet = book.active
     sheet.title = "学生档案"
     sheet.append(TITLES)
-    for col in "ABCDEF":
+    for col in "ABCDEFG":
         sheet.column_dimensions[col].width = 23
         sheet.column_dimensions[col].number_format = "@"
     sheet.freeze_panes = "A2"
@@ -40,7 +41,8 @@ def read_sheet(raw):
         sheet = book.worksheets[0]
         sheet.reset_dimensions()
         rows = sheet.iter_rows()
-        if tuple(c.value for c in next(rows, ())) not in (TITLES,TITLES[:-1]):
+        titles = tuple(c.value for c in next(rows, ()))
+        if titles not in (TITLES,TITLES[:6],TITLES[:5]):
             raise BusinessError("USR04", {"file": "表头与模板不一致"})
         entries = []
         for number, cells in enumerate(rows, 2):
@@ -48,6 +50,8 @@ def read_sheet(raw):
                 continue
             if len(entries) >= 500:
                 raise BusinessError("USR04", {"file": "最多导入 500 条数据"})
+            if len(cells)>len(titles):
+                raise BusinessError("USR04",{"file":f"第 {number} 行超出表头列数"})
             entries.append((number, cells))
         if not entries:
             raise BusinessError("USR04", {"file": "没有可导入的数据"})
@@ -74,16 +78,20 @@ def parse(file, token=None):
     db = get_db()
     for number, cells in entries:
         try:
-            if len(cells) > 6 or any(c.value is not None and c.data_type not in ("s", "inlineStr") for c in cells):
+            if any(c.value is not None and c.data_type not in ("s", "inlineStr") for c in cells):
                 raise BusinessError("USR04", {"row": "请使用纯文本，不支持数字或公式"})
             row = service.validate(dict(zip(IDENTITY, (c.value for c in cells))))
-            no = row["student_no"]
+            if len(cells)==7 and cells[6].value:
+                row.update(validate_profile({"email":cells[6].value},"student",partial=True))
+            fields = {"account":row["student_no"],"email":row.get("email")}
             if token is None:
-                service.unique(db, {"account":no})
-            no = no.casefold()
-            if no in seen:
-                raise BusinessError("USR04", {"student_no": f"与第 {seen[no]} 行重复"})
-            seen[no] = number
+                service.unique(db,fields)
+            for key, value in fields.items():
+                if value:
+                    norm=value.casefold()
+                    if norm in seen:
+                        raise BusinessError("USR04", {key: f"与第 {seen[norm]} 行重复"})
+                    seen[norm]=number
             rows.append(row)
         except BusinessError as exc:
             field, message = next(iter(exc.errors.items()), ("row", exc.message))

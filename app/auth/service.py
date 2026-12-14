@@ -76,5 +76,6 @@ def change_password(data):
         """, (digest, row["id"], session["session_version"], now()))
         if not result.rowcount:
             raise BusinessError("AUTH01")
+        db.execute("UPDATE challenges SET status='expired' WHERE user_id=?", (row["id"],))
         audit(db, "password_change", "user", row["id"])
     session.clear()

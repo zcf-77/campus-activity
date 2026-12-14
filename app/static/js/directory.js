@@ -1,6 +1,6 @@
 (() => {
   const units=JSON.parse(document.getElementById("units").textContent);
-  const fill=(id,rows)=>document.getElementById(id).replaceChildren(...rows.map(u=>new Option(u.name,u.name)));
+  const fill=(id,rows)=>document.getElementById(id).replaceChildren(...rows.map(u=>new Option(u.aliases?u.name+"（原 "+u.aliases+"）":u.name,u.name)));
   const find=name=>document.querySelector("input[name="+name+"]");
   fill("colleges",units.filter(u=>u.kind==="college"));
   fill("departments",units.filter(u=>["department","college"].includes(u.kind)));
@@ -10,10 +10,16 @@
     const majors=units.filter(u=>u.kind==="major" && u.parent_id===college?.id);
     fill("majors",majors);
     let major=majors.find(u=>u.name===find("major").value);
-    fill("classes",units.filter(u=>u.kind==="class" && u.parent_id===major?.id));
+    const grades=units.filter(u=>u.kind==="grade" && u.parent_id===major?.id);
+    fill("grades",grades);
+    const year=find("entry_year").value;
+    const grade=grades.find(u=>u.name===year);
+    fill("classes",units.filter(u=>u.kind==="class" && (grade ? u.parent_id===grade.id :
+      !grades.length && year && u.parent_id===major?.id)));
   }
   for (const key of ["college","major","entry_year"]) find(key).oninput=()=>{
     if(key==="college") find("major").value="";
+    if(key!=="entry_year") find("entry_year").value="";
     find("class_name").value="";
     sync();
   };

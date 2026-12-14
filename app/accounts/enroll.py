@@ -16,12 +16,16 @@ ADMIN = {"department","job"}
 
 def directory():
     return [dict(r) for r in get_db().execute(
-        "SELECT id,name,parent_id,kind FROM units WHERE enabled=1 ORDER BY id")]
+        """SELECT id,name,parent_id,kind,
+           coalesce((SELECT group_concat(old_name,'、') FROM unit_aliases WHERE unit_id=units.id),'') aliases
+           FROM units WHERE enabled=1 ORDER BY id""")]
 
 
 def validate(row, role, partial=False):
     required = BASIC | (STUDENT if role == "student" else ADMIN)
-    if not partial and not required <= row.keys() or row.keys() - required - {"gender","intro"}:
+    if not partial and not required <= row.keys():
+        raise BusinessError("USR01", {k:"请填写此项" for k in sorted(required-row.keys())})
+    if row.keys() - required - {"gender","intro"}:
         raise BusinessError("REQ01")
     result = {}
     for key,value in row.items():

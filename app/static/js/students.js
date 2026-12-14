@@ -157,7 +157,7 @@
         batch.querySelector(".s").textContent = "确认导入";
         summary.replaceChildren();
         add(summary,"共 " + result.count + " 人，请在 10 分钟内核对并确认。");
-        result.items.forEach(row => add(summary,[row.student_no,row.name,row.college,row.major,row.class_name].join(" · ")));
+        result.items.forEach(row => add(summary,[row.student_no,row.name,row.college,row.major,row.class_name,row.entry_year,row.email].filter(Boolean).join(" · ")));
       } else {
         data.set("preview_token",token);
         const result = await apiRequest(root + "/import",data);

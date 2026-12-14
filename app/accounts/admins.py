@@ -120,9 +120,12 @@ def status(id):
             raise BusinessError("AUTH03")
         if not data["enabled"]:
             protect_system(db,id)
-        if not data["enabled"] and (db.execute("SELECT 1 FROM activities WHERE owner_id=? AND status IN ('draft','published')",(id,)).fetchone()
-                or db.execute("SELECT 1 FROM tickets WHERE assignee_id=? AND state IN ('pending','supplement')",(id,)).fetchone()):
-            raise BusinessError("REV01",{"owner":"请先移交草稿、活动与待办"})
+            pending = ["活动 #"+str(r[0]) for r in db.execute(
+                "SELECT id FROM activities WHERE owner_id=? AND status IN ('draft','published')",(id,))]
+            pending.extend("申请 #"+str(r[0]) for r in db.execute(
+                "SELECT id FROM tickets WHERE assignee_id=? AND state IN ('pending','supplement')",(id,)))
+            if pending:
+                raise BusinessError("REV01",{"owner":"请先移交或办结" + "、".join(pending)})
         if not db.execute("""UPDATE users SET enabled=?,version=version+1,session_version=session_version+1
                           WHERE id=? AND role='admin' AND version=?""",(data["enabled"],id,data.get("version"))).rowcount:
             raise BusinessError("REV01")
