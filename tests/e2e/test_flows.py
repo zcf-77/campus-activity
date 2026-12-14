@@ -46,7 +46,9 @@ class Page:
         self.go("/login")
         self.field("auth-account").send_keys(account)
         self.field("auth-password").send_keys(password)
-        self.click("auth-submit")
+        submit = self.field("auth-submit")
+        submit.click()
+        self.wait.until(ec.staleness_of(submit))
         if password == PASSWORD:
             path = "/admin" if account.startswith("admin") else "/home"
             self.wait.until(ec.url_to_be(self.origin + path))
@@ -116,15 +118,18 @@ def end_to_end(p, app):
         student.click("registrations-submit")
         student.contains("registrations-remaining", "29 / 30")
         set_clock(app, "26 14:08:00")
-        p.driver.refresh()
+        p.login("admin01")
+        p.go(f"/admin/activities/{number}")
         p.click("checkins-display")
         code = p.field("checkins-current").text.strip()
         assert len(code) == 6 and code.isdigit()
         student.driver.refresh()
         student.attend(code)
         set_clock(app, "27 16:00:00")
-        p.driver.refresh()
+        p.login("admin01")
+        p.go(f"/admin/activities/{number}")
         p.settle(1, 2)
+        student.login("stu01")
         student.go("/me/points")
         assert student.field("points-total").text == "2"
         assert scalar(app, "SELECT count(*) FROM point_records") == 1
