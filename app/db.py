@@ -65,21 +65,15 @@ def init_app(app):
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     with app.app_context():
         db = get_db()
-        upgrading = db.execute("PRAGMA user_version").fetchone()[0] < 2
-        initial = upgrade(db)
+        upgrade(db)
         if app.config["MODE"] == "demo":
             with transaction():
                 if not db.execute("SELECT 1 FROM users LIMIT 1").fetchone():
                     seed_demo(db)
-                    initial = True
-                    upgrading = True
-                if initial and not db.execute("SELECT 1 FROM grants WHERE capability='system'").fetchone():
                     from .common.clock import now
                     db.executemany("""INSERT INTO grants(user_id,capability,valid_from)
                         SELECT id,?,? FROM users WHERE account='admin01' AND role='admin'""",
                                    [(p, now()) for p in ("school", "system")])
-                if upgrading:
-                    from .common.clock import now
                     db.executemany("""INSERT OR IGNORE INTO admin_grants SELECT id,?,? FROM users
                                       WHERE account='admin01' AND role='admin'""",
                                    [(p, now()) for p in ("student_manage", "campus_publish")])
