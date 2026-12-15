@@ -46,10 +46,11 @@ def report(db, filters):
                    sum(CASE WHEN kind='adjustment' THEN amount ELSE 0 END) changes
             FROM credit_ledger GROUP BY activity_id,student_id
         )
-        SELECT a.id,a.owner_id,a.title,a.start_at,r.student_id,coalesce(u.college,'') college,
+        SELECT a.id,a.owner_id,a.title,a.start_at,r.student_id,coalesce(snap.college,u.college,'') college,
                c.id IS NOT NULL checked,coalesce(t.original,0) original,coalesce(t.changes,0) changes
         FROM activities a
         LEFT JOIN registrations r ON r.activity_id=a.id AND r.withdrawn_at IS NULL
+        LEFT JOIN registration_snapshots snap ON snap.registration_id=r.id
         LEFT JOIN users u ON u.id=r.student_id
         LEFT JOIN checkins c ON c.registration_id=r.id
         LEFT JOIN totals t ON t.activity_id=a.id AND t.student_id=r.student_id
