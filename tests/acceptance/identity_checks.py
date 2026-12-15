@@ -185,20 +185,61 @@ def test_q036_browser(app,live,browser):
     p=Page(browser,live)
     p.go("/login")
     p.field("auth-account").send_keys("stu01")
+    def submit():
+        start = browser.execute_script("return performance.timeOrigin")
+        p.click("auth-submit")
+        p.wait.until(lambda d:d.execute_script(
+            "return performance.timeOrigin !== arguments[0] && document.readyState === 'complete'", start))
+
     for second in (0,7,21,39,55):
         set_clock(app,f"24 08:00:{second:02d}")
         p.field("auth-password").send_keys("wrong")
-        p.click("auth-submit")
+        submit()
         if second<55:
             p.contains("auth-error","错误")
     p.contains("auth-error","2026-12-24 08:15:55")
     assert scalar(app,"SELECT count(*) FROM login_events WHERE result='failed'")==5
     set_clock(app,"24 08:15:54")
     p.field("auth-password").send_keys("Test519!")
-    p.click("auth-submit")
+    submit()
     p.contains("auth-error","2026-12-24 08:15:55")
     assert not scalar(app,"SELECT count(*) FROM sessions")
     set_clock(app,"24 08:15:55")
     p.field("auth-password").send_keys("Test519!")
-    p.click("auth-submit")
+    submit()
     p.wait.until(lambda d:d.current_url==live+"/home")
+
+
+def test_q005_focus(app,live,browser):
+    load_snapshot(app,"D0")
+    p=Page(browser,live)
+    def fill(name,value):
+        field=p.find(f"#register [name={name}]")
+        field.clear()
+        if value:
+            field.send_keys(value)
+    def invalid(name):
+        p.find("#next").click()
+        p.wait.until(lambda d: d.switch_to.active_element.get_attribute("name")==name)
+        assert browser.switch_to.active_element.get_attribute("validationMessage")
+    for role in ("admin","student"):
+        p.go("/register")
+        Select(p.find("[name=identity]")).select_by_value(role)
+        fill("name","测试")
+        invalid("identifier")
+        fill("identifier","A0968")
+        fill("name","")
+        invalid("name")
+    fill("name","测试")
+    p.find("#next").click()
+    for name,value in (("college","甲院"),("major","甲专业"),("entry_year","2025"),("class_name","一班")):
+        fill(name,value)
+    fill("email","sample@example.org")
+    for value in ("","123"):
+        fill("mobile",value)
+        invalid("mobile")
+    fill("mobile","13900000001")
+    for value in ("","abc"):
+        fill("email",value)
+        invalid("email")
+    assert scalar(app,"SELECT count(*) FROM users")==34
