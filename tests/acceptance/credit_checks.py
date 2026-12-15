@@ -161,7 +161,9 @@ def test_q155(app):
     tid = ticket(app)
     with app.app_context():
         get_db().execute("INSERT INTO grants(user_id,capability,valid_from) VALUES(2,'system','2026-01-01')")
-    for day,expected in [(27,[1]),(28,[1,2])]:
+    from credit_full_checks import supervisor
+    school = supervisor(app,4,"school")
+    for day,expected in [(27,[1]),(28,[1,104])]:
         set_clock(app,f"{day} 14:30:00")
         with app.app_context():
             scan()
@@ -173,11 +175,21 @@ def test_q155(app):
         assert scalar(app,"SELECT count(*) FROM checkins") == 27
 
 
+    system = client(app,user="M2")
+    assert payload(system.get("/api/admin/reviews"))["items"] == []
+    payload(post(system,f"/api/admin/reviews/{tid}/claim",dict(version=1)),404,"RES01")
+    payload(decide(app,tid,"approve","无权审批",user="M2"),404,"RES01")
+    assert payload(school.get("/api/admin/reviews"))["items"][0]["id"] == tid
+
+
 def test_q088(app):
     from tests.support import REG, CHECK, VALID
-    c = client(app,"D1")
+    from tests.conftest import add_activity
+    c = client(app,"D0")
     with app.app_context():
+        add_activity(get_db())
         get_db().execute("UPDATE activities SET checkin_start='2026-12-26 14:10:00' WHERE id=26")
+    set_clock(app,"26 10:00:00")
     payload(post(c,REG),201)
     set_clock(app,"26 14:00:00")
     payload(post(c,CHECK,VALID),409,"CHK02")
@@ -256,7 +268,14 @@ def test_q116(app):
     student=client(app)
     payload(post(student,url+"/decision",data),404,"RES01")
     payload(post(admin,url+"/decision",dict(data,preview_token="")),409,"REV02")
-    assert admin.patch("/api/admin/point-records/1",json={"amount":1}).status_code in (404,405)
+    original=tuple(rows(app,"SELECT * FROM credit_ledger WHERE student_id=3")[0])
+    number=scalar(app,"SELECT id FROM credit_ledger WHERE student_id=3")
+    assert admin.patch(f"/api/admin/point-records/{number}",json={"amount":1}).status_code in (404,405)
+    payload(post(admin,SETTLE,dict(amount=1,record_id=number)),400,"REQ01")
+    assert tuple(rows(app,"SELECT * FROM credit_ledger WHERE student_id=3")[0])==original
     assert admin.post("/api/admin/adjustments",json=data).status_code in (404,405)
     assert state(app,tid)=="pending" and balance(app)==2
+    with app.app_context():
+        get_db().execute("UPDATE tickets SET applicant_id=1 WHERE id=?",(tid,))
+    payload(post(admin,url+"/decision",data),404,"RES01")
     assert scalar(app,"SELECT count(*) FROM point_records WHERE kind='adjustment'")==0

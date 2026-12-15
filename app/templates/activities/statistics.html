@@ -8,6 +8,7 @@
 </div>
 <section class="card mb">
   <form class="row mb">
+    {% if request.args.scope == 'mine' %}<input type="hidden" name="scope" value="mine">{% endif %}
     <label>开始日期<input type="date" name="from_date" value="{{ start }}"></label>
     <label>至<input type="date" name="to_date" value="{{ end }}"></label>
     <label>参与学院<select name="college">

@@ -96,7 +96,12 @@ def dashboard():
     ]
     db = get_db()
     assignments = db.execute("""
-        SELECT count(*) FROM tickets WHERE assignee_id=? AND state='pending'
+        SELECT count(*) FROM tickets t LEFT JOIN activities a ON a.id=t.activity_id
+        WHERE coalesce(t.assignee_id,a.owner_id)=? AND t.state='pending'
+    """, (g.user["id"],)).fetchone()[0]
+    unique_people = db.execute("""
+        SELECT count(DISTINCT r.student_id) FROM registrations r JOIN activities a ON a.id=r.activity_id
+        WHERE a.owner_id=? AND a.status IN ('published','settled') AND r.withdrawn_at IS NULL
     """, (g.user["id"],)).fetchone()[0]
     incoming = db.execute("""
         SELECT t.id,a.id activity_id,a.title,u.name,t.expires_at,t.reason,a.start_at,
@@ -105,7 +110,7 @@ def dashboard():
         JOIN activities a ON a.id=t.activity_id JOIN users u ON t.sender_id=u.id
         WHERE a.status IN ('published','draft') AND t.receiver_id=? AND t.state='pending' AND t.expires_at>? ORDER BY t.expires_at
     """, (g.user["id"], now)).fetchall()
-    return render_template("activities/dashboard.html", assignments=assignments, incoming=incoming,
+    return render_template("activities/dashboard.html", assignments=assignments, unique_people=unique_people, incoming=incoming,
                            boards=team.boards(db, g.user["id"]), team_tasks=team.TASKS, empty=not rows, server_now=now, boundary=min(boundaries),
                            tasks=tasks, metrics=metrics, recent=[a for a in ordered if a["end_at"] > now][:5])
 

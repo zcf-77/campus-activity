@@ -1,7 +1,7 @@
 """仅审核事务能追加差额，原结算与签到始终只读。"""
 from flask import g
 
-from app.accounts.reviews import review_handlers
+from app.accounts.reviews import may_handle, review_handlers
 from app.common import clock, v2
 from app.common.access import require
 from app.common.errors import BusinessError
@@ -13,12 +13,11 @@ from . import bp
 def calculate(db, ticket, data):
     aid = ticket["activity_id"]
     uid = ticket["applicant_id"]
-    operator = g.user["id"]
     activity = db.execute("""SELECT a.*, s.id batch_id FROM activities a
         LEFT JOIN settlements s ON s.activity_id=a.id
         JOIN registrations r ON a.id=r.activity_id WHERE a.id=? AND r.student_id=?
         AND r.withdrawn_at IS NULL AND a.status='settled'""", (aid, uid)).fetchone()
-    if not activity or operator != activity["owner_id"] or uid == operator:
+    if not activity or not may_handle(dict(ticket, owner_id=activity["owner_id"])):
         raise BusinessError("AUTH03")
     target, comment = data.get("target"), data.get("comment")
     if (type(target) is not int or not 0 <= target <= activity["points"]
@@ -27,7 +26,7 @@ def calculate(db, ticket, data):
     rows = [tuple(r) for r in db.execute("""SELECT id,amount FROM credit_ledger
                WHERE student_id=? AND activity_id=? ORDER BY id""", (uid, aid))]
     current = sum(amount for _, amount in rows)
-    state = dict(ticket_id=ticket["id"], activity_id=aid, student_id=uid, activity_version=activity["version"],
+    state = dict(ticket_id=ticket["id"], ticket_version=ticket["version"], activity_id=aid, student_id=uid, activity_version=activity["version"],
                  rows=rows, current=current, target=target, delta=target-current, comment=comment.strip(),
                  settlement_id=activity["batch_id"])
     return state

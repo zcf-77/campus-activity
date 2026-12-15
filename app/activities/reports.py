@@ -26,7 +26,7 @@ def metrics(rows):
 
 
 def report(db, filters):
-    if filters.keys() - {"from_date", "to_date", "college", "activity_id"}:
+    if filters.keys() - {"from_date", "to_date", "college", "activity_id", "scope"}:
         raise BusinessError("REQ01")
     term = db.execute("SELECT term_start,term_end FROM system_settings WHERE id=1").fetchone()
     if term and all(term) and not {"from_date", "to_date"} & filters.keys():
@@ -36,7 +36,9 @@ def report(db, filters):
     selected, college = filters.get("activity_id", ""), filters.get("college", "")
     if not isinstance(college, str) or not isinstance(selected, (str, int)):
         raise BusinessError("REQ04")
-    school, allowed = can("school"), scopes()
+    if filters.get("scope","") not in ("", "mine"):
+        raise BusinessError("REQ04")
+    school, allowed = (False, set()) if filters.get("scope") == "mine" else (can("school"), scopes())
     rows = db.execute("""
         WITH totals AS (
             SELECT activity_id,student_id,

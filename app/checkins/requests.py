@@ -6,7 +6,7 @@ from uuid import uuid4
 from flask import current_app, g, request
 from PIL import Image, ImageOps
 
-from app.accounts.reviews import review_handlers
+from app.accounts.reviews import may_handle, review_handlers
 from app.common import clock, v2
 from app.common.access import require
 from app.common.errors import BusinessError
@@ -140,6 +140,8 @@ def submit_request():
 def close_manual(db, rid, number, uid, reason, stamp):
     pending = outstanding(db, rid, "makeup")
     if pending:
+        if pending["assignee_id"] not in (None,uid):
+            raise BusinessError("TKT01")
         tid = pending["id"]
         db.execute("UPDATE checkins SET ticket_id=? WHERE id=?", (tid, number))
         db.execute("""UPDATE tickets SET state='approved',comment=?,assignee_id=?,closed_at=?,
@@ -156,7 +158,7 @@ def approve_makeup(db, ticket, data):
                        WHERE a.id=? AND a.status='published' AND a.start_at<=? AND r.id=?
                        AND r.student_id=? AND r.withdrawn_at IS NULL AND c.id IS NULL""",
                      (ticket["activity_id"], now, ticket["registration_id"], ticket["applicant_id"])).fetchone()
-    if not row or uid != row["owner_id"] or uid == ticket["applicant_id"]:
+    if not row or not may_handle(ticket):
         raise BusinessError("CHK06")
     note = (data.get("comment") or "").strip() or "已核实补签申请"
     if len(note) > 500:

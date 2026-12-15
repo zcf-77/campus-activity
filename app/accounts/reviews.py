@@ -22,11 +22,52 @@ QUERY = """SELECT t.id,t.kind,t.applicant_id,t.activity_id,t.registration_id,t.r
            LEFT JOIN users h ON h.id=t.assignee_id """
 
 
+def supervisors(db, t):
+    """跨院待办交由校级；单院活动仅允许该院有效业务授权接手。"""
+    return {row[0] for row in db.execute("""
+        SELECT DISTINCT u.id FROM users u JOIN grants p ON p.user_id=u.id
+        WHERE u.enabled=1 AND u.id<>:applicant AND p.revoked_at IS NULL
+          AND p.valid_from<=:stamp AND (p.valid_to IS NULL OR p.valid_to>:stamp)
+          AND (p.capability='school' OR (
+              p.capability='college' AND p.scope<>''
+              AND EXISTS (SELECT 1 FROM activity_scopes WHERE activity_id=:aid AND college=p.scope)
+              AND NOT EXISTS (SELECT 1 FROM activity_scopes WHERE activity_id=:aid AND college<>p.scope)
+              AND EXISTS (SELECT 1 FROM users WHERE id=:applicant AND college=p.scope)
+          ))
+    """, dict(applicant=t["applicant_id"], aid=t["activity_id"], stamp=now()))}
+
+
+def superior(t):
+    return g.user["id"] in supervisors(get_db(), t)
+
+
+def may_handle(t):
+    uid = g.user["id"]
+    if uid == t["applicant_id"]:
+        return False
+    if t["kind"] not in ("makeup","appeal"):
+        return t["assignee_id"] in (None, uid) and can("system")
+    if t["owner_id"] == uid:
+        return t["assignee_id"] in (None, uid)
+    return t["assignee_id"] == uid and superior(t)
+
+
+def may_claim(t):
+    if t["assignee_id"] == g.user["id"]:
+        return False
+    if t["kind"] not in ("makeup","appeal"):
+        return may_handle(t)
+    available = supervisors(get_db(), t)
+    if t["assignee_id"] != t["owner_id"] and t["assignee_id"] in available:
+        return False
+    return t["owner_id"] == g.user["id"] or g.user["id"] in available
+
+
 def eligible(t):
     if g.user["role"] != "admin" or t["applicant_id"] == g.user["id"]:
         return False
     if t["kind"] in ("makeup", "appeal"):
-        return t["owner_id"] == g.user["id"]
+        return t["owner_id"] == g.user["id"] or superior(t)
     return can("system")
 
 
@@ -54,17 +95,22 @@ def change(db, t, action, state, note, actor):
 
 def deadlines(db):
     for t in db.execute(QUERY+" WHERE t.state='supplement' AND t.due_at<=?", (now(),)).fetchall():
-        change(db, t, "expire", "expired", "补充时间已过", None)
+        change(db, t, "expire", "expired", "补充时间已过。结算后如未到账，请在七天内从我的活动提交积分申诉。", None)
     for t in db.execute(QUERY+" WHERE t.state='pending' AND t.submitted_at<=?", (after(-86400),)).fetchall():
         who = t["assignee_id"] or t["owner_id"]
         for level in (1,2):
             if level == 2 and t["submitted_at"] > after(-172800):
                 continue
-            ids = [who] if level == 1 and who else [r[0] for r in db.execute(
-                """SELECT DISTINCT u.id FROM users u JOIN grants g ON u.id=g.user_id
-                   WHERE u.enabled=1 AND u.id<>? AND g.capability='system' AND g.revoked_at IS NULL
-                   AND g.valid_from<=? AND (g.valid_to IS NULL OR g.valid_to>?)""",
-                (t["applicant_id"], now(), now()))]
+            if level == 1 and who:
+                ids = [who]
+            elif t["kind"] in ("makeup","appeal"):
+                ids = sorted(supervisors(db,t) - {who})
+            else:
+                ids = [r[0] for r in db.execute(
+                    """SELECT DISTINCT u.id FROM users u JOIN grants g ON u.id=g.user_id
+                       WHERE u.enabled=1 AND u.id<>? AND g.capability='system' AND g.revoked_at IS NULL
+                       AND g.valid_from<=? AND (g.valid_to IS NULL OR g.valid_to>?)""",
+                    (t["applicant_id"], now(), now()))]
             if ids:
                 notify(db, "system", "待办提醒" if level == 1 else "超时待办",
                        f"{KINDS[t['kind']]} #{t['id']} 已等待 {level*24} 小时",
@@ -88,8 +134,22 @@ def list_tickets():
             if any(request.args.get(k) and request.args[k] != str(row[k]) for k in ("kind","state","id")):
                 continue
             t = dict(row)
-            t["events"] = [dict(e) for e in db.execute("""SELECT action,created_at,comment,to_state
-                FROM ticket_events WHERE ticket_id=? ORDER BY id""", (t["id"],))]
+            if admin:
+                t["may_claim"] = may_claim(t)
+                t["may_handle"] = may_handle(t)
+                if t["registration_id"]:
+                    participation = db.execute("""
+                        SELECT r.registered_at,c.checked_at,c.method,a.points,
+                               coalesce((SELECT sum(amount) FROM credit_ledger p WHERE
+                                  p.activity_id=r.activity_id AND p.student_id=r.student_id),0) AS balance
+                        FROM registrations r JOIN activities a ON a.id=r.activity_id
+                        LEFT JOIN checkins c ON c.registration_id=r.id WHERE r.id=?
+                    """, (t["registration_id"],)).fetchone()
+                    if participation:
+                        t.update(dict(participation))
+            t["events"] = [dict(e) for e in db.execute("""SELECT e.action,e.created_at,e.comment,e.to_state,
+                u.name AS actor FROM ticket_events e LEFT JOIN users u ON e.actor_id=u.id
+                WHERE e.ticket_id=? ORDER BY e.id""", (t["id"],))]
             items.append(t)
         if request.path.startswith("/api/"):
             return ok(dict(items=items))
@@ -152,7 +212,9 @@ def decide(tid):
         t = ticket(db,tid,admin)
         def execute():
             if type(data.get("version")) != int or t["version"] != data["version"]:
-                raise BusinessError("REV01")
+                error = BusinessError("REV01")
+                error.message = "该申请已更新，请刷新页面后核对"
+                raise error
             state = t["state"]
             if state not in ("pending","supplement") or (t["due_at"] and t["due_at"]<=now()):
                 raise BusinessError("TKT01")
@@ -164,7 +226,7 @@ def decide(tid):
                 return change(db,t,"provide","pending",reason,uid)
             if not admin or state != "pending":
                 raise BusinessError("TKT01")
-            if t["assignee_id"] not in (None,uid,t["owner_id"]) and t["owner_id"] != uid:
+            if not (may_claim(t) if verb == "claim" else may_handle(t)):
                 raise BusinessError("AUTH03")
             db.execute("UPDATE tickets SET assignee_id=? WHERE id=?", (uid,tid))
             if verb == "claim":
