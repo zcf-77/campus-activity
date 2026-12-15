@@ -107,3 +107,79 @@ def people(db):
             sets = ",".join(f"{key}=?" for key in fields)
             db.execute(f"UPDATE users SET {sets} WHERE id=?", (*fields.values(),row["id"]))
         reindex(db,row["id"])
+
+
+def scenes(db):
+    from .common import clock, v2
+    from .points import repository
+
+    topics = (
+        "敬老助学 校园导览 图书整理 河岸清洁 社区科普 爱心义卖",
+        "数智金融 法律与生活 设计思维 语言与文化 开源技术 产业观察",
+        "羽毛球 书法 手工陶艺 国画 合唱 话剧",
+        "乡村走访 城市记忆 非遗传承 社区调研 博物馆参访 企业参观",
+        "创意路演 原型设计 商业策划 机器人 低碳校园 数据可视化",
+        "就业指导 朋辈交流 阅读分享 安全教育 学业规划 心理成长",
+    )
+    names = [(topic + suffix, cat) for cat, group, suffix in
+             zip(v2.CATEGORIES, topics, ("志愿行动","专题讲座","体验课","实践日","工作坊","交流会"))
+             for topic in group.split()]
+    students = [db.execute("SELECT id FROM users WHERE account=?", (f"student{i:02}",)).fetchone()[0]
+                for i in range(1,235)]
+    now = datetime.fromisoformat(clock.now())
+    for i, (title, cat) in enumerate(names):
+        owner = 1 if i%3 or i in (23,24,27) else 2
+        start = now + timedelta(days=i-24, minutes=-10)
+        if i == 23:
+            start = now - timedelta(hours=4)
+        if i == 22:
+            start = now - timedelta(hours=28)
+        def at(minutes):
+            return str(start + timedelta(minutes=minutes))
+        settled, cancelled = i < 22, i == 30
+        points = i%3+1
+        size = 18 if i==27 else 35
+        place = ("学生活动中心","综合楼 A301","体育馆","东门集合","创新实验室","图书馆报告厅")[i//6]
+        aid = db.execute("""INSERT INTO activities(owner_id,creator_id,title,category,organizer,
+            location,description,capacity,points,reg_start,reg_end,start_at,end_at,checkin_start,
+            checkin_end,checkin_code,published_at,wait_enabled,status,cancelled_at,cancel_reason)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (owner,owner,title,cat,"校团委",place,f"参加{title}，请携带校园卡，提前十分钟到达{place}。",
+             size,points,at(-20160),at(-30),at(0),at(120),at(0),at(30),
+             None if cancelled else str(632500+i),at(-20200),1,"cancelled" if cancelled else "published",
+             at(-9000) if cancelled else None,"场地维护" if cancelled else None)).lastrowid
+        members = [students[(i*17+j)%len(students)] for j in range(18)]
+        if students[0] not in members and i in (21,22,23,24,25,30):
+            members[0] = students[0]
+        for j, uid in enumerate(members):
+            rid = db.execute("INSERT INTO registrations(activity_id,student_id,registered_at) VALUES(?,?,?)",
+                             (aid,uid,at(-18000+j))).lastrowid
+            if i<=23 and 0 < j <=16:
+                db.execute("INSERT INTO checkins(registration_id,checked_at) VALUES(?,?)",
+                                 (rid,at(j)))
+            if i==23 and j==17:
+                tid = db.execute("""INSERT INTO tickets(kind,applicant_id,activity_id,registration_id,reason,submitted_at)
+                                    VALUES('makeup',?,?,?,'现场网络中断，请核对签到表。',?)""",
+                                 (uid,aid,rid,at(180))).lastrowid
+                db.execute("""INSERT INTO ticket_events(ticket_id,actor_id,action,to_state,created_at)
+                              VALUES(?,?,'submit','pending',?)""",(tid,uid,at(180)))
+        if i==27:
+            db.execute("INSERT INTO waitlist(activity_id,student_id,joined_at,state) VALUES(?,?,?,'waiting')",
+                       (aid,students[0],at(-9500)))
+        if settled:
+            roster = repository.members(db,aid,False)
+            for row in roster:
+                row.pop("student_id")
+            db.execute("""INSERT INTO settlements(activity_id,operator_id,settled_at,source_version,
+                          roster_digest,count,points,total) VALUES(?,?,?,1,?,?,?,?)""",
+                       (aid,owner,at(1570),v2.digest(roster),len(roster),points,len(roster)*points))
+            for member in roster:
+                repository.credit(db,member["checkin_id"],points,at(1570))
+            db.execute("UPDATE activities SET status='settled',settled_by=?,settled_at=? WHERE id=?",
+                       (owner,at(1570),aid))
+        notice = db.execute("""INSERT INTO notifications(sender_id,activity_id,kind,title,body,scope,sent_at,event_key)
+                              VALUES(?,?,'activity',?,?,'全体报名',?,?)""",
+                            (owner,aid,title+("取消通知" if cancelled else "参加提醒"),
+                             "场地维护，活动取消。" if cancelled else f"请携带校园卡，提前十分钟到达{place}。",
+                             at(-9000 if cancelled else -17000),f"campus:demo:{aid}")).lastrowid
+        db.executemany("INSERT INTO recipients(notice_id,user_id) VALUES(?,?)",[(notice,u) for u in members])
