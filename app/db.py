@@ -77,3 +77,6 @@ def init_app(app):
                     db.executemany("""INSERT OR IGNORE INTO admin_grants SELECT id,?,? FROM users
                                       WHERE account='admin01' AND role='admin'""",
                                    [(p, now()) for p in ("student_manage", "campus_publish")])
+
+                    from .demo import directory
+                    directory(db)

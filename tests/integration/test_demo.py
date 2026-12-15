@@ -8,6 +8,11 @@ def test_demo_reopen(tmp_path):
     options = {"DATABASE": str(tmp_path / "demo.db")}
     with create_app("demo", options).app_context():
         db = get_db()
+        assert db.execute('''SELECT count(*) FROM units c
+            JOIN units m ON m.parent_id=c.id AND m.kind='major'
+            JOIN units g ON g.parent_id=m.id AND g.kind='grade'
+            JOIN units b ON b.parent_id=g.id AND b.kind='class'
+            WHERE c.kind='college' ''').fetchone()[0] == 312
         active = db.execute("SELECT * FROM activities WHERE title='志愿服务现场签到'").fetchone()
         now = datetime.now(timezone(timedelta(hours=8)))
         tomorrow = (now + timedelta(days=1)).replace(hour=8)
