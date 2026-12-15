@@ -78,5 +78,6 @@ def init_app(app):
                                       WHERE account='admin01' AND role='admin'""",
                                    [(p, now()) for p in ("student_manage", "campus_publish")])
 
-                    from .demo import directory
+                    from .demo import directory, people
                     directory(db)
+                    people(db)

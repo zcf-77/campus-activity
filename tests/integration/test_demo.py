@@ -13,6 +13,10 @@ def test_demo_reopen(tmp_path):
             JOIN units g ON g.parent_id=m.id AND g.kind='grade'
             JOIN units b ON b.parent_id=g.id AND b.kind='class'
             WHERE c.kind='college' ''').fetchone()[0] == 312
+        assert db.execute('''SELECT count(*) FROM users WHERE role='student' AND student_no
+            IS NOT NULL AND college IS NOT NULL AND major IS NOT NULL AND entry_year IS NOT NULL
+            AND class_name IS NOT NULL AND mobile IS NOT NULL AND email IS NOT NULL''').fetchone()[0] == 234
+        assert db.execute("SELECT count(*) FROM users WHERE department IS NOT NULL AND job IS NOT NULL").fetchone()[0] == 20
         active = db.execute("SELECT * FROM activities WHERE title='志愿服务现场签到'").fetchone()
         now = datetime.now(timezone(timedelta(hours=8)))
         tomorrow = (now + timedelta(days=1)).replace(hour=8)
