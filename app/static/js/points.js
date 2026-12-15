@@ -76,6 +76,7 @@
     if (confirm.disabled || preview.status === "settled" || !dialog.open) return;
     const path = control.dataset.preview;
     const unlock = lockDialog(dialog, confirm, "结算中…");
+    const pending = setTimeout(() => { confirm.textContent = "核实中…"; }, 10000);
     try {
       await apiRequest(path, {preview_token: preview.preview_token}, "POST", key);
       success();
@@ -95,6 +96,8 @@
       unlock();
       dialog.close();
       control.focus();
+    } finally {
+      clearTimeout(pending);
     }
   });
   download.addEventListener("click", async () => {

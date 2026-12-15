@@ -4,6 +4,8 @@ import re
 import secrets
 from datetime import datetime, timedelta
 
+from PIL import Image
+
 from app.common import clock, v2
 from app.common.errors import BusinessError
 from app.common.v2 import CATEGORIES, phase
@@ -242,13 +244,24 @@ def _digest(form, file):
         return None
     if form.get("remove_cover") == "1":
         raise BusinessError("REQ01")
-    digest = hashlib.sha256(file.read()).hexdigest()
+    raw = file.read(5000001)
+    if len(raw) > 5000000:
+        raise BusinessError("FILE01", {"cover": "请上传不超过 5 MB 的图片"})
+    digest = hashlib.sha256(raw).hexdigest()
     file.seek(0)
     return digest
 
 
 def preview(owner_id, activity_id, form, file):
     digest = _digest(form, file)
+    if file:
+        try:
+            with Image.open(file.stream, formats=["JPEG", "PNG"]) as source:
+                if source.width * source.height > 20000000:
+                    raise BusinessError("FILE02", {"cover":"图片像素过大"})
+                source.verify()
+        except (Image.DecompressionBombError, OSError, ValueError, SyntaxError) as error:
+            raise BusinessError("FILE02", {"cover":"无法识别图片，请重新上传"}) from error
     with transaction() as db:
         _, _, bound, info = _prepare(db, owner_id, activity_id, form, digest)
     return dict(info, preview_token=v2.preview(bound))

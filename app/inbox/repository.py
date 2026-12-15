@@ -61,7 +61,11 @@ def detail(nid):
     if activity and g.user["role"] == "admin" and activity["owner_id"] == g.user["id"]:
         url = f"/admin/activities/{aid}"
     if activity and g.user["role"] == "student":
-        if row["kind"] == "system" and "积分到账" in row["title"]:
+        if row["kind"] == "system" and row["title"] == "候补已留位" and db.execute(
+            "SELECT 1 FROM waitlist WHERE student_id=? AND activity_id=? AND state='held' AND held_until>?",
+            (g.user["id"], aid, now())).fetchone():
+            url = f"/me/registrations?status=queue#offer-{aid}"
+        elif row["kind"] == "system" and "积分到账" in row["title"]:
             url = "/me/points"
         elif activity["status"] in ("published", "settled") or (activity["status"] == "cancelled"
                 and db.execute("SELECT 1 FROM registrations WHERE student_id=? AND activity_id=?",

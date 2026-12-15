@@ -21,7 +21,9 @@
 {% block content %}
 {% for a in offers %}
   <div class="card row between mb">
-    <h3>{{ a.title }}</h3><span>留位至 {{ a.queue.held_until }}</span>
+    <h3>{{ a.title }}</h3><div>留位至 {{ a.queue.held_until }}<br>
+      <small><span data-deadline="{{ a.queue.held_until }}" data-offer></span></small>
+    </div>
     <a class="btn s" href="/activities/{{ a.id }}?from=home">确认递补</a>
   </div>
 {% endfor %}

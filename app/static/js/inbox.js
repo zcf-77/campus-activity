@@ -56,7 +56,7 @@
       link.hidden = !result.url;
       if (result.url) {
         link.href = result.url;
-        link.textContent = ({"/me/points":"查看积分","/me/tickets":"查看申请"})[result.url] || "查看活动";
+        link.textContent = result.url.startsWith("/me/registrations?status=queue") ? "查看候补" : ({"/me/points":"查看积分","/me/tickets":"查看申请"})[result.url] || "查看活动";
       }
       dialog.showModal();
       if (!result.read_at || row?.classList.contains("new")) {

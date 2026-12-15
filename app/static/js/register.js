@@ -26,7 +26,12 @@
   };
   form.onsubmit=async e=>{
     e.preventDefault();
-    if(index<2){ index++;render();return; }
+    if(index<2){
+      index++;
+      render();
+      form.querySelector("fieldset:not([hidden]) input:enabled").focus();
+      return;
+    }
     form.querySelectorAll("fieldset").forEach(el=>el.disabled=false);
     const data=Object.fromEntries(new FormData(form));
     render();

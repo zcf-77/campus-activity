@@ -30,7 +30,7 @@
       link.hidden = !msg.url;
       if (msg.url) {
         link.href = msg.url;
-        link.textContent = ({"/me/points":"查看积分","/me/tickets":"查看申请","/admin/reviews":"前往审核","/admin/notices":"查看通知"})[msg.url] || "查看活动";
+        link.textContent = msg.url.startsWith("/me/registrations?status=queue") ? "查看候补" : ({"/me/points":"查看积分","/me/tickets":"查看申请","/admin/reviews":"前往审核","/admin/notices":"查看通知"})[msg.url] || "查看活动";
       }
       dialog.close();
       detail.showModal();

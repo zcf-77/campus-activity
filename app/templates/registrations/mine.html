@@ -21,7 +21,7 @@
         <tbody>
         {% for a in activities %}
           {% set href='/activities/' ~ a.id ~ '?from=registrations' %}
-          <tr data-activity-id="{{ a.id }}">
+          <tr data-activity-id="{{ a.id }}" {% if a.queued %}id="offer-{{ a.id }}"{% endif %}>
             <td style="white-space:normal;min-width:130px"><a href="{{ href }}">{{ a.title }}</a></td>
             <td data-k="时间">{{ period(a.start_at,a.end_at) }}</td>
             <td data-k="状态">

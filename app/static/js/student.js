@@ -38,7 +38,8 @@
     const tick = () => {
       for (const item of deadlines) {
         const remaining = timestamp(item.dataset.deadline) - start - (performance.now() - base);
-        item.textContent = remaining <= 0 ? "签到已截止" : "签到剩余 " + Math.ceil(remaining / 60000) + " 分钟";
+        const label = item.hasAttribute("data-offer") ? "留位" : "签到";
+        item.textContent = remaining <= 0 ? label + "已截止" : label + "剩余 " + Math.ceil(remaining / 60000) + " 分钟";
       }
     };
     tick();

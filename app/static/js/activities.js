@@ -218,22 +218,47 @@
     image.src = "/static/images/cover" + (index < 0 ? 5 : index) + ".png";
   }
   $("category").addEventListener("change", defaultImage);
-  $("cover")?.addEventListener("change", event => {
-    const file = event.target.files[0];
+  let selectedCover, validatingCover;
+  async function validateCover(input) {
+    const file = input.files[0];
     if (!file) return;
-    if (file.size > 5000000 || !["image/jpeg","image/png"].includes(file.type)) {
-      event.target.value = "";
-      $("cover-error").textContent = "请选择不超过 5 MB 的 JPEG 或 PNG 图片";
+    const next = URL.createObjectURL(file);
+    try {
+      if (file.size > 5000000 || !["image/jpeg","image/png"].includes(file.type)) {
+        throw new Error();
+      }
+      const candidate = new Image();
+      candidate.src = next;
+      await candidate.decode();
+      if (file !== input.files[0]) {
+        URL.revokeObjectURL(next);
+        return;
+      }
+      if (candidate.naturalWidth * candidate.naturalHeight > 20000000) throw new Error();
+    } catch {
+      URL.revokeObjectURL(next);
+      if (file !== input.files[0]) return;
+      const previous = new DataTransfer();
+      if (selectedCover) previous.items.add(selectedCover);
+      input.files = previous.files;
+      $("cover-error").textContent = "请选择可读取的 JPEG 或 PNG 图片，最大 5 MB、2000 万像素";
       return;
     }
     if (imageUrl) URL.revokeObjectURL(imageUrl);
-    imageUrl = URL.createObjectURL(file);
-    image.src = imageUrl;
+    selectedCover = file;
+    image.src = imageUrl = next;
     custom = true;
     field("remove_cover").value = "0";
+  }
+  $("cover")?.addEventListener("change", event => {
+    validatingCover = validateCover(event.target);
   });
   $("remove-cover")?.addEventListener("click", () => {
     dirty = true;
+    selectedCover = undefined;
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    imageUrl = undefined;
+    $("cover-error").textContent = "";
     $("cover").value = "";
     field("remove_cover").value = "1";
     custom = false;
@@ -270,6 +295,7 @@
   async function commit() {
     clearTimeout(timer);
     if (storing) await storing;
+    if (validatingCover) await validatingCover;
     if (submitting) return;
     submitting = true;
     form.requestSubmit();
@@ -314,6 +340,7 @@
     const button = event.currentTarget;
     clearTimeout(timer);
     if (storing) await storing;
+    if (validatingCover) await validatingCover;
     field("action").value = updating ? "update" : "publish";
     field("preview_token").value = "";
     const payload = new FormData(form);
