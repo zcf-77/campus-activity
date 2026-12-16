@@ -8,6 +8,7 @@
   <title>{% block title %}首页{% endblock %} · 校园活动报名、签到与积分管理系统</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/controls.css') }}">
   <script defer src="{{ url_for('static', filename='js/http.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/dialog.js') }}"></script>
   {% if user %}

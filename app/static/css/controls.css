@@ -1,0 +1,37 @@
+/* 操作控件共用同一行高。图标、复选框和多行正文保留各自尺寸。 */
+:root { --control:44px; --field-gap:8px; --group-gap:16px }
+form :is(select:not([multiple]),input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range],[type=color],[type=image])) {
+  height:var(--control);
+  line-height:1.4;
+  padding-block:8px;
+  text-overflow:ellipsis;
+}
+form :is(button:not(.portrait),a.btn), dialog .close {
+  min-height:var(--control);
+}
+form label {min-width:0; margin-top:var(--group-gap)}
+form label > :is(select,textarea,input:not([type=checkbox],[type=radio])) {
+  display:block;
+  width:100%;
+  margin-top:var(--field-gap);
+}
+form label:has(> input:is([type=checkbox],[type=radio])) {
+  display:inline-flex;
+  align-items:center;
+  gap:var(--field-gap);
+  min-height:var(--control);
+}
+form label > input:is([type=checkbox],[type=radio]) {
+  width:17px;
+  height:17px;
+  margin:0;
+  flex:none;
+}
+form :is(input,select,textarea)[aria-invalid=true] {border-color:#bd3744}
+form :is(input,select,textarea):disabled {background-color:#f4f6fa;color:#52627a}
+form :is(input,select,textarea):focus-visible {outline-offset:1px}
+
+.signin .entry :is(select,input:not([type=checkbox]),button.s) {height:48px}
+.signin .login-tools label {margin:0}
+form :is(.row,.actions)>button:not(.t) {line-height:1.35}
+.signin fieldset {margin-inline:0;min-width:0}
