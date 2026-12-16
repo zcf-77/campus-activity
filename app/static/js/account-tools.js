@@ -10,8 +10,9 @@
   form.oninput=()=>{
     dirty=true;
     el("sensitive").hidden=numbers.identifier.value===numbers.identifier.defaultValue;
+    numbers.current_password.required=!el("sensitive").hidden;
   };
-  form.onreset=()=>{dirty=false;show(false);el("sensitive").hidden=true;};
+  form.onreset=()=>{dirty=false;show(false);el("sensitive").hidden=true;numbers.current_password.required=false;form.querySelector("[role=alert]").textContent="";};
   form.onkeydown=e=>{if(e.key==="Escape")form.reset();};
   window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
   form.onsubmit=async e=>{
@@ -28,7 +29,11 @@
       await apiRequest("/api/me/profile",body,"PATCH");
       dirty=false;
       refreshPage("资料已更新");
-    }catch(err){form.querySelector("[role=alert]").textContent=Object.values(err.errors||{})[0]||err.message;}
+    }catch(err){
+      form.querySelector("[role=alert]").textContent=Object.values(err.errors||{})[0]||err.message;
+      const key=Object.keys(err.errors||{})[0];
+      numbers.namedItem(key==="account"?"identifier":key)?.focus();
+    }
     finally{form.querySelector(".s").disabled=false;}
   };
   for(const box of document.querySelectorAll("[data-pref]"))box.onchange=async()=>{

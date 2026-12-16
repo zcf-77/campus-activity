@@ -1,3 +1,4 @@
+from app.auth.passwords import close_recovery
 from flask import g,session
 from app.accounts.enroll import validate, unique, reindex
 from app.accounts.affiliation import check_student, unit_type
@@ -40,7 +41,7 @@ def update(data,image=False):
                 unique(db,row|changes,uid)
                 db.execute("UPDATE sessions SET revoked_at=? WHERE user_id=? AND id<>?",
                            (now(),uid,session.get("device_id",0)))
-                db.execute("UPDATE challenges SET status='expired' WHERE user_id=?",(uid,))
+                close_recovery(db,uid)
             fields=", ".join(k+"=?" for k in changes)
             db.execute(f"UPDATE users SET {fields},version=version+1 WHERE id=?",(*changes.values(),uid))
             if sensitive:

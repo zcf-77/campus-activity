@@ -2,6 +2,7 @@
 import re
 from unicodedata import normalize
 
+from app.common.clock import now
 from app.common.errors import BusinessError
 
 SEQUENCES = ("01234567890", "abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm")
@@ -38,3 +39,17 @@ def validate_password(password, confirm, person):
         value = normalize("NFKC", str(person.get(field) or "")).casefold().split("@")[0]
         if len(value) >= (2 if field == "name" else 3) and value in folded:
             reject("请勿在密码中使用姓名、账号、手机号或邮箱前缀")
+
+
+def close_recovery(db, uid):
+    """改密或变更登录标识后，过去签发的找回凭据不可再用于改密。"""
+    stamp=now()
+    db.execute("UPDATE challenges SET status='expired' WHERE user_id=?",(uid,))
+    db.execute("""UPDATE tickets SET recovery_ref='used:'||recovery_ref
+                  WHERE kind='recovery' AND applicant_id=? AND state='approved'
+                  AND recovery_ref NOT LIKE 'used:%'""",(uid,))
+    db.execute("""INSERT INTO ticket_events(ticket_id,action,from_state,to_state,comment,created_at)
+                  SELECT id,'expire',state,'expired','账号凭据已变更',? FROM tickets
+                  WHERE kind='recovery' AND applicant_id=? AND state IN ('pending','supplement')""",(stamp,uid))
+    db.execute("""UPDATE tickets SET state='expired',version=version+1,closed_at=?,comment='账号凭据已变更'
+                  WHERE kind='recovery' AND applicant_id=? AND state IN ('pending','supplement')""",(stamp,uid))

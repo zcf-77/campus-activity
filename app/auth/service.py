@@ -11,7 +11,7 @@ from app.common.v2 import audit
 from app.db import get_db, transaction
 from . import devices
 from .repository import by_account
-from .passwords import validate_password, reject
+from .passwords import validate_password, reject, close_recovery
 
 
 def temporary_credential():
@@ -82,6 +82,6 @@ def change_password(data):
         """, (digest, row["id"], session["session_version"], now()))
         if not result.rowcount:
             raise BusinessError("AUTH01")
-        db.execute("UPDATE challenges SET status='expired' WHERE user_id=?", (row["id"],))
+        close_recovery(db,row["id"])
         audit(db, "password_change", "user", row["id"])
     session.clear()

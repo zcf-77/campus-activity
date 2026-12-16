@@ -1,3 +1,4 @@
+from app.auth.passwords import close_recovery
 from app.accounts.enroll import unique, reindex, validate as validate_profile
 from app.accounts.affiliation import check_student
 from app.accounts.policy import scopes, can
@@ -135,6 +136,7 @@ def change(uid, op, data):
                 db.execute("UPDATE users SET enabled=?,session_version=session_version+1,version=version+1 WHERE id=?",
                            (data["enabled"], uid))
                 if not data["enabled"]:
+                    close_recovery(db,uid)
                     for item in ctx["pending"]:
                         rid = item["registration_id"]
                         db.execute("UPDATE registrations SET withdrawn_at=?,change_exit=0 WHERE id=?", (now(),rid))
@@ -151,6 +153,7 @@ def change(uid, op, data):
                     UPDATE users SET password_hash=?,session_version=session_version+1,
                         must_change=1,temp_claimed=0,temp_expires_at=?,version=version+1 WHERE id=?
                 """, (digest, until, uid))
+                close_recovery(db,uid)
                 secret.update(temporary_password=password, expires_at=until)
             audit(db, "student_" + op, "user", uid, {"fields": list(fields)} if op == "edit" else None)
             return {"id": uid, "version": version + 1}

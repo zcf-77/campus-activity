@@ -3,28 +3,31 @@
 {% block entry %}
 <h1>找回密码</h1>
 <form data-password-policy id="recover" onsubmit="return false">
+<div id="challenge-source">
 <label>账号<input name="identifier" autocomplete="username" required></label>
 {% if mail %}
 <label>验证方式<select name="channel"><option value="email">已绑定邮箱</option><option value="mobile">已绑定手机</option></select></label>
 <div class="row mt"><button id="send">获取验证码</button><button id="mail">演示收件箱</button></div>
 {% else %}<p>演示收件箱已关闭，请提交人工找回申请。</p>{% endif %}
+</div>
 <p id="info" aria-live="polite"></p>
 <div id="verification" hidden>
 <label>验证码<input inputmode="numeric" maxlength="6" autocomplete="one-time-code" name="code"></label>
 <button id="verify" class="mt">验证</button>
 </div>
 <div id="set" hidden>
-<label>新密码<input name="new_password" type="password" placeholder="8～64 个字符" autocomplete="new-password"></label>
+<label>新密码<input name="new_password" type="password" minlength="8" placeholder="8～64 个字符" autocomplete="new-password"></label>
 <label>确认密码<input name="confirm_password" type="password" autocomplete="new-password"></label>
 <div class="login-tools"><label><input type="checkbox" data-show-password>显示密码</label></div>
       <small data-password-note aria-live="polite"></small>
       <button class="s mt" id="finish">保存并返回登录</button>
+<button type="button" class="t mt" id="restart">重新验证</button>
 </div>
-<details class="mt"><summary>无法使用原联系方式？申请人工恢复</summary>
+<details class="mt" id="manual" {% if not mail %}open{% endif %}><summary>无法使用原联系方式？申请人工恢复</summary>
 <label>申请说明或补充材料<textarea name="reason" maxlength="500"></textarea></label>
 <button id="apply">提交申请</button>
-<label>查询凭证<input name="credential" autocomplete="off"></label>
-<div class="row mt"><button id="query">查询进度</button><button id="supplement">补充</button><button id="withdraw">撤回</button></div></details>
+<label>查询凭证<input name="credential" autocomplete="off" spellcheck="false"></label>
+<div class="row mt"><button id="query" disabled>查询进度</button><button id="supplement" hidden>补充</button><button id="withdraw" hidden>撤回</button></div></details>
 <p class="error" role="alert"></p>
 </form>
 <a href="/login">返回登录</a>

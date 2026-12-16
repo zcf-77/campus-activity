@@ -1,5 +1,5 @@
 import secrets
-from app.auth.passwords import validate_password, reject
+from app.auth.passwords import validate_password, reject, close_recovery
 from flask import session,request,current_app,render_template
 from werkzeug.security import generate_password_hash
 from app.auth.repository import by_account
@@ -112,6 +112,7 @@ def public_reset():
         db.execute("""UPDATE users SET password_hash=?,session_version=session_version+1,version=version+1,
                    must_change=0,temp_claimed=0,temp_expires_at=NULL WHERE id=?""",(generate_password_hash(new),uid))
         db.execute("UPDATE challenges SET status='expired',consumed_at=? WHERE user_id=?",(now(),uid))
+        close_recovery(db,uid)
         notify(db,"system","账号安全","登录密码已重置，请使用新密码登录。",[uid],f"reset:{row['id']}")
         audit(db,"reset_password","user",uid)
     session.clear()
@@ -121,16 +122,22 @@ def public_reset():
 @bp.post("/api/recovery/tickets")
 def public_ticket():
     data=request.get_json()
-    user=by_account(str(data.get("identifier","")).strip())
     reason=data.get("reason")
-    if not user or not isinstance(reason,str) or not 1<=len(reason.strip())<=500:
+    if not isinstance(reason,str) or not 1<=len(reason.strip())<=500:
         raise BusinessError("USR01")
     secret=secrets.token_urlsafe(24)
     with transaction() as db:
-        db.execute("UPDATE tickets SET state='withdrawn',closed_at=? WHERE applicant_id=? AND kind='recovery' AND state IN ('pending','supplement')",(now(),user["id"]))
+        user=by_account(str(data.get("identifier","")).strip())
+        if not user or not user["enabled"]:
+            raise BusinessError("AUTH06")
+        if db.execute("""SELECT 1 FROM tickets WHERE kind='recovery' AND applicant_id=?
+                       AND state IN ('pending','supplement')""",(user["id"],)).fetchone():
+            error=BusinessError("TKT01")
+            error.message="该账号已有申请，请使用查询凭证查看进度"
+            raise error
         tid=db.execute("""INSERT INTO tickets(kind,applicant_id,recovery_ref,scope,submitted_at,reason)
             VALUES('recovery',?,?,?,?,?)""",(user["id"],key(secret),ref(),now(),reason.strip())).lastrowid
-    return ok(dict(id=tid,credential=secret),status=201)
+    return ok(dict(id=tid,credential=secret,state="pending"),status=201)
 
 
 @bp.post("/api/recovery/status")
@@ -139,24 +146,39 @@ def public_ticket():
 def public_progress():
     data=request.get_json()
     with transaction() as db:
-        t=db.execute("SELECT * FROM tickets WHERE recovery_ref=?",(key(str(data.get("credential"))),)).fetchone()
+        digest_ref=key(str(data.get("credential")))
+        t=db.execute("""SELECT * FROM tickets WHERE kind='recovery'
+                        AND recovery_ref IN (?,?)""",(digest_ref,"used:"+digest_ref)).fetchone()
         if not t:
             raise BusinessError("RES01")
         state=t["state"]
         result={}
-        if request.path.endswith("withdraw") and state in ("pending","supplement"):
-            state="withdrawn"
-            db.execute("UPDATE tickets SET state=?,closed_at=?,version=version+1 WHERE id=?",(state,now(),t["id"]))
-        elif request.path.endswith("supplement") and state=="supplement":
-            note=str(data.get("reason","")).strip()
-            if not 1<=len(note)<=500:
-                raise BusinessError("USR01")
-            state="pending"
-            db.execute("UPDATE tickets SET state=?,reason=?,version=version+1 WHERE id=?",(state,note,t["id"]))
-        elif state=="approved" and not t["recovery_ref"].startswith("used:"):
-            if (t["closed_at"] or "")<=after(-86400):
-                raise BusinessError("AUTH09")
-            cid=issue(db,t["applicant_id"],"manual",ref())
-            result=dict(challenge_id=cid,code=_mail[ref()][1])
-            db.execute("UPDATE tickets SET recovery_ref='used:'||recovery_ref WHERE id=?",(t["id"],))
+        action=request.path.rsplit("/",1)[1]
+        if action!="status":
+            if state not in ("pending","supplement") or (action=="supplement" and state!="supplement"):
+                raise BusinessError("TKT01")
+            note=""
+            if action=="withdraw":
+                state="withdrawn"
+                db.execute("UPDATE tickets SET state=?,closed_at=?,version=version+1 WHERE id=?",(state,now(),t["id"]))
+            else:
+                note=data.get("reason")
+                if not isinstance(note,str) or not 1<=len(note.strip())<=500:
+                    raise BusinessError("USR01",{"reason":"请填写补充说明"})
+                state="pending"
+                db.execute("""UPDATE tickets SET state=?,reason=reason||char(10)||?,version=version+1
+                              WHERE id=?""",(state,note.strip(),t["id"]))
+            db.execute("""INSERT INTO ticket_events(ticket_id,action,from_state,to_state,comment,created_at)
+                          VALUES(?,?,?,?,?,?)""",(t["id"],action,t["state"],state,note,now()))
+        elif state=="approved":
+            if not db.execute("SELECT 1 FROM users WHERE id=? AND enabled=1",(t["applicant_id"],)).fetchone():
+                raise BusinessError("AUTH06")
+            if t["recovery_ref"].startswith("used:"):
+                result["issued"]=True
+            elif (t["closed_at"] or "")<=after(-86400):
+                result["expired"]=True
+            else:
+                cid=issue(db,t["applicant_id"],"manual",ref())
+                result=dict(challenge_id=cid,code=_mail[ref()][1])
+                db.execute("UPDATE tickets SET recovery_ref='used:'||recovery_ref WHERE id=?",(t["id"],))
     return ok(dict(state=state,comment=t["comment"],**result))
