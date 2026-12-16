@@ -14,7 +14,7 @@ document.addEventListener("click", (event) => {
 
 function lockDialog(dialog, button, label) {
   const previous = button.textContent;
-  const controls = [...dialog.querySelectorAll("button:enabled, input:enabled")];
+  const controls = [...dialog.querySelectorAll("button:enabled, input:enabled, select:enabled, textarea:enabled")];
   const prevent = event => event.preventDefault();
   dialog.setAttribute("aria-busy", "true");
   dialog.addEventListener("cancel", prevent);
@@ -30,3 +30,16 @@ function lockDialog(dialog, button, label) {
   dialog.addEventListener("close", unlock);
   return unlock;
 }
+
+document.addEventListener("submit", event => {
+  const form = event.target;
+  if (!form.matches(".query-row,.page-jump,.student-filters,.student-filter")) return;
+  if (form.hasAttribute("aria-busy")) {
+    event.preventDefault();
+    return;
+  }
+  if (!event.defaultPrevented) form.setAttribute("aria-busy","true");
+});
+window.addEventListener("pageshow", () => {
+  document.querySelectorAll("form[aria-busy]").forEach(form => form.removeAttribute("aria-busy"));
+});

@@ -6,10 +6,17 @@
 <span class="chip {{ 'gray' if label in ['草稿','待报名','已取消','已结算','报名截止','未签到'] else 'amber' if label in ['待结算','已满员'] else 'blue' if label in ['报名中','已发布','即将签到'] }}">{{ label }}</span>
 {%- endmacro %}
 {% macro pager(page, pages, total) %}
-<nav class="row between mt" aria-label="分页">
+<nav class="row between mt pager-bar" aria-label="分页">
   <small>共 {{ total }} 条　第 {{ page }} / {{ pages }} 页</small>
   <div class="row">
     {% if page > 1 %}<a class="btn" href="?{{ dict(request.args.to_dict(), page=page-1)|urlencode }}">上一页</a>{% endif %}
+    {% if pages > 2 %}
+    <form class="page-jump" method="get">
+      {% for key,value in request.args.items() if key!='page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <label>跳至<input name="page" type="number" aria-label="页码" min="1" max="{{ pages }}" required value="{{ page }}"></label>
+      <button>前往</button>
+    </form>
+    {% endif %}
     {% if page < pages %}<a class="btn" href="?{{ dict(request.args.to_dict(), page=page+1)|urlencode }}" data-testid="activities-next">下一页</a>{% endif %}
   </div>
 </nav>

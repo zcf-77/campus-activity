@@ -33,7 +33,9 @@
         </tbody>
       </table></div>
       {{ pager(page,pages,total) }}
-    {% else %}<p class="center">暂无符合条件的日志</p>{% endif %}
+    {% else %}<div class="center empty-state">
+    {% if q or day %}<p>暂无符合条件的日志</p><a class="btn t" href="/admin/settings">清除筛选</a>
+    {% else %}<p>还没有操作日志</p>{% endif %}</div>{% endif %}
   {% elif tab=='settings' %}
     <form id="system-settings" data-version="{{ config_data.version }}">
       <h2 class="mb">学期边界</h2>

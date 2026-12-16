@@ -54,5 +54,10 @@
     </table>
   </div>
 </section>
-{% else %}<p class="card center">当前范围暂无活动</p>{% endif %}
+{% else %}<div class="card center empty-state">
+  {% if request.args.from_date or request.args.to_date or request.args.college or request.args.activity_id %}
+    <p>所选范围没有匹配的活动</p>
+    <a class="btn t" href="/admin/statistics{{ '?scope=mine' if request.args.scope=='mine' }}">清除筛选</a>
+  {% else %}<p>当前范围暂无活动</p>{% endif %}
+</div>{% endif %}
 {% endblock %}
