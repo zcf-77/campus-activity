@@ -198,6 +198,7 @@ def test_q036_browser(app,live,browser):
         if second<55:
             p.contains("auth-error","错误")
     p.contains("auth-error","2026-12-24 08:15:55")
+    assert "剩余" in p.find("#retry").text
     assert scalar(app,"SELECT count(*) FROM login_events WHERE result='failed'")==5
     set_clock(app,"24 08:15:54")
     p.field("auth-password").send_keys("Test519!")

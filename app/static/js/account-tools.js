@@ -45,7 +45,7 @@
       list.replaceChildren();
       for(const item of result.devices||result.events){
         const part=document.createElement("p");
-        part.textContent=(item.issued_at||item.occurred_at)+" "+(item.current?"当前设备":item.result==="ok"?"成功":item.result?"失败":"")+" "+item.device;
+        part.textContent=(item.issued_at||item.occurred_at)+" "+(item.current?"当前设备":({ok:"成功",disabled:"账号停用",expired:"临时密码过期",claimed:"临时密码已使用",failed:"登录失败"}[item.result]||""))+" "+item.device;
         list.append(part);
         if(devices&&!item.current){
           const btn=document.createElement("button");

@@ -29,29 +29,33 @@ def matches(row, password):
 
 
 def authenticate(account, password):
-    row = by_account(account) if 1 <= len(account) <= 254 and password else None
-    valid=bool(row and matches(row,password))
-    devices.sign_in(account,valid,row["id"] if row else None)
-    if not valid:
-        raise BusinessError("AUTH02")
-    version = row["session_version"]
-    if not row["enabled"]:
-        raise BusinessError("AUTH06")
-    if row["must_change"]:
-        with transaction() as db:
-            if not row["temp_expires_at"] or now() >= row["temp_expires_at"]:
-                raise BusinessError("AUTH06")
-            changed = db.execute("""
-                UPDATE users SET temp_claimed=1, session_version=session_version+1
-                WHERE id=? AND enabled=1 AND must_change=1 AND temp_claimed=0 AND session_version=?
-            """, (row["id"], version))
-            if not changed.rowcount:
-                raise BusinessError("AUTH07")
-            version += 1
-    session.clear()
-    session.update(user_id=row["id"], session_version=version)
-    devices.start(row["id"],version)
-    token()
+    initial = by_account(account) if 1 <= len(account) <= 254 else None
+    valid = bool(initial and password and matches(initial,password))
+    with transaction() as db:
+        row = by_account(account) if initial else None
+        if not valid or not row or row["id"]!=initial["id"] or row["password_hash"]!=initial["password_hash"]:
+            result,error = "failed","AUTH02"
+        elif not row["enabled"]:
+            result,error = "disabled","AUTH06"
+        elif row["must_change"] and (not row["temp_expires_at"] or now()>=row["temp_expires_at"]):
+            result,error = "expired","AUTH06"
+        elif row["must_change"] and row["temp_claimed"]:
+            result,error = "claimed","AUTH07"
+        else:
+            result,error = "ok",None
+        warning = devices.sign_in(db,account,result,row["id"] if row else None)
+        if not error:
+            version = row["session_version"]
+            if row["must_change"]:
+                db.execute("UPDATE users SET temp_claimed=1,session_version=session_version+1 WHERE id=?",
+                           (row["id"],))
+                version += 1
+            session.clear()
+            session.update(user_id=row["id"],session_version=version)
+            devices.start(row["id"],version)
+            token()
+    if error:
+        raise warning or BusinessError(error)
     return row
 
 

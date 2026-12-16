@@ -28,7 +28,13 @@ main:has(.signin){padding:0;width:100%;max-width:none;margin:0}
 .entry a{color:#185bd6}
 .entry .row{margin-bottom:15px}
 
-#clear-account{float:right;margin-top:2px;padding:3px;color:#185bd6;font-size:13px}
+.entry-control{position:relative}
+.entry-control input{padding-right:48px}
+.entry-control button{background:transparent;border:none;position:absolute;right:3px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;color:#45607f;font-size:24px}
+.entry-control button:hover{color:#154fc1;background:#eef4ff}
+.entry-control svg{vertical-align:middle}
+.entry-control [aria-pressed=true] .eye-slash{display:none}
+#retry{margin-bottom:12px;color:#982636}
 .login-tools{flex-wrap:wrap;gap:5px}
 
 #register label{margin-top:12px}

@@ -20,28 +20,28 @@ def key(value):
 
 def limited(code, stamp):
     retry = (stamp + timedelta(minutes=15)).isoformat(" ")
-    error = BusinessError(code, {"retry_at": retry})
+    seconds = int((stamp + timedelta(minutes=15) - datetime.fromisoformat(now())).total_seconds())
+    error = BusinessError(code, {"retry_at": retry, "retry_in": max(0, seconds)})
     error.message = f"登录失败次数过多，请于 {retry} 重试"
     return error
 
 
-def sign_in(account, valid, uid):
-    source = key(request.remote_addr+"|"+account.strip().casefold())
-    device = request.user_agent.string[:150]
+def sign_in(db, account, result, uid):
+    identity = f"user:{uid}" if uid else "name:"+account.strip().casefold()
+    source = key(f"{request.remote_addr}|{identity}")
+    stamp = datetime.fromisoformat(now())
     window = timedelta(minutes=15)
-    with transaction() as db:
-        stamp = datetime.fromisoformat(now())
-        failures = [datetime.fromisoformat(r[0]) for r in db.execute("""
-            SELECT occurred_at FROM login_events WHERE source_key=? AND result='failed'
-            AND id>COALESCE((SELECT max(id) FROM login_events WHERE source_key=? AND result='ok'),0)
-            ORDER BY id DESC LIMIT 5""", (source,source))]
-        if len(failures) == 5 and failures[0]-failures[-1] < window and stamp < failures[0]+window:
-            raise limited("AUTH08", failures[0])
-        db.execute("INSERT INTO login_events(user_id,source_key,device,result,occurred_at) VALUES(?,?,?,?,?)",
-                   (uid,source,device,
-                    "ok" if valid else "failed",stamp.isoformat(" ")))
-    if not valid and len(failures) >= 4 and stamp-failures[3] < window:
-        raise limited("AUTH02", stamp)
+    failures = [datetime.fromisoformat(r[0]) for r in db.execute("""
+        SELECT occurred_at FROM login_events WHERE source_key=? AND result='failed'
+        AND id>COALESCE((SELECT max(id) FROM login_events WHERE source_key=? AND result='ok'),0)
+        ORDER BY id DESC LIMIT 5""", (source,source))]
+    if len(failures)==5 and failures[0]-failures[-1]<window and stamp<failures[0]+window:
+        raise limited("AUTH08",failures[0])
+    db.execute("INSERT INTO login_events(user_id,source_key,device,result,occurred_at) VALUES(?,?,?,?,?)",
+               (uid,source,request.user_agent.string[:150],result,stamp.isoformat(" ")))
+    if result=="failed" and len(failures)>=4 and stamp-failures[3]<window:
+        return limited("AUTH02",stamp)
+    return None
 
 
 def start(uid,version):

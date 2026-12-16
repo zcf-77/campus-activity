@@ -1,5 +1,6 @@
 import re
 from app.auth.passwords import validate_password
+from app.auth.repository import owner
 from flask import render_template, request
 from werkzeug.security import generate_password_hash
 
@@ -66,10 +67,7 @@ def unique(db, values, uid=0):
         if not value or key=="student_no" and value==values.get("account"):
             continue
         norm=value.casefold()
-        if norm in seen or db.execute("""SELECT 1 FROM users WHERE id<>? AND
-            ? IN (lower(account),lower(student_no),lower(email),mobile)
-            UNION SELECT 1 FROM identifiers WHERE user_id<>? AND normalized=?""",
-            (uid,norm,uid,norm)).fetchone():
+        if norm in seen or owner(db, norm, uid):
             raise BusinessError("USR03", {key:"此标识已使用，请登录或找回密码"})
         seen.add(norm)
 
