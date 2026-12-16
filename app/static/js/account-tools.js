@@ -17,7 +17,11 @@
   form.onsubmit=async e=>{
     e.preventDefault();
     const body={version:Number(document.querySelector("[data-profile-version]").dataset.profileVersion)};
-    for(const field of form.elements) if(field.name && field.value!==field.defaultValue) body[field.name]=field.value;
+    for(const field of form.elements) {
+      const original=field.tagName==="SELECT"?[...field.options].find(o=>o.defaultSelected)?.value:field.defaultValue;
+      if(field.name && field.value!==original) body[field.name]=field.value;
+    }
+    if(body.department) body.unit_type=numbers.unit_type.value;
     if(Object.keys(body).length===1)return form.reset();
     form.querySelector(".s").disabled=true;
     try{

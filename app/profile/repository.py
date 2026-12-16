@@ -3,7 +3,7 @@ from app.db import get_db
 
 def personal_data(uid):
     return dict(get_db().execute("""
-        SELECT intro,entry_year,gender,job,account,name,student_no,college,major,class_name,department,mobile,email,
+        SELECT unit_type,intro,entry_year,gender,job,account,name,student_no,college,major,class_name,department,mobile,email,
                hide_time_help,version,avatar_key FROM users WHERE id=?
     """, (uid,)).fetchone())
 

@@ -1,5 +1,6 @@
 from flask import g,session
 from app.accounts.enroll import validate, unique, reindex
+from app.accounts.affiliation import check_student, unit_type
 from app.auth.service import matches
 from app.common.clock import now
 from app.common.errors import BusinessError
@@ -28,6 +29,10 @@ def update(data,image=False):
             row=dict(db.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone())
             if row["version"]!=version:
                 raise BusinessError("REV01")
+            if changes.keys() & {"college","major","entry_year","class_name"}:
+                check_student(db,row|changes)
+            if changes.keys() & {"department","unit_type"}:
+                changes["unit_type"]=unit_type(db,changes.get("department",row["department"]),changes.get("unit_type"))
             sensitive=any(k in changes and changes[k]!=row[k] for k in ("mobile","email","account","student_no"))
             if sensitive:
                 if not isinstance(password,str) or not matches(row,password):

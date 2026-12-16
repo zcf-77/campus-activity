@@ -30,3 +30,13 @@ main:has(.signin){padding:0;width:100%;max-width:none;margin:0}
 
 #clear-account{float:right;margin-top:2px;padding:3px;color:#185bd6;font-size:13px}
 .login-tools{flex-wrap:wrap;gap:5px}
+
+#register label{margin-top:12px}
+#register input:not([type=checkbox]),#register select{min-height:42px;height:44px;margin-top:5px}
+#register [aria-invalid=true]{border-color:#b42839}
+#register #study,#register #staff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+#register [hidden],#register #study[hidden],#register #staff[hidden]{display:none}
+#register #staff label:last-child{grid-column:1/-1}
+#register meter{width:100%;margin:10px 0 4px}
+#progress{color:#47648c;margin-top:8px}
+@media(max-width:420px){#register #study,#register #staff{grid-template-columns:minmax(0,1fr)}}

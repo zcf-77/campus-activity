@@ -3,7 +3,16 @@
   const fill=(id,rows)=>document.getElementById(id).replaceChildren(...rows.map(u=>new Option(u.aliases?u.name+"（原 "+u.aliases+"）":u.name,u.name)));
   const find=name=>document.querySelector("input[name="+name+"]");
   fill("colleges",units.filter(u=>u.kind==="college"));
-  fill("departments",units.filter(u=>["department","college"].includes(u.kind)));
+  const type=document.querySelector("select[name=unit_type]");
+  if(type) {
+    const syncDepartments=()=>fill("departments",units.filter(u=>u.kind===type.value));
+    type.addEventListener("change",()=>{
+      find("department").value="";
+      syncDepartments();
+    });
+    type.form.addEventListener("reset",()=>queueMicrotask(syncDepartments));
+    syncDepartments();
+  }
   if (!find("college")) return;
   function sync() {
     let college=units.find(u=>u.kind==="college" && u.name===find("college").value);
@@ -23,5 +32,6 @@
     find("class_name").value="";
     sync();
   };
+  find("college").form.addEventListener("reset",()=>queueMicrotask(sync));
   sync();
 })();

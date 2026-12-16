@@ -2,12 +2,12 @@
 {% block title %}注册账号{% endblock %}
 {% block entry %}
 <h1>注册账号</h1>
-<p id="progress">1 / 3　选择身份</p>
+<p id="progress" aria-live="polite">1 / 3　选择身份</p>
 <form data-password-policy id="register">
  <fieldset>
-  <label><select name="identity" aria-label="身份"><option value="student">学生</option><option value="admin">活动管理员</option></select></label>
+  <label>账号身份<select name="identity" aria-label="身份"><option value="student">学生</option><option value="admin">活动管理员</option></select></label>
   <label><span id="number">学号</span><input required name="identifier" maxlength="32" pattern="[a-zA-Z0-9_\-]+" autocomplete="username"></label>
-  <label>姓名<input name="name" required maxlength="50"></label>
+  <label>姓名<input name="name" autocomplete="name" required maxlength="50"></label>
  </fieldset>
  <fieldset hidden disabled>
   <div id="study">
@@ -17,12 +17,13 @@
    <label>班级<input list="classes" name="class_name" required></label>
   </div>
   <div id="staff" hidden>
-   <label>所属学院或部门<input list="departments" name="department" required></label>
-   <label>职务<input name="job" required></label>
+   <label>单位类型<select name="unit_type"><option value="department">职能部门</option><option value="college">学院</option></select></label>
+   <label>所属单位<input list="departments" name="department" required></label>
+   <label>岗位<input name="job" required></label>
   </div>
-  <label>性别（选填）<input name="gender"></label>
-  <label>手机号码<input name="mobile" type="tel" required pattern="1[3-9][0-9]{9}"></label>
-  <label>邮箱<input name="email" type="email" required></label>
+  <label>性别（选填）<input name="gender" maxlength="20"></label>
+  <label>手机号码<input name="mobile" type="tel" autocomplete="tel" maxlength="11" required pattern="1[3-9][0-9]{9}"></label>
+  <label>邮箱<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
  </fieldset>
  <fieldset hidden disabled>
   <label>登录密码<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>

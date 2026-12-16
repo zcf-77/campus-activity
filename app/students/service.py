@@ -1,4 +1,5 @@
-from app.accounts.enroll import unique, reindex
+from app.accounts.enroll import unique, reindex, validate as validate_profile
+from app.accounts.affiliation import check_student
 from app.accounts.policy import scopes, can
 from datetime import datetime, timedelta
 
@@ -7,7 +8,7 @@ from app.auth.service import temporary_credential
 from app.common.clock import now
 from app.common.errors import BusinessError
 from app.common.v2 import audit, notify, once, preview, verify
-from app.db import transaction
+from app.db import transaction, get_db
 from .repository import IDENTITY, pending, student, authorize
 
 
@@ -24,6 +25,8 @@ def validate(row, editing=False):
         value = row.get(field)
         if field == "entry_year":
             if value in (None,""):
+                if editing:
+                    result[field]=None
                 continue
             if not str(value).isascii() or not str(value).isdigit() or len(str(value)) != 4 or not 1900 <= int(value) <= int(now()[:4])+1:
                 raise BusinessError("USR01", {field:"请填写有效入学年份"})
@@ -32,11 +35,15 @@ def validate(row, editing=False):
         limit = {"student_no": 32, "name": 50}.get(field, 100)
         if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit or not value.strip().isprintable():
             raise BusinessError("USR01", {field: f"请输入 1～{limit} 字符的文本"})
+        if field=="student_no":
+            validate_profile({"identifier":value},"student",partial=True)
         result[field] = value.strip()
     if not result or set(row) - set(IDENTITY):
         raise BusinessError("REQ01")
     if "college" in result:
         authorize(result["college"])
+    if not editing:
+        check_student(get_db(),result)
     return result
 
 
@@ -59,6 +66,7 @@ def create(rows, fingerprint, batch=False):
                     raise BusinessError("USR03", {"student_no": f"学号 {no} 已存在"})
                 unique(db, {"account": no, "email":row.get("email")})
                 authorize(row["college"])
+                check_student(db,row)
                 uid = db.execute("""
                     INSERT INTO users(account,student_no,name,college,major,class_name,role,
                                       password_hash,must_change,temp_expires_at)
@@ -116,6 +124,8 @@ def change(uid, op, data):
                     if db.execute("SELECT 1 FROM users WHERE id<>? AND (account=? OR student_no=?)",
                                   (uid, no, no)).fetchone():
                         raise BusinessError("USR03")
+                if any(k in fields and fields[k]!=row[k] for k in ("college","major","entry_year","class_name")):
+                    check_student(db,row|fields)
                 updates = ", ".join(k+"=?" for k in fields)
                 db.execute(f"UPDATE users SET {updates}, version=version+1 WHERE id=?", (*fields.values(), uid))
                 reindex(db,uid)

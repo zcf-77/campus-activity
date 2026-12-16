@@ -95,8 +95,7 @@ def people(db):
             department = (departments + list(PROGRAMS))[n-1]
             fields.update(department=department,job="活动指导教师" if n>10 else "活动管理员",
                           intro=f"负责{row['department'] or department}的活动组织与协调。")
-            if n>10:
-                fields["college"] = department
+            fields["unit_type"] = "college" if (row["department"] or department) in PROGRAMS else "department"
         fields = {k:v for k,v in fields.items() if not row[k]}
         if student and n > 4 and row["name"] == f"同学{n:02}":
             fields["name"] = name
