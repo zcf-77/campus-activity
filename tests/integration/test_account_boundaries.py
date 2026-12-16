@@ -61,15 +61,15 @@ def test_q007_disabled_sessions_stay_invalid(app):
     assert scalar(app, f"SELECT withdrawn_at FROM registrations WHERE id={rid}")
 
 
-@pytest.mark.parametrize("length", [11, 12, 64, 65])
+@pytest.mark.parametrize("length", [7, 8, 11, 12, 14, 15, 64, 65])
 def test_q008_password_boundaries(app, length):
     c = client(app, "D0")
-    value = "A" * length
+    value = ("Kite8!Fern74"*6)[:length]
     data = {"current_password": PASSWORD, "new_password": value, "confirm_password": value}
     if length == 12:
         for changes in ({"current_password": "错误"}, {"confirm_password": "不一致"}):
             payload(post(c, "/api/me/password", {**data, **changes}), 422, "USR02")
-    if length in (12, 64):
+    if 8 <= length <= 64:
         assert payload(post(c, "/api/me/password", data))["login_required"]
     else:
         payload(post(c, "/api/me/password", data), 422, "USR02")

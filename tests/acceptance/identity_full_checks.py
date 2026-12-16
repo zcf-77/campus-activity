@@ -95,7 +95,7 @@ def test_q012(app,monkeypatch):
     assert code["code"]=="012345"
     set_clock(app,"24 08:04:59")
     grant=payload(post(c,RESET+"verify",code))
-    password="New-password001"
+    password="Cedar-Spring791"
     payload(post(c,RESET+"reset",dict(grant,new_password=password,confirm_password=password)))
     payload(post(guest(app),RESET+"verify",code),422,"AUTH09")
     payload(login(guest(app),"stu01"),422,"AUTH02")
@@ -121,7 +121,7 @@ def test_q015(app):
     payload(other.get("/api/demo/inbox"),422,"AUTH09")
     payload(post(other,RESET+"verify",code),422,"AUTH09")
     token=payload(post(c,RESET+"verify",code))
-    d=dict(token,identifier="stu02",new_password="New-password001",confirm_password="New-password001")
+    d=dict(token,identifier="stu02",new_password="Cedar-Spring791",confirm_password="Cedar-Spring791")
     payload(post(c,RESET+"reset",d),400,"REQ01")
     payload(login(guest(app),"stu02"))
     payload(login(guest(app),"stu02",d["new_password"]),422,"AUTH02")
@@ -159,7 +159,7 @@ def test_q019(app):
     assert len(payload(c.get("/api/me/logins"))["events"])==2
     assert payload(post(c,"/api/me/sessions/revoke-others"))["count"]==1
     assert other.get("/api/me/sessions").status_code==401
-    new="New-password001"
+    new="Cedar-Spring791"
     body=dict(current_password=PASSWORD,new_password=new,confirm_password=new)
     for bad in (dict(current_password="error"),dict(confirm_password="mismatch")):
         payload(post(c,"/api/me/password",dict(body,**bad)),422,"USR02")

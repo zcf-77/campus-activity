@@ -1,4 +1,5 @@
 import re
+from app.auth.passwords import validate_password
 from flask import render_template, request
 from werkzeug.security import generate_password_hash
 
@@ -80,13 +81,12 @@ def public_register():
     if role not in ("student","admin"):
         raise BusinessError("REQ01")
     password=data.pop("password",None)
-    if (not isinstance(password,str) or not 12<=len(password)<=64 or not password.strip()
-            or data.pop("confirm",None)!=password):
-        raise BusinessError("USR02")
+    confirm=data.pop("confirm",None)
     profile=data.pop("profile",{})
     if not isinstance(profile,dict) or data.keys() & profile.keys():
         raise BusinessError("REQ01")
     values=validate({**data,**profile},role)
+    validate_password(password,confirm,values)
     digest=generate_password_hash(password)
     with transaction() as db:
         unique(db,values)

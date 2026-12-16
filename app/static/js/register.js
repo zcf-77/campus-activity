@@ -19,11 +19,6 @@
   }
   inputs.identity.onchange=render;
   back.onclick=()=>{ index--;render(); };
-  document.getElementById("show").onchange=e=>inputs.password.type=inputs.confirm.type=e.target.checked?"text":"password";
-  form.oninput=()=>{
-    const pass=inputs.password.value;
-    document.getElementById("tips").textContent=pass.length<12?"密码至少 12 个字符":pass!==inputs.confirm.value?"两次密码不一致":"长度符合，密码一致";
-  };
   form.onsubmit=async e=>{
     e.preventDefault();
     if(index<2){
@@ -43,7 +38,7 @@
       location.replace("/login");
     } catch(error) {
       const field=Object.keys(error.errors||{})[0];
-      if(field) index=["account","identifier","name"].includes(field)?0:1;
+      if(field) index=["account","identifier","name"].includes(field)?0:["new_password","confirm_password"].includes(field)?2:1;
       render();
       msg.textContent=error.errors?.[field]||error.message;
     } finally { submit.disabled=back.disabled=false; }

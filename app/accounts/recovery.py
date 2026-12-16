@@ -1,4 +1,5 @@
 import secrets
+from app.auth.passwords import validate_password, reject
 from flask import session,request,current_app,render_template
 from werkzeug.security import generate_password_hash
 from app.auth.repository import by_account
@@ -96,8 +97,6 @@ def public_reset():
     if set(data)!={"token","new_password","confirm_password"}:
         raise BusinessError("REQ01")
     new=data.get("new_password")
-    if not isinstance(new,str) or not new.strip() or not 12<=len(new)<=64 or new!=data.get("confirm_password"):
-        raise BusinessError("USR02")
     with transaction() as db:
         row=db.execute("""SELECT * FROM challenges WHERE session_ref=? AND code_hash=? AND status='verified'
                         AND expires_at>?""",(ref(),key(str(data.get("token"))),now())).fetchone()
@@ -105,8 +104,11 @@ def public_reset():
             raise BusinessError("AUTH09")
         uid=row["user_id"]
         user=db.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
-        if not user["enabled"] or matches(user,new):
-            raise BusinessError("USR02")
+        if not user["enabled"]:
+            raise BusinessError("AUTH06")
+        validate_password(new,data.get("confirm_password"),user)
+        if matches(user,new):
+            reject("新密码不能与原密码相同")
         db.execute("""UPDATE users SET password_hash=?,session_version=session_version+1,version=version+1,
                    must_change=0,temp_claimed=0,temp_expires_at=NULL WHERE id=?""",(generate_password_hash(new),uid))
         db.execute("UPDATE challenges SET status='expired',consumed_at=? WHERE user_id=?",(now(),uid))

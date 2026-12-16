@@ -3,7 +3,7 @@
 {% block entry %}
 <h1>注册账号</h1>
 <p id="progress">1 / 3　选择身份</p>
-<form id="register">
+<form data-password-policy id="register">
  <fieldset>
   <label><select name="identity" aria-label="身份"><option value="student">学生</option><option value="admin">活动管理员</option></select></label>
   <label><span id="number">学号</span><input required name="identifier" maxlength="32" pattern="[a-zA-Z0-9_\-]+" autocomplete="username"></label>
@@ -25,10 +25,10 @@
   <label>邮箱<input name="email" type="email" required></label>
  </fieldset>
  <fieldset hidden disabled>
-  <label>登录密码<input name="password" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
-  <label>确认密码<input name="confirm" type="password" required minlength="12" maxlength="64" autocomplete="new-password"></label>
-  <div class="login-tools"><label><input id="show" type="checkbox">显示密码</label></div>
-  <small id="tips" aria-live="polite">密码长度 12～64 个字符</small>
+  <label>登录密码<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+  <label>确认密码<input name="confirm" type="password" required minlength="8" autocomplete="new-password"></label>
+  <div class="login-tools"><label><input id="show" data-show-password type="checkbox">显示密码</label></div>
+  <small id="tips" data-password-note aria-live="polite">密码长度 8～64 个字符</small>
  </fieldset>
  <p role="alert" class="error"></p>
  <div class="row"><button type="button" id="previous" hidden>上一步</button><button id="next" class="s">下一步</button></div>

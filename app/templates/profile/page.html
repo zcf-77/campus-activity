@@ -2,7 +2,7 @@
 {% from "components/modal.html" import modal %}
 {% block title %}个人中心{% endblock %}
 {% block styles %}<link rel="stylesheet" href="/static/css/profile.css">{% endblock %}
-{% block scripts %}<script defer src="/static/js/profile.js"></script><script defer src="/static/js/account-tools.js"></script>{% endblock %}
+{% block scripts %}<script defer src="/static/js/password-policy.js"></script><script defer src="/static/js/profile.js"></script><script defer src="/static/js/account-tools.js"></script>{% endblock %}
 {% block content %}
 {% set admin = user.role == 'admin' %}
 {% set identity = [('账号',person.account),('所属部门',person.department)] if admin else [('学号',person.student_no),('学院',person.college),('专业',person.major),('班级',person.class_name)] %}
@@ -69,12 +69,12 @@
 </form>
 {% endcall %}
 {% call modal('change-password','修改密码') %}
-<form>
+<form data-password-policy>
   <label>当前密码<input type="password" required name="current_password" autocomplete="current-password"></label>
-  <label>新密码<input type="password" required name="new_password" minlength="12" maxlength="64" placeholder="12～64 个字符" autocomplete="new-password"></label>
-  <label>确认密码<input type="password" required name="confirm_password" minlength="12" maxlength="64" autocomplete="new-password"></label>
-  <label><input type="checkbox" id="reveal-all">显示密码</label>
-  <small id="password-note">密码长度 12～64 个字符</small>
+  <label>新密码<input type="password" required name="new_password" minlength="8" placeholder="8～64 个字符" autocomplete="new-password"></label>
+  <label>确认密码<input type="password" required name="confirm_password" minlength="8" autocomplete="new-password"></label>
+  <label><input type="checkbox" id="reveal-all" data-show-password>显示密码</label>
+  <small id="password-note" data-password-note aria-live="polite">密码长度 8～64 个字符</small>
   {{ controls('保存并重新登录') }}
 </form>
 {% endcall %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}账号登录{% endblock %}
 {% block styles %}<link rel="stylesheet" href="/static/css/auth.css">{% endblock %}
-{% block scripts %}<script defer src="/static/js/auth.js"></script>{% endblock %}
+{% block scripts %}<script defer src="/static/js/password-policy.js"></script><script defer src="/static/js/auth.js"></script>{% endblock %}
 {% block content %}
 <div class="signin">
   <section>
@@ -14,10 +14,12 @@
   {% block entry %}
   {% if force %}
     <h1>设置新密码</h1>
-    <p>首次登录请设置 12～64 个字符的新密码。</p>
-    <form id="first-password">
-      <label>新密码<input name="new_password" type="password" required autocomplete="new-password" minlength="12" maxlength="64" autofocus></label>
-      <label>确认密码<input name="confirm_password" type="password" required autocomplete="new-password" minlength="12" maxlength="64"></label>
+    <p>首次登录请设置 8～64 个字符的新密码。</p>
+    <form data-password-policy id="first-password">
+      <label>新密码<input name="new_password" type="password" required autocomplete="new-password" minlength="8" autofocus></label>
+      <label>确认密码<input name="confirm_password" type="password" required autocomplete="new-password" minlength="8"></label>
+      <div class="login-tools"><label><input type="checkbox" data-show-password>显示密码</label></div>
+      <small data-password-note aria-live="polite"></small>
       <p class="error" role="alert"></p>
       <button class="s">保存并重新登录</button>
     </form>

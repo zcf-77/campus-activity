@@ -63,8 +63,8 @@ def test_q003(app,live,browser):
     fill("mobile","13900000002")
     fill("email","student@example.org")
     p.find("#next").click()
-    fill("password","Example12345")
-    fill("confirm","Example12345")
+    fill("password","River!Beacon76")
+    fill("confirm","River!Beacon76")
     p.find("#next").click()
     assert p.field("auth-account").get_property("value")=="demo072"
     assert scalar(app,"SELECT department FROM users WHERE account='demo072'") is None

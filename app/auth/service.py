@@ -11,6 +11,7 @@ from app.common.v2 import audit
 from app.db import get_db, transaction
 from . import devices
 from .repository import by_account
+from .passwords import validate_password, reject
 
 
 def temporary_credential():
@@ -62,10 +63,11 @@ def change_password(data):
         raise BusinessError("REQ01")
     new = data["new_password"]
     row = get_db().execute("SELECT * FROM users WHERE id=?", (g.user["id"],)).fetchone()
-    if (not new.strip() or not 12 <= len(new) <= 64 or new != data["confirm_password"]
-            or (not g.user["must_change"] and not check_password_hash(row["password_hash"], data["current_password"]))
-            or matches(row, new)):
-        raise BusinessError("USR02")
+    if not g.user["must_change"] and not matches(row, data["current_password"]):
+        reject("当前密码错误", "current_password")
+    validate_password(new, data["confirm_password"], row)
+    if matches(row, new):
+        reject("新密码不能与当前密码相同")
     digest = generate_password_hash(new)
     with transaction() as db:
         result = db.execute("""

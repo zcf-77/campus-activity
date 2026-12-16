@@ -15,7 +15,7 @@ def guest(app):
 def profile(role="student"):
     fields=dict(department="测试部",job="活动负责人") if role=="admin" else dict(college="甲院",major="甲专业",entry_year=2025,class_name="一班")
     return dict(identity=role,name="注册用户",identifier="00123",mobile="13900000009",
-                email="a@example.org",password="Example12345",confirm="Example12345",**fields)
+                email="a@example.org",password="River!Beacon76",confirm="River!Beacon76",**fields)
 
 
 def login(c,account,password=PASSWORD):
@@ -54,7 +54,7 @@ def test_q005(app):
 def test_q008(app):
     load_snapshot(app,"D0")
     c=guest(app)
-    for i,p in enumerate((" "*12,"a"*11,"a"*12,"a"*64,"a"*65,"m"*15)):
+    for i,p in enumerate((" "*12,"a"*11,"Kite8!Fern74",("Kite8!Fern74"*6)[:64],"a"*65,"m"*15)):
         d=dict(profile(),identifier=f"S{i}",email=f"{i}@example.org",mobile=f"1390000000{i}",
                password=p,confirm=p if i!=5 else p+"x")
         r=post(c,"/api/auth/register",d)

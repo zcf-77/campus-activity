@@ -33,14 +33,6 @@
     catch(err){box.checked=!box.checked;showFeedback(err.message);}
     finally{box.disabled=false;}
   };
-  const passwords=document.querySelector("#change-password form").elements;
-  passwords.confirm_password.form.oninput=()=>{
-    const value=passwords.new_password.value;
-    el("password-note").textContent=value.length<12?"密码长度 12～64 个字符":value!==passwords.confirm_password.value?"两次密码不一致":"两次密码一致";
-  };
-  el("reveal-all").onchange=e=>{
-    for(const name of ["current_password","new_password","confirm_password"]) passwords[name].type=e.target.checked?"text":"password";
-  };
   for(const id of ["devices","history"])el(id).onclick=async()=>{
     const devices=id==="devices";
     try {

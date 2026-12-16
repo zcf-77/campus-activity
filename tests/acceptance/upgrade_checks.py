@@ -92,7 +92,7 @@ def test_q161_165_q168_q169(tmp_path):
     payload(post(g,url,dict(profile(),identifier="STU01")),409,"USR03")
     payload(post(g,url,profile()),201)
     assert payload(login(guest(app),"stu01"))["next"]=="/home"
-    assert payload(login(guest(app),"00123","Example12345"))["next"]=="/home"
+    assert payload(login(guest(app),"00123","River!Beacon76"))["next"]=="/home"
 
 
 def test_q161_existing_demo_does_not_gain_permissions(tmp_path):
