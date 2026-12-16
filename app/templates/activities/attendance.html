@@ -21,7 +21,7 @@
 </div>
 {% if not a %}
 <section class="card">
-  <form class="row mb">
+  <form class="row query-row mb">
     <div class="grow"><input name="title" value="{{ request.args.get('title','') }}" placeholder="搜索活动名称" aria-label="搜索活动名称" maxlength="100" style="margin:0"></div>
     <input type="date" name="date" aria-label="活动日期" style="width:165px;margin:0" value="{{ request.args.get('date','') }}">
     <button class="s">查询</button><a class="btn t" href="/admin/attendance">重置</a>

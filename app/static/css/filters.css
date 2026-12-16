@@ -1,0 +1,46 @@
+/* 筛选栏对齐控件底边，标签不参与垂直居中。 */
+form.query-row, form.student-filters, form.student-filter, form#roster {
+  align-items:flex-end;
+  gap:12px;
+}
+form:is(.query-row,.student-filters,.student-filter,#roster) :is(label,input,select,.row.mt) {
+  margin-top:0;
+}
+form:is(.query-row,.student-filters,.student-filter,#roster) label > :is(select,input:not([type=checkbox])) {
+  margin-top:var(--field-gap);
+}
+form.query-row > input:not([type=hidden]) {width:auto;flex:1 1 160px}
+form.query-row > input.grow {flex-basis:260px}
+form.query-row > select,form.student-filters > select {max-width:100%;flex:1 1 136px}
+form.query-row > .grow,form.student-filters > .grow {flex:2 1 190px}
+form.query-row > .row {min-width:0}
+form:is(.query-row,.student-filters,.student-filter,#roster) > a.btn.t {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding-inline:14px;
+}
+form.stats-filter {
+  display:grid;
+  gap:var(--group-gap);
+  grid-template-columns:repeat(2,minmax(158px,1fr)) minmax(132px,1fr) minmax(155px,1.5fr) auto;
+}
+form.stats-filter > label {min-width:0}
+form.stats-filter > .row {gap:8px;flex-wrap:nowrap}
+form.stats-filter .btn.t {display:inline-flex;align-items:center;padding-inline:12px}
+@media(max-width:1200px){
+  form.stats-filter {grid-template-columns:repeat(2,minmax(0,1fr))}
+  form.stats-filter > .row {grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:640px){
+  form.query-row > .grow,form.student-filters > .grow {flex-basis:100%}
+  form.query-row > input:not([type=hidden]) {width:100%}
+  form.query-row > select,form.student-filters > select {min-width:0;flex-basis:42%}
+  form.stats-filter {gap:12px}
+  form.stats-filter label :is(input,select) {padding-inline:7px;min-width:0}
+  form.stats-filter > .row > * {flex:1}
+}
+@media(max-width:375px){form.stats-filter {grid-template-columns:minmax(0,1fr)}}
+
+form.stats-filter > label {display:grid;gap:var(--field-gap)}
+form.stats-filter > label > :is(input,select) {margin:0}

@@ -7,7 +7,7 @@
   <a class="btn s" href="/admin/activities/new" data-testid="activities-new">＋ 新建活动</a>
 </div>
 <section class="card">
-  <form class="row mb">
+  <form class="row query-row mb">
     <div class="grow"><input name="q" value="{{ request.args.get('q','') }}" aria-label="搜索活动名称" placeholder="搜索活动名称" maxlength="100" style="margin:0"></div>
     <select name="category" aria-label="活动分类">
       <option value="">全部分类</option>

@@ -7,10 +7,10 @@
   {% if items %}<button id="export-statistics">导出统计</button>{% endif %}
 </div>
 <section class="card mb">
-  <form class="row mb">
+  <form class="row query-row stats-filter mb">
     {% if request.args.scope == 'mine' %}<input type="hidden" name="scope" value="mine">{% endif %}
     <label>开始日期<input type="date" name="from_date" value="{{ start }}"></label>
-    <label>至<input type="date" name="to_date" value="{{ end }}"></label>
+    <label>结束日期<input type="date" name="to_date" value="{{ end }}"></label>
     <label>参与学院<select name="college">
       <option value="">全部学院</option>
       {% for name in colleges %}<option {% if name==request.args.college %}selected{% endif %}>{{ name }}</option>{% endfor %}
@@ -19,7 +19,7 @@
       <option value="">全部活动</option>
       {% for id,title in options.items() %}<option value="{{ id }}" {% if id==request.args.activity_id %}selected{% endif %}>{{ title }} · #{{ id }}</option>{% endfor %}
     </select></label>
-    <button class="s">查询</button><a class="btn t" href="/admin/statistics">重置</a>
+    <div class="row"><button class="s">查询</button><a class="btn t" href="/admin/statistics{{ '?scope=mine' if request.args.scope=='mine' }}">重置</a></div>
   </form>
   <small>统计范围　{{ scope }} · 按活动开始日筛选</small>
 </section>

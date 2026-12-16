@@ -11,7 +11,7 @@
     {% endfor %}
   </nav>
   {% if tab=='audit' %}
-    <form class="row mb">
+    <form class="row query-row mb">
       <input class="grow" name="q" value="{{ q }}" placeholder="搜索操作者、操作或对象编号" maxlength="100" aria-label="搜索日志">
       <input type="date" name="date" value="{{ day }}" aria-label="操作日期">
       <button class="s">查询</button><a class="btn t" href="/admin/settings">重置</a>
