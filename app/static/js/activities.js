@@ -311,13 +311,22 @@
     contents.replaceChildren();
     $("review-title").textContent = $("title").value;
     if (updating) {
-      if (!Object.keys(result.diff).length) return commit();
+      const changedCapacity = result.capacity !== result.previous_capacity;
+      if (!Object.keys(result.diff).length && !changedCapacity) return commit();
+      if (changedCapacity) {
+        text(contents, "b", "名额上限");
+        text(contents, "p", result.previous_capacity + " 人 → " + result.capacity + " 人");
+      }
       for (const [key, values] of Object.entries(result.diff)) {
         text(contents, "b", names[key]);
         text(contents, "p", "原　" + values.before);
         text(contents, "p", "新　" + values.after);
       }
-      const notice = "通知 " + result.affected_count + " 位报名或候补学生。";
+      const notice = result.affected_count ?
+        "通知 " + result.registered + " 位报名学生和 " + result.queued + " 位候补学生。" :
+        (changedCapacity && result.queued && result.capacity > result.previous_capacity
+          ? "如有空位，将按候补顺序发出留位通知。" : "本次无需发送安排变更通知。");
+      $("confirm-publish").textContent = result.affected_count ? "确认修改并通知" : "确认修改";
       text(contents, "p", notice + (result.exit_until ? "可退出至 " + result.exit_until : "")).className = "hint";
     } else {
       const thumbnail = image.cloneNode();

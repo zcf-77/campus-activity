@@ -66,3 +66,27 @@ def test_cancelled_waiter_message_has_destination(app):
     number=scalar(app,"SELECT id FROM notifications WHERE event_key='activity-cancel:26'")
     url=payload(waiter.get(f"/api/me/messages/{number}"))["url"]
     assert "取消原因" in page(waiter,url)
+
+
+def test_dashboard_has_separate_settlement_gates(app):
+    from tests.conftest import set_clock
+    c=client(app,"D4","M1")
+    set_clock(app,"26 16:30:00")
+    assert "gate=waiting" in page(c,"/admin")
+    with app.app_context(), transaction() as db:
+        db.execute("INSERT INTO tickets(kind,applicant_id,activity_id,state) VALUES('makeup',3,26,'pending')")
+    home=page(c,"/admin")
+    assert "gate=blocked" in home and "gate=waiting" not in home
+    assert "activity_id=26&amp;kind=makeup" in home
+
+
+def test_capacity_preview_and_candidate_notifications(app):
+    from tests.integration.test_queue_v3 import full
+    from tests.acceptance.activity_checks import preview
+    from tests.support import payload, post
+    c, first, second=full(app)
+    payload(post(first,"/api/activities/26/waitlist"))
+    m=client(app,user="M1")
+    result=payload(preview(m,location="新地点",capacity="33"))
+    assert (result["registered"],result["queued"],result["affected_count"]) == (30,1,31)
+    assert (result["previous_capacity"],result["capacity"]) == (30,33)

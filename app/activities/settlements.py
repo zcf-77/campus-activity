@@ -14,11 +14,14 @@ from .routes import _all, _date, _paginate, _positive
 @require("admin")
 def settlements():
     args = request.args
-    if args.keys() - {"status", "activity_id", "from_date", "to_date", "page"}:
+    if args.keys() - {"status", "activity_id", "from_date", "to_date", "page", "gate"}:
         raise BusinessError("REQ01")
     status = args.get("status", "pending")
     start, end = _date("from_date"), _date("to_date")
     if status not in ("pending", "settled") or (end and end < start):
+        raise BusinessError("REQ04")
+    gate = args.get("gate", "")
+    if gate and (status != "pending" or gate not in ("ready","waiting","blocked")):
         raise BusinessError("REQ04")
     number = _positive("activity_id") if args.get("activity_id") else None
     now = clock.now()
@@ -37,6 +40,9 @@ def settlements():
             a["pending_tickets"] = pending(get_db(), a["id"])
             if a["eligible_at"] > now:
                 upcoming.append(a["eligible_at"])
+            a["gate"] = "blocked" if a["pending_tickets"] else ("waiting" if a["eligible_at"] > now else "ready")
+        if gate:
+            matches = [a for a in matches if a["gate"] == gate]
     if status == "settled":
         ledger = dict(get_db().execute("""
             SELECT a.id, SUM(p.amount) FROM activities a

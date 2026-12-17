@@ -63,7 +63,10 @@
     <section class="card mt" id="schedule">
       <div class="row between"><h2>02　时间安排</h2><button class="t" type="button" data-open="time-help">ⓘ 时间说明</button></div>
       <div class="half">{{ field('start_at','活动开始','datetime-local') }}{{ field('end_at','活动结束','datetime-local') }}</div>
-      <p id="length"></p><div class="line"></div>
+      <p id="length"></p>
+      {% if updating and activity.registered_count %}
+        <small>已报名 {{ activity.registered_count }} 人{% if activity.held %} · 已留位 {{ activity.held }} 席{% endif %}，修改时间或地点前请核对通知范围。</small>
+      {% endif %}<div class="line"></div>
       <div class="row between">
         <b>报名时间</b>
         <select id="lead" aria-label="报名截止快捷设置" {% if 'reg_end' in locked %}disabled{% endif %}>

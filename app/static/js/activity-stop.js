@@ -18,7 +18,7 @@
       document.getElementById("stop-dialog-title").textContent = draft ? "删除草稿" : "取消整场活动";
       document.getElementById("stop-title").textContent = current.title;
       warning.textContent = draft ? "删除后无法恢复。" :
-        "将通知 " + current.count + " 位已报名学生。取消后停止报名、签到和结算，无法恢复。";
+        "将通知 " + current.count + " 位已报名学生及本场候补学生。取消后停止报名、签到和结算，无法恢复。";
       confirm.textContent = draft ? "确认删除" : "核对通知范围";
       dialog.showModal();
       if (!draft) reason.focus();
@@ -45,7 +45,8 @@
         data.reason = reason.value.trim();
         const result = await apiRequest(path + "/cancel-preview", data);
         token = result.preview_token;
-        warning.textContent = "确认后通知 " + result.affected_count + " 位学生，并立即取消活动。";
+        warning.textContent = "确认后通知 " + result.affected_count + " 位学生（报名 " + result.registered +
+          " 人、候补 " + (result.affected_count - result.registered) + " 人），立即取消活动并释放留位。";
         unlock();
         confirm.textContent = "确认取消活动";
         confirm.focus();

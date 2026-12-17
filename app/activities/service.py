@@ -232,7 +232,10 @@ def _prepare(db, owner_id, activity_id, form, cover_digest):
         bound["members"] = members
         bound["locked"] = old["locked"]
     exit_until = data["start_at"] if diff and old["start_at"] > now else None
-    info = {"audience": scope.describe(scopes), "schedule": schedule, "affected_count": len(members) if diff else 0,
+    enrolled = sum(1 for rid, _ in members if rid > 0)
+    info = {"registered": enrolled, "queued": len(members)-enrolled,
+            "previous_capacity": old["capacity"] if updating else None,
+            "capacity": data["capacity"], "audience": scope.describe(scopes), "schedule": schedule, "affected_count": len(members) if diff else 0,
             "diff": diff, "exit_until": exit_until}
     return data, old, bound, info
 
@@ -292,6 +295,9 @@ def save(owner_id, activity_id, form, file=None):
             scope.save(db, number, bound["scopes"])
             if old and old["status"] == "published":
                 from app.registrations.queue import process
+                db.execute("""UPDATE waitlist SET held_until=?,version=version+1
+                           WHERE activity_id=? AND state='held' AND held_until>?""",
+                           (data["reg_end"],number,data["reg_end"]))
                 process(db, number)
             db.execute("DELETE FROM revisions WHERE activity_id=?", (number,))
             version = old["version"] + 1 if old else 1
@@ -316,10 +322,10 @@ def decorate(activity: dict, now: str) -> dict:
     )
     published = activity["status"] == "published"
     ended = published and now >= activity["end_at"]
-    activity["can_settle"] = bool(ended and datetime.fromisoformat(now) >=
-        datetime.fromisoformat(activity["end_at"]) + timedelta(hours=24) and not db.execute("""
-        SELECT 1 FROM tickets WHERE activity_id=? AND kind='makeup' AND state IN ('pending','supplement')
-        """, (activity["id"],)).fetchone())
+    activity["makeups"] = db.execute("""SELECT count(*) FROM tickets WHERE activity_id=?
+        AND kind='makeup' AND state IN ('pending','supplement')""", (activity["id"],)).fetchone()[0] if ended else 0
+    activity["can_settle"] = bool(ended and not activity["makeups"] and
+        datetime.fromisoformat(now) >= datetime.fromisoformat(activity["end_at"]) + timedelta(hours=24))
     activity["blocked"] = ended and not activity["can_settle"]
     activity["held"] = db.execute("""SELECT COUNT(*) FROM waitlist WHERE activity_id=?
                                       AND state='held' AND held_until>?""", (activity["id"], now)).fetchone()[0]
@@ -378,7 +384,8 @@ def cancel(owner, number, data, confirm):
             members = affected(db, number, now)
             bound = {"cancel": number, "reason": reason, "version": activity["version"], "members": members}
             if not confirm:
-                return {"preview_token": v2.preview(bound), "affected_count": len(members), "count": len(members)}
+                return {"preview_token": v2.preview(bound), "affected_count": len(members),
+                            "count": len(members), "registered": sum(1 for rid, _ in members if rid > 0)}
             v2.verify(data.get("preview_token"), bound)
             repository.cancel(db, number, owner, reason, now)
             db.execute("""UPDATE waitlist SET state='cancelled',closed_at=?,version=version+1

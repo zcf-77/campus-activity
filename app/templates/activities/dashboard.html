@@ -19,6 +19,13 @@
 {% if assignments %}
   <a class="card row mb between" href="/admin/reviews">待我审核 {{ assignments }} 项　›</a>
 {% endif %}
+{% if review_plans or blocked_count or waiting_count %}
+<div class="row mb">
+  {% if review_plans %}<a class="btn" href="/admin/notices#review-plans">待复核通知 {{ review_plans }} 条　›</a>{% endif %}
+  {% if blocked_count %}<a class="btn" href="/admin/settlements?status=pending&amp;gate=blocked">待处理补签 {{ blocked_count }} 场　›</a>{% endif %}
+  {% if waiting_count %}<a class="btn" href="/admin/settlements?status=pending&amp;gate=waiting">补签窗口内 {{ waiting_count }} 场　›</a>{% endif %}
+</div>
+{% endif %}
 {% for t in incoming %}
   <section class="card mb"><h2>{{ t.name }} 邀请你接手《{{ t.title }}》</h2>
     <p>{{ t.start_at or '草稿' }}　报名 {{ t.enrolled }} 人　未办申请 {{ t.unhandled }} 项</p>

@@ -22,6 +22,10 @@
 {% if not a %}
 <section class="card">
   <form class="row query-row mb">
+    <select name="scope" aria-label="活动归属">
+      <option value="all">本人和协作</option>
+      <option value="mine" {% if request.args.get('scope')=='mine' %}selected{% endif %}>仅本人负责</option>
+    </select>
     <div class="grow"><input name="title" value="{{ request.args.get('title','') }}" placeholder="搜索活动名称" aria-label="搜索活动名称" maxlength="100" style="margin:0"></div>
     <input type="date" name="date" aria-label="活动日期" style="width:165px;margin:0" value="{{ request.args.get('date','') }}">
     <button class="s">查询</button><a class="btn t" href="/admin/attendance">重置</a>

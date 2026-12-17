@@ -13,8 +13,10 @@ from .routes import STAGES, _all, _date, _overlaps, _paginate, _positive, _publi
 @require("admin")
 def attendance():
     args = request.args
-    if args.keys() - {"activity_id", "title", "q", "state", "date", "page"}:
+    if args.keys() - {"activity_id", "title", "q", "state", "date", "page", "scope"}:
         raise BusinessError("REQ01")
+    if args.get("scope","all") not in ("all","mine"):
+        raise BusinessError("REQ04")
     now = clock.now()
     title, day = args.get("title", "").strip().casefold(), _date()
     if len(title) > 100:
@@ -24,9 +26,10 @@ def attendance():
     uid = g.user["id"]
     delegated = db.execute("""SELECT DISTINCT c.activity_id FROM collaborators c
         JOIN activities a ON a.id=c.activity_id WHERE c.user_id=? AND c.expires_at>?
-        AND c.task IN ('roster','checkin') AND a.owner_id<>? AND a.status IN ('published','settled')""",
+        AND c.task IN ('roster','checkin') AND a.owner_id<>? AND a.status='published'""",
         (uid, now, uid))
-    rows.extend(service.decorate(venue(db, r[0], uid), now) for r in delegated)
+    if args.get("scope") != "mine":
+        rows.extend(service.decorate(venue(db, r[0], uid), now) for r in delegated)
     activities = [a for a in rows if _public(a)]
     current = None
     if args.get("activity_id"):

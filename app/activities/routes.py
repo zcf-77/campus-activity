@@ -70,6 +70,8 @@ def dashboard():
     visible = [a for a in rows if _public(a)]
     ordered = sorted(visible, key=lambda a: a["start_at"])
     pending = sorted((a for a in ordered if a["can_settle"]), key=lambda a: a["end_at"])
+    blocked = [a for a in ordered if a["makeups"]]
+    waiting = [a for a in ordered if a["blocked"] and not a["makeups"]]
     tasks = []
     boundaries = [str(stamp.date() + timedelta(days=1)) + " 00:00:00"]
     for a in ordered:
@@ -80,6 +82,8 @@ def dashboard():
             boundaries.append(str(datetime.fromisoformat(a["checkin_start"]) - timedelta(minutes=30)))
         if a["stage"] == "open" and not a["remaining"]:
             tasks.append((a, "已满员", "查看名单", f"/admin/activities/{a['id']}?tab=roster"))
+    tasks.extend((a, "补签待处理", "核对申请",
+                  f"/admin/reviews?activity_id={a['id']}&kind=makeup&state=open") for a in blocked)
     tasks.extend((a, "待结算", "去结算", f"/admin/settlements?activity_id={a['id']}")
                  for a in pending)
     tasks.extend((a, "草稿", "继续编辑", f"/admin/activities/{a['id']}/edit")
@@ -89,12 +93,14 @@ def dashboard():
         boundaries.append(next_change)
     metrics = [
         ("已发布活动", len(visible), "/admin/activities?status=published"),
-        ("报名总人次", sum(a["registered_count"] for a in visible), "/admin/attendance"),
+        ("报名总人次", sum(a["registered_count"] for a in visible), "/admin/attendance?scope=mine"),
         ("今日活动", sum(_overlaps(a, now[:10]) for a in visible),
          "/admin/activities?status=published&date=" + now[:10]),
-        ("待结算", len(pending), "/admin/settlements?status=pending"),
+        ("可结算", len(pending), "/admin/settlements?status=pending&gate=ready"),
     ]
     db = get_db()
+    reviews = db.execute("""SELECT count(*) FROM dispatch_plans
+        WHERE owner_id=? AND state='review'""", (g.user["id"],)).fetchone()[0]
     assignments = db.execute("""
         SELECT count(*) FROM tickets t LEFT JOIN activities a ON a.id=t.activity_id
         WHERE coalesce(t.assignee_id,a.owner_id)=? AND t.state='pending'
@@ -111,6 +117,7 @@ def dashboard():
         WHERE a.status IN ('published','draft') AND t.receiver_id=? AND t.state='pending' AND t.expires_at>? ORDER BY t.expires_at
     """, (g.user["id"], now)).fetchall()
     return render_template("activities/dashboard.html", assignments=assignments, unique_people=unique_people, incoming=incoming,
+                           review_plans=reviews, blocked_count=len(blocked), waiting_count=len(waiting),
                            boards=team.boards(db, g.user["id"]), team_tasks=team.TASKS, empty=not rows, server_now=now, boundary=min(boundaries),
                            tasks=tasks, metrics=metrics, recent=[a for a in ordered if a["end_at"] > now][:5])
 
