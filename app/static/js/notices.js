@@ -9,6 +9,7 @@
   const send = check.querySelector(".s");
   const toggle = () => {
     const campus = fields.kind.value !== "activity";
+    document.getElementById("correction").hidden = !parent;
     document.getElementById("chosen").hidden = campus || fields.scope.value !== "selected";
     document.getElementById("org-filter").hidden = !campus;
     fields.college.required = fields.kind.value === "college";
@@ -48,7 +49,13 @@
     fields.kind.disabled=fields.activity_id.disabled=!!parent;
     open();recount();
   }
-  document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>restore(JSON.parse(b.dataset.content),+b.dataset.plan));
+  document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{
+    restore(JSON.parse(b.dataset.content),+b.dataset.plan);
+    if (b.dataset.state==="review") {
+      fields.planned_at.value="";
+      feedback.textContent="发送条件已变化，请核对名单并重新选择发送时间。留空将立即发送。";
+    }
+  });
   document.querySelectorAll("[data-stop]").forEach(b=>b.onclick=async()=>{
     try{await apiRequest(root+"/plans/"+b.dataset.stop+"/cancel",{});location.reload();}
     catch(e){showFeedback(e.message);}
@@ -125,8 +132,9 @@
   });
   function show(row) {
     detail.querySelector("h3").textContent = row.title;
-    detail.querySelector("small").textContent = (row.activity_title || "校园公告")+" · "+row.sent_at;
-    detail.querySelector("p").textContent = row.body;
+    detail.querySelector("small").textContent = (row.activity_title || (row.scope==="全校"?"校园公告":"学院通知"))+" · "+row.sent_at;
+    detail.querySelector("p").textContent = row.withdrawn_at ? "" : row.body;
+    detail.querySelector("details").open=false;
     detail.querySelector("b").textContent = row.scope+" "+row.count+" 人　已读 "+row.read_count+"　未读 "+row.unread_count;
     const alert=detail.querySelector("[role=alert]");
     alert.textContent=row.withdrawn_at?"已撤回":"";
@@ -134,7 +142,7 @@
     detail.querySelector("#manage").hidden=!!row.withdrawn_at;
     detail.querySelectorAll("[data-op]").forEach(b=>{
       const op=b.dataset.op;
-      b.disabled=op==="remind"&&!row.unread_count;
+      b.disabled=(op==="remind"&&!row.unread_count)||(row.activity_status==="cancelled"&&op!=="withdraw");
       b.onclick=async()=>{
         if(op==="correct"){
           detail.close();
@@ -143,7 +151,7 @@
             item.kind="college";
             item.filters={college:row.scope.split(" / ")[0]};
           }
-          if(row.scope==="活动宣传")item.scope="promo";
+          item.scope=({"活动宣传":"promo","已签到":"present","未签到":"absent"})[row.scope]||"all";
           restore(item);
           return;
         }
@@ -182,6 +190,12 @@
       }
     }
   };
+  if (form.dataset.record) {
+    const url = new URL(location.href);
+    url.searchParams.delete("notice_id");
+    history.replaceState(null, "", url);
+    apiRequest(root+"/"+form.dataset.record).then(show).catch(e=>showFeedback(e.message));
+  }
   document.querySelectorAll("[data-notice]").forEach(button => button.onclick = async () => {
     try { show(await apiRequest(root+"/"+button.dataset.notice)); }
     catch(error) { showFeedback(error.message); }

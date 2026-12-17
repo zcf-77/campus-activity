@@ -73,7 +73,19 @@ def destination(db, row):
     if admin and topic in ("transfer", "transfer-result"):
         return "/admin", "查看工作台"
     if admin and topic == "review-plan" and parts[-1].isdecimal():
-        return f"/admin/notices#plan-{parts[-1]}", "核对定时通知"
+        pending = db.execute("SELECT 1 FROM dispatch_plans WHERE owner_id=? AND id=? AND state='review'",
+                             (uid, parts[-1])).fetchone()
+        if pending:
+            return f"/admin/notices#plan-{parts[-1]}", "核对定时通知"
+        return None, None
+    if topic == "nudge" and len(parts) == 3 and parts[1].isdecimal():
+        original = db.execute("""SELECT 1 FROM notifications n JOIN recipients r ON r.notice_id=n.id
+                               WHERE n.id=? AND r.user_id=? AND n.withdrawn_at IS NULL""",
+                              (parts[1], uid)).fetchone()
+        if original:
+            path = "/admin/messages" if admin else "/me/messages"
+            return f"{path}?notice_id={parts[1]}", "查看原通知"
+        return None, None
     activity = db.execute("SELECT status,owner_id FROM activities WHERE id=?", (aid,)).fetchone()
     if not activity:
         return None, None

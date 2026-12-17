@@ -91,9 +91,17 @@
     {% endif %}
     {% include 'activities/roster.html' %}
   {% elif tab=='notices' %}
+    <a class="btn mb" href="/admin/notices?activity_id={{ a.id }}">我的发送记录与计划</a>
     {% for n in notices %}
-      <div class="list"><div class="grow" style="overflow-wrap:anywhere"><b>{{ n.title }}</b><p>{{ n.body }}</p>
-        <small>{{ n.scope }} · {{ n.sent_at }} · 已读 {{ n.seen }} / {{ n.sent }}</small></div></div>
+      <div class="list"><div class="grow" style="overflow-wrap:anywhere">
+        <b>{{ n.title }}</b>{% if n.withdrawn_at %} · 已撤回{% elif n.pinned %} · 已置顶{% endif %}
+        {% if n.parent_id %} · 更正通知{% endif %}
+        {% if n.body %}<p style="white-space:pre-wrap">{{ n.body }}</p>{% endif %}
+        <small>{{ n.scope }} · {{ n.sent_at }} · 已读 {{ n.seen }} / {{ n.sent }}</small></div>
+        {% if n.sender_id == user.id %}
+          <a class="btn t" href="/admin/notices?activity_id={{ a.id }}&amp;notice_id={{ n.id }}">发送详情</a>
+        {% endif %}
+      </div>
     {% else %}<p>暂无通知记录</p>{% endfor %}
   {% elif tab=='team' %}
     {% include 'activities/team.html' %}

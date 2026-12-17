@@ -16,7 +16,7 @@ from . import bp, service, repository
 def jobs():
     return [dict(r, content=json.loads(r["payload"])) for r in get_db().execute(
         """SELECT * FROM dispatch_plans WHERE owner_id=? AND state NOT IN ('sent','discarded')
-           ORDER BY id DESC""", (g.user["id"],))]
+           ORDER BY state='review' DESC,id DESC""", (g.user["id"],))]
 
 
 def deliver(db, data, ids, scope, event):

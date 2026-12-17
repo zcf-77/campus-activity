@@ -107,3 +107,53 @@ def test_ledger_in_rosters(app):
     for path in ("/admin/activities/26?tab=roster", "/admin/attendance?activity_id=26"):
         html = page(admin, path)
         assert "净额 55 分" in html and "净额 0 分" in html and "调整 -2" in html
+
+
+def test_notice_history_visibility(app):
+    from tests.integration.test_delivery_boundaries import publish
+    from tests.integration.test_notices_v2 import DATA, ROOT
+    from tests.support import payload, post
+
+    admin = client(app, "D1", "M1")
+    nid = publish(admin, dict(DATA, scope="selected", students=["stu02"], pinned=True))["id"]
+    publish(admin, dict(DATA, scope="promo", title="宣传", body="还有余位"))
+    path = "/admin/activities/26?tab=notices"
+    html = page(admin, path)
+    assert "指定学生" in html and "活动宣传" in html and "已置顶" in html
+    target = f"/admin/notices?notice_id={nid}"
+    assert client(app, user="M2").get(target).status_code == 404
+    assert admin.get(target + "&compose=1").status_code == 422
+    assert f'data-record="{nid}"' in page(admin, target)
+    payload(post(admin, f"{ROOT}/{nid}/withdraw"))
+    html = page(admin, path)
+    assert "已撤回" in html and DATA["body"] not in html
+    assert payload(admin.get(f"{ROOT}/{nid}"))["body"] is None
+
+
+def test_schedule_filter_by_activity(app):
+    from tests.integration.test_notices_v2 import DATA, ROOT
+    from tests.support import payload, post
+
+    admin = client(app, "D1", "M1")
+    pid = payload(post(admin, ROOT+"/drafts", DATA))["plan_id"]
+    payload(post(admin, ROOT+"/drafts", dict(kind="campus", title="全校草稿")))
+    html = page(admin, "/admin/notices?activity_id=26")
+    assert f'id="plan-{pid}"' in html and "全校草稿" not in html
+    assert "全校草稿" in page(admin, "/admin/notices")
+
+
+def test_nudge_deep_link(app):
+    from tests.integration.test_delivery_boundaries import publish
+    from tests.integration.test_notices_v2 import DATA, ROOT
+    from tests.support import payload, post, scalar
+
+    admin = client(app, "D1", "M1")
+    nid = publish(admin, DATA)["id"]
+    payload(post(admin, f"{ROOT}/{nid}/remind"))
+    student = client(app, user="S02")
+    reminder = scalar(app, "SELECT id FROM notifications WHERE event_key LIKE 'nudge:%'")
+    link = payload(student.get(f"/api/me/messages/{reminder}"))["url"]
+    assert link == f"/me/messages?notice_id={nid}"
+    assert f'data-selected="{nid}"' in page(student, link)
+    payload(post(admin, f"{ROOT}/{nid}/withdraw"))
+    assert student.get(link).status_code == 404

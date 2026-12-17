@@ -96,10 +96,13 @@ def credit_summary(db, activity_id):
 
 def notices(db, activity_id):
     return db.execute("""
-        SELECT n.title, n.body, n.scope, n.sent_at, COUNT(*) AS sent,
+        SELECT n.id,n.sender_id,n.title,n.pinned,n.parent_id,n.withdrawn_at,
+               CASE WHEN n.withdrawn_at IS NULL THEN n.body END body,
+               n.scope,n.sent_at,COUNT(*) AS sent,
                COUNT(r.read_at) AS seen FROM notifications n
         JOIN recipients r ON r.notice_id=n.id WHERE n.activity_id=?
-          AND n.scope IN ('全体报名','已签到','未签到')
+          AND (n.kind='activity' OR n.event_key LIKE 'activity-change:%'
+               OR n.event_key LIKE 'activity-cancel:%')
         GROUP BY n.id ORDER BY n.sent_at DESC, n.id DESC
     """, (activity_id,)).fetchall()
 

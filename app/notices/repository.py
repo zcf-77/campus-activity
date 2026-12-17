@@ -11,7 +11,9 @@ JOIN = """
     JOIN recipients r ON n.id=r.notice_id WHERE n.sender_id=?
 """
 FIELDS = """
-    n.withdrawn_at,n.pinned,n.id,n.title,n.kind,n.body,n.scope,n.activity_id,a.title AS activity_title,n.sent_at,
+    n.withdrawn_at,n.pinned,n.id,n.title,n.kind,n.parent_id,
+    CASE WHEN n.withdrawn_at IS NULL THEN n.body END body,n.scope,n.activity_id,
+    a.title AS activity_title,a.status AS activity_status,n.sent_at,
     count(*) AS count,count(r.read_at) AS read_count,count(*)-count(r.read_at) AS unread_count
 """
 
@@ -39,9 +41,9 @@ def history(filters):
     args = [g.user["id"]]
     kind = filters.get("kind")
     if kind:
-        if kind not in ("activity", "campus"):
+        if kind not in ("activity", "campus", "college"):
             raise BusinessError("REQ04")
-        conditions.append("n.kind=?")
+        conditions.append("(CASE WHEN n.kind='campus' AND n.scope!='全校' THEN 'college' ELSE n.kind END)=?")
         args.append(kind)
     if filters.get("activity_id"):
         conditions.append("n.activity_id=?")

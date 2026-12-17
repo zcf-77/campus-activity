@@ -14,6 +14,9 @@
 #notice-compose details,#members {overflow-wrap:anywhere}
 #members,#target-list {max-height:170px;overflow:auto}
 #manage {flex-wrap:wrap}
+#review-plans,[id^="plan-"]{scroll-margin-top:90px}
+#review-plans .row{flex-wrap:wrap}
+#review-plans .row:target{outline:2px solid currentColor;outline-offset:5px}
 #notice-compose .actions{flex-wrap:wrap;gap:6px}
 #notice-compose .actions button{padding-inline:12px}
 </style>
@@ -26,17 +29,17 @@
   <button class="s" id="new-notice">＋ 发布通知</button>
 </div>
 {% if scheduled %}
-<section class="card mb"><h2>草稿与发送计划</h2>
+<section class="card mb" id="review-plans"><h2>草稿与发送计划</h2>
 {% for p in scheduled %}
-<div class="row between mt"><span class="grow notice-item">{{ p.content.title or '无标题' }} · {{ {'review':'待复核','draft':'草稿','scheduled':p.planned_at}[p.state] }}</span>
-{% if p.state!='scheduled' %}<button data-plan="{{ p.id }}" data-content="{{ p.content|tojson|forceescape }}">编辑</button>{% endif %}
+<div id="plan-{{ p.id }}" class="row between mt"><span class="grow notice-item">{{ p.content.title or '无标题' }}{% if p.content.parent_id %} · 更正通知{% endif %} · {{ {'review':'待复核','draft':'草稿','scheduled':p.planned_at}[p.state] }}</span>
+{% if p.state!='scheduled' %}<button data-plan="{{ p.id }}" data-state="{{ p.state }}" data-content="{{ p.content|tojson|forceescape }}">{{ '复核' if p.state=='review' else '编辑' }}</button>{% endif %}
 <button data-stop="{{ p.id }}">{{ '取消定时' if p.state=='scheduled' else '删除草稿' }}</button></div>
 {% endfor %}</section>
 {% endif %}
 <section class="card">
   <form class="notice-query" id="filters">
     <div class="tabs mb">
-      {% for kind,label in [('', '全部'),('activity','活动通知'),('campus','校园公告')] %}
+      {% for kind,label in [('', '全部'),('activity','活动通知'),('college','学院通知'),('campus','校园公告')] %}
       <button name="kind" value="{{ kind }}" class="{{ 'active' if filters.get('kind','')==kind }}">{{ label }}</button>
       {% endfor %}
     </div>
@@ -54,8 +57,8 @@
   {% for row in records['items'] %}
   <div class="list notice-item">
     <div class="grow">
-      <h3>{{ row.title }}{% if row.withdrawn_at %} · 已撤回{% elif row.pinned %} · 已置顶{% endif %}</h3>
-      <p>{{ row.activity_title or '校园公告' }}　·　{{ row.sent_at[:16] }}</p>
+      <h3>{{ row.title }}{% if row.parent_id %} · 更正通知{% endif %}{% if row.withdrawn_at %} · 已撤回{% elif row.pinned %} · 已置顶{% endif %}</h3>
+      <p>{{ row.activity_title or ('校园公告' if row.scope=='全校' else '学院通知') }}　·　{{ row.sent_at[:16] }}</p>
     </div>
     <span>{{ row.scope }}　{{ row.count }} 人</span>
     <span>已读 {{ row.read_count }}　未读 {{ row.unread_count }}</span>
@@ -70,9 +73,10 @@
   </div>
   {% endif %}
 </section>
-{% if event %}<a class="btn t mt" href="/admin/activities/{{ event.id }}">返回活动详情</a>{% endif %}
+{% if event %}<a class="btn t mt" href="/admin/activities/{{ event.id }}?tab=notices">返回活动通知记录</a>{% endif %}
 {% call modal("notice-compose","发布通知") %}
-<form data-auto="{{ 1 if compose else 0 }}">
+<form data-record="{{ notice or '' }}" data-auto="{{ 1 if compose else 0 }}">
+  <p id="correction" hidden>更正仅发送给仍符合条件的原接收人</p>
   <label>通知类型
     <select name="kind" {% if compose and event %}disabled{% endif %}>
       <option value="activity">活动通知</option>
