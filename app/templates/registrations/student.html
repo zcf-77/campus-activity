@@ -24,7 +24,7 @@
 {%- endmacro %}
 
 {% macro card(a, source) %}
-<a class="card event" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from={{ source }}{% if source=='list' %}&amp;status={{ filters.status }}{% endif %}">
+<a class="card event" data-activity-id="{{ a.id }}" href="/activities/{{ a.id }}?from={{ source }}{% if source=='list' %}&amp;{{ request.args.to_dict()|urlencode if request.args else 'status=all' }}{% endif %}">
   <div class="poster">
     <img loading="lazy" alt="" src="{{ poster(a) }}" data-cover-index="{{ CATEGORIES.index(a.category) if a.category in CATEGORIES else 5 }}">
     <b>{{ a.category }}</b>
@@ -33,6 +33,8 @@
     <div class="row between"><h2 class="grow">{{ a.title }}</h2>{{ stage(a) }}</div>
     <p>{{ period(a.start_at,a.end_at) }}</p>
     <p>{{ a.location }}</p>
+    {% if a.conflicts %}<small class="chip amber">与已报名活动时间重叠</small>{% endif %}
+    {% if not a.eligible and not a.active %}<small>限 {{ a.audience }}</small>{% endif %}
     <div class="row between mt"><small>已报名 {{ a.registered_count }} / {{ a.capacity }} 人</small>
       <span class="points">+{{ a.points }} 积分</span>
     </div>

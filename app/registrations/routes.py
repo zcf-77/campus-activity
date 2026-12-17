@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from flask import g, render_template, request, url_for
 
 from app.common import clock
@@ -6,6 +8,9 @@ from app.common.errors import BusinessError
 from app.common.v2 import CATEGORIES
 from . import bp
 from .student import notices, paginate, query_filters, read_events
+
+
+CATALOG = {"status", "date", "period", "category", "q", "page", "eligible", "location"}
 
 
 def _status():
@@ -18,7 +23,7 @@ def _status():
 @bp.get("/activities")
 @require("student")
 def list_page():
-    if request.args.keys() - {"status", "date", "category", "q", "page", "eligible"}:
+    if request.args.keys() - CATALOG:
         raise BusinessError("REQ01")
     filters, page = query_filters(request.args, {"all", "open"})
     now = clock.now()
@@ -26,6 +31,10 @@ def list_page():
         raise BusinessError("REQ04")
     activities = read_events(g.user["id"], now, filters=filters)
     boundary = clock.next_boundary(activities, now)
+    if filters.get("period"):
+        midnight = str(date.fromisoformat(now[:10]) + timedelta(days=1)) + " 00:00:00"
+        boundary = min(boundary, midnight) if boundary else midnight
+        filters["date"] = ""
     if filters["status"] == "open":
         activities = [a for a in activities if a["open"]]
     return render_template("registrations/list.html", **paginate(activities, page),
@@ -35,12 +44,16 @@ def list_page():
 @bp.get("/activities/<int:id>")
 @require("student")
 def detail(id):
-    if request.args.keys() - {"from", "status"}:
+    if request.args.keys() - (CATALOG | {"from"}):
         raise BusinessError("REQ01")
     source = request.args.get("from", "list")
     if source == "list":
-        back_url = url_for("registrations.list_page", status=_status())
-    elif source in ("home", "points", "registrations", "messages") and "status" not in request.args:
+        params = request.args.to_dict()
+        params.pop("from", None)
+        params["status"] = _status()
+        query_filters(params, {"open", "all"})
+        back_url = url_for("registrations.list_page", **params)
+    elif source in ("home", "points", "registrations", "messages") and request.args.keys() == {"from"}:
         back_url = {"home": "/home", "points": "/me/points", "registrations": "/me/registrations",
                     "messages": "/me/messages"}[source]
     else:
@@ -58,12 +71,17 @@ def detail(id):
 def mine():
     if request.args.keys() - {"status", "page"}:
         raise BusinessError("REQ01")
-    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled", "queue"})
+    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled", "queue", "due", "active"})
     now = clock.now()
     events = read_events(g.user["id"], now, mine=True)
     boundary = clock.next_boundary(events, now)
     status = filters["status"]
-    if status != "all":
+    if status in ("due", "active"):
+        key = "can_checkin" if status == "due" else "active"
+        events = [a for a in events if a[key]]
+        if status == "due":
+            events.sort(key=lambda a: a["checkin_end"])
+    elif status != "all":
         events = [a for a in events if a["group"] == status]
     return render_template("registrations/mine.html", **paginate(events, page, 20),
                            server_now=now, boundary=boundary, status=status)

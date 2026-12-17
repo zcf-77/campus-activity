@@ -5,7 +5,7 @@
   <h1>活动中心</h1>
   <div class="tabs filters">
     {% for value,label in [('all','全部'),('open','报名中')] %}
-      <a class="btn {{ 'active' if filters.status==value }}" href="/activities?status={{ value }}{% for field in ['q','date','category','eligible'] if filters.get(field) %}&amp;{{ field }}={{ filters[field]|urlencode }}{% endfor %}"
+      <a class="btn {{ 'active' if filters.status==value }}" href="/activities?status={{ value }}{% for field in ['q','date','period','category','eligible','location'] if filters.get(field) %}&amp;{{ field }}={{ filters[field]|urlencode }}{% endfor %}"
          {% if filters.status==value %}aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
   </div>
@@ -13,13 +13,19 @@
 <form class="card row student-filter mb" method="get">
   <input type="hidden" name="status" value="{{ filters.status }}">
   <input class="grow" name="q" type="search" placeholder="搜索活动名称" aria-label="活动名称" value="{{ filters.q }}">
+  <input class="grow" name="location" type="search" placeholder="搜索活动地点" aria-label="活动地点" maxlength="100" value="{{ filters.location }}">
   <select name="category" aria-label="活动分类">
     <option value="">全部分类</option>
     {% for cat in categories %}<option {% if filters.category==cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
   </select>
   <input type="date" name="date" value="{{ filters.date }}" aria-label="活动日期">
   <label class="row"><input type="checkbox" name="eligible" value="1" {% if filters.eligible %}checked{% endif %}>符合我的范围</label>
-  <button class="s">查询</button><a class="btn t" href="/activities">重置</a>
+  <button class="s" name="period" value="{{ filters.period or '' }}">查询</button><a class="btn t" href="/activities">重置</a>
+  <div class="period-picker">
+    {% for key,label in [('today','今天'),('tomorrow','明天'),('week','本周'),('next_week','下周')] %}
+      <button type="submit" name="period" value="{{ key }}" class="t" aria-pressed="{{ 'true' if filters.period==key else 'false' }}">{{ label }}</button>
+    {% endfor %}
+  </div>
 </form>
 {% if activities %}
   <div class="grid events">{% for a in activities %}{{ card(a,'list') }}{% endfor %}</div>

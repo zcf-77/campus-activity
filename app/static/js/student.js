@@ -30,6 +30,19 @@
     else img.addEventListener("error", fallback, {once:true});
   }
 
+  const catalog = main.querySelector(".student-filter:has(.period-picker)");
+  if (catalog) {
+    const date = catalog.querySelector("[name=date]");
+    const search = catalog.querySelector("button.s");
+    date.addEventListener("input", () => {
+      search.value = "";
+      catalog.querySelectorAll("[aria-pressed]").forEach(b => b.setAttribute("aria-pressed", "false"));
+    });
+    catalog.addEventListener("submit", event => {
+      if (event.submitter?.value) date.value = "";
+    });
+  }
+
   const deadlines = main.querySelectorAll("span[data-deadline]");
   if (deadlines.length) {
     const timestamp = value => Date.parse(value.replace(" ", "T") + "+08:00");

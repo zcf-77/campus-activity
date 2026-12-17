@@ -41,6 +41,7 @@
         <dt>剩余名额</dt><dd data-testid="registrations-remaining">{{ a.remaining }} / {{ a.capacity }}</dd>
         <dt>活动积分</dt><dd class="points">+{{ a.points }} 分</dd>
       </dl>
+      {% if a.conflicts %}<p class="hint">与《{{ a.conflicts|join('》《') }}》时间重叠，确认前请核对日程。</p>{% endif %}
       {% if a.active %}<p>报名凭证 #{{ a.registration_id }}　{{ time(a.registered_at) }}</p>{% endif %}
       {% if a.withdrawn_at and not a.queued %}<p>已于 {{ time(a.withdrawn_at) }} 退出</p>{% endif %}
       {% if a.checked_at %}<p>{{ '管理员补签' if a.method=='manual' else '首次签到' }}　{{ a.checked_at }}</p>{% endif %}
@@ -55,7 +56,7 @@
         {% elif a.queue.state=='held' %}请于 {{ a.queue.held_until }} 前确认报名
         {% elif a.queued %}有名额时将通过站内消息通知
         {% elif a.can_wait %}递补后留位 15 分钟，最晚至报名截止
-        {% elif not a.eligible %}不在报名范围内，请核对个人资料
+        {% elif not a.eligible %}本活动限 {{ a.audience }}，请<a href="/me/profile">核对个人资料</a>
         {% elif a.can_register %}报名截止至 {{ time(a.reg_end) }}
         {% elif server_now < a.reg_start %}{{ time(a.reg_start) }} 开放报名
         {% elif server_now >= a.reg_end %}报名已截止

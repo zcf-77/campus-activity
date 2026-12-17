@@ -34,6 +34,8 @@ def index():
         "home/index.html", server_now=now, boundary=clock.next_boundary(activities, now),
         calendar_label=f"{today.month} 月 {today.day} 日　周{'一二三四五六日'[today.weekday()]}",
         offers=[a for a in activities if a["queue"].get("state") == "held"],
+        supplements=get_db().execute("""SELECT COUNT(*) FROM tickets
+            WHERE applicant_id=? AND state='supplement'""", (student,)).fetchone()[0],
         due=due, focus=focus, running=running,
         upcoming=[a for a in upcoming if a is not focus][:3], balance=balance,
         joined=len(joined), announcements=notices(student), picks=picks, popular=popular,

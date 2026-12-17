@@ -38,3 +38,13 @@ a.list:hover,.list a:hover,.overview a:hover {color:var(--b)}
   nav[aria-label="参与状态"].tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   nav[aria-label="参与状态"].tabs a {padding-inline:2px}
 }
+
+.period-picker {display:flex;gap:3px;grid-column:1/-1}
+.period-picker button {flex:1;white-space:nowrap;padding-inline:9px}
+.period-picker button[aria-pressed=true] {background:#e8f0ff;color:#1747ad}
+.student-filter:has(.period-picker) input[type=search] {min-width:0}
+.event .body small {overflow-wrap:anywhere}
+@media (max-width:800px) {
+  .student-filter.card:has(.period-picker) [type=search] {grid-column:auto}
+  .period-picker {grid-row:2}
+}

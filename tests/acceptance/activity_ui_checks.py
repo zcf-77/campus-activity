@@ -260,7 +260,10 @@ def test_Q182(app,phone):
     p.go("/activities?status=open")
     p.find("input[name=q]").send_keys(" 培训 ")
     p.driver.execute_script("document.querySelector('[name=date]').value='2026-12-26'")
-    p.find(".student-filter button").click()
+    submit = p.find(".student-filter button.s")
+    submit.click()
+    p.wait.until(ec.staleness_of(submit))
+    p.wait.until(ec.url_contains("date=2026-12-26"))
     cards=p.driver.find_elements(By.CSS_SELECTOR,"a.event")
     assert [a.get_attribute("data-activity-id") for a in cards]==["26","28"]
     view=p.driver.current_url

@@ -11,6 +11,10 @@ from . import queue
 def query_filters(args, statuses):
     options = dict(args)
     options["q"] = options.get("q", "").strip()
+    options["location"] = options.get("location", "").strip()
+    if (max(len(options["location"]), len(options["q"])) > 100
+            or options.get("period", "") not in ("", "today", "tomorrow", "week", "next_week")):
+        raise BusinessError("REQ04")
     options.setdefault("status", "all")
     raw_page = options.get("page", "1")
     if not raw_page.isascii() or not raw_page.isdigit() or not 1 <= len(raw_page) <= 9:
@@ -51,13 +55,26 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
     if filters.get("q"):
         where.append("instr(a.title,?)>0")
         params.append(filters["q"])
+    if filters.get("location"):
+        where.append("instr(a.location,?)>0")
+        params.append(filters["location"])
     if filters.get("category"):
         where.append("COALESCE(a.category,'其他活动')=?")
         params.append(filters["category"])
-    if filters.get("date"):
-        day = date.fromisoformat(filters["date"])
+    if filters.get("period") or filters.get("date"):
+        duration = 1
+        if filters.get("period"):
+            period = filters["period"]
+            day = date.fromisoformat(now[:10])
+            if period == "tomorrow":
+                day += timedelta(days=1)
+            elif period in ("week", "next_week"):
+                day += timedelta(days=(7 if period == "next_week" else 0) - day.weekday())
+                duration = 7
+        else:
+            day = date.fromisoformat(filters["date"])
         where.append("a.end_at>? AND a.start_at<?")
-        params += [f"{day} 00:00:00", f"{day + timedelta(days=1)} 00:00:00"]
+        params += [f"{day} 00:00:00", f"{day + timedelta(days=duration)} 00:00:00"]
 
     sql = """
         SELECT a.id,a.public_contact,a.wait_enabled,u.name AS owner_name,a.title,a.location,a.organizer,a.description,a.capacity,a.points,
@@ -87,6 +104,11 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
     result = []
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE id=?", (student,)).fetchone()
+    booked = db.execute("""
+        SELECT a.id,a.start_at,a.end_at,a.title FROM activities a
+        JOIN registrations r ON r.activity_id=a.id WHERE r.student_id=? AND r.withdrawn_at IS NULL
+        AND a.status='published' AND a.end_at>? ORDER BY a.start_at
+    """, (student, now)).fetchall()
     for row in db.execute(sql, (*params, now, now)):
         a = dict(row)
         options = scope.rules(db, a["id"])
@@ -108,6 +130,10 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
         a["queued"] = a["queue"].get("state") in ("waiting", "held")
         a["can_wait"] = (not active and not a["queued"] and a["wait_enabled"] and a["eligible"]
                          and a["phase"] == "open" and a["remaining"] == 0)
+        a["conflicts"] = []
+        if a["can_register"] or a["can_wait"] or a["queued"]:
+            a["conflicts"] = [item["title"] for item in booked if item["id"] != a["id"]
+                              and item["start_at"] < a["end_at"] and item["end_at"] > a["start_at"]]
         if a["queued"]:
             a["group"] = "queue"
         elif not active:
@@ -122,10 +148,10 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
 
 def notices(student, event_id=None):
     sql = """
-        SELECT n.id,n.title,n.body,n.sent_at,r.read_at
+        SELECT n.id,n.title,n.body,n.sent_at,n.scope,r.read_at
           FROM recipients r JOIN notifications n ON n.id=r.notice_id
          WHERE r.user_id=? AND n.withdrawn_at IS NULL """
     if event_id is None:
-        return get_db().execute(sql + "AND n.kind='campus' ORDER BY n.id DESC LIMIT 3",
+        return get_db().execute(sql + "AND n.kind='campus' ORDER BY n.pinned DESC,n.id DESC LIMIT 3",
                                 (student,)).fetchall()
     return get_db().execute(sql + "AND n.activity_id=? ORDER BY n.id DESC", (student, event_id)).fetchall()
