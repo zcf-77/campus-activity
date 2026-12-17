@@ -1,0 +1,37 @@
+.credit-overview{display:grid;grid-template-columns:1.18fr repeat(3,1fr);border:1px solid var(--l);border-radius:18px;overflow:hidden;background:white}
+.credit-overview>*{padding:24px 28px;display:flex;justify-content:center;flex-direction:column;min-width:0}
+.credit-overview .num{font-size:32px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+.credit-overview a:hover small,.credit-filter summary:hover,.credit-title:hover{color:var(--b)}
+.credit-total{background:linear-gradient(120deg,#123f94,#2268d6);color:white}
+.credit-total small{color:#ecf5ff}
+.credit-overview .credit-total .num{font-size:40px}
+.credit-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.credit-tabs a{color:var(--m);padding:8px 14px;border-radius:9px;text-decoration:none;font-weight:600}
+.credit-tabs a:hover,.credit-tabs [aria-current]{color:var(--b);background:#edf4ff}
+.credit-filter{display:grid;gap:14px;margin-bottom:16px}
+.credit-filter .row{gap:10px}
+.credit-filter .credit-search{width:min(100%,300px);margin:0}
+.credit-filter :is(select,input){height:42px;max-width:100%}
+.credit-filter summary{cursor:pointer;padding:8px 0;color:var(--m)}
+.credit-filter label,.credit-filter input{margin:0}
+.credit-dates[open]{flex:1 0 100%}
+.credit-dates>.row{align-items:end}
+.credit-rows .credit-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 4px;border-top:1px solid var(--l);overflow-wrap:anywhere}
+.credit-title{font-size:17px;font-weight:650;text-decoration:none;color:inherit}
+.credit-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.credit-value{display:flex;align-items:flex-end;flex-direction:column;gap:5px}
+.credit-value strong{font-size:21px;color:#13745d}
+.credit-value .debit{color:#aa3a33}
+.credit-value a,.credit-value button.t{font-size:14px;color:var(--b);padding:4px 0;text-decoration:none}
+.credit-blank{padding:38px 0}
+@media(max-width:760px){
+  .credit-overview{grid-template-columns:repeat(2,1fr);gap:1px;background:var(--l)}
+  .credit-overview>*{padding:14px 18px;background-color:white}
+  .credit-overview .num,.credit-overview .credit-total .num{font-size:26px}
+  .credit-tabs a{padding:7px 8px;font-size:14px}
+  .credit-filter .credit-search{width:100%}
+  .credit-filter :is(select,input){font-size:14px;padding-inline:9px}
+  .credit-rows .credit-entry{gap:10px;padding:15px 0}
+  .credit-title,.credit-value strong{font-size:16px}
+  .credit-meta{gap:4px}
+}
