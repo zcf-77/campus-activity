@@ -90,3 +90,20 @@ def test_capacity_preview_and_candidate_notifications(app):
     result=payload(preview(m,location="新地点",capacity="33"))
     assert (result["registered"],result["queued"],result["affected_count"]) == (30,1,31)
     assert (result["previous_capacity"],result["capacity"]) == (30,33)
+
+
+def test_ledger_in_rosters(app):
+    from tests.integration.test_appeal_v3 import review, submit
+    from tests.support import payload, scalar
+
+    student = client(app, "D6")
+    admin = client(app, user="M1")
+    original = scalar(app, "SELECT id FROM credit_ledger WHERE activity_id=26 AND student_id=3")
+    review(admin, submit(student, 3, original), 2, 0)
+    review(admin, submit(client(app, user="S29"), 31), 0, 1)
+    rows = payload(admin.get("/api/admin/activities/26/attendance"))["members"]
+    assert any(r["original"] == 2 and r["adjustment"] == -2 and r["amount"] == 0 for r in rows)
+    assert any(not r["checked_at"] and r["adjustment"] == r["amount"] == 1 for r in rows)
+    for path in ("/admin/activities/26?tab=roster", "/admin/attendance?activity_id=26"):
+        html = page(admin, path)
+        assert "净额 55 分" in html and "净额 0 分" in html and "调整 -2" in html

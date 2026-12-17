@@ -84,6 +84,9 @@
     {% endfor %}</ol>
   </details>
   {% endif %}
+  {% if a.credits %}
+    <p>原发 {{ a.credits.original }} 分 · 调整 {{ '%+d'|format(a.credits.adjustment) }} 分 · 净额 {{ a.credits.net }} 分</p>
+  {% endif %}
   <div class="mt">{% include 'activities/roster.html' %}</div>
 </section>
 {% endif %}

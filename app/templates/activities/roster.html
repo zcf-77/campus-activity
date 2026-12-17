@@ -25,7 +25,13 @@
           <td data-k="报名时间">{{ time(member.registered_at,true) }}</td>
           <td data-k="签到状态">{{ badge('已退出' if member.withdrawn_at else '补签' if member.method=='manual' else '已签到' if member.checked_at else '未签到') }}</td>
           <td data-k="记录时间">{{ member.checked_at or member.withdrawn_at or '—' }}</td>
-          <td data-k="积分">{{ '+ ' ~ member.amount ~ ' 分' if member.amount else '未获得' if a.status=='settled' else '待结算' if member.checked_at else '—' }}</td>
+          <td data-k="积分">
+            {% if member.amount is not none %}
+              净额 {{ member.amount }} 分<br><small>原发 {{ member.original }} · 调整 {{ '%+d'|format(member.adjustment) }}</small>
+            {% else %}
+              {{ '—' if member.withdrawn_at else '未获得' if a.status=='settled' else '待结算' if member.checked_at else '—' }}
+            {% endif %}
+          </td>
           {% if a.owner_id == user.id and a.stage in ('running','pending') and state in ('active','absent') %}
             <td data-k="">
               {% if not member.checked_at %}

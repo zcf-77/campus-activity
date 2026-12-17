@@ -62,7 +62,7 @@
     <div class="right" data-testid="points-summary">
       {% if a.status=='settled' or a.can_settle %}
         {{ badge('已结算' if a.status=='settled' else '待结算') }}
-        {% if a.settled_at %}{{ time(a.settled_at) }}{% endif %}　{{ a.checked_count }} 人　共 {{ a.checked_count * a.points }} 分
+        {% if a.settled_at %}{{ time(a.settled_at) }}{% endif %}　{{ a.checked_count }} 人　{% if a.credits %}原发共 {{ a.credits.original }} 分 · 调整 {{ '%+d'|format(a.credits.adjustment) }} 分 · 净额 {{ a.credits.net }} 分{% else %}共 {{ a.checked_count * a.points }} 分{% endif %}
       {% endif %}
     </div>
   </div>

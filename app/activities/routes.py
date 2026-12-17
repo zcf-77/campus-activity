@@ -265,6 +265,8 @@ def detail(id):
     db = get_db()
     now = clock.now()
     activity = service.decorate(repository.owned(db, id, g.user["id"]), now)
+    if activity["status"] == "settled":
+        activity["credits"] = repository.credit_summary(db, id)
     context = {}
     if tab in ("roster", "attendance"):
         context.update(_roster(db, id))

@@ -5,7 +5,7 @@ from app.common.access import require
 from app.common.errors import BusinessError
 from app.db import get_db
 from app.checkins.access import venue
-from . import bp, service
+from . import bp, repository, service
 from .routes import STAGES, _all, _date, _overlaps, _paginate, _positive, _public, _roster
 
 
@@ -38,6 +38,8 @@ def attendance():
         if current["status"] == "draft":
             raise BusinessError("ACT11")
         context = _roster(db, number)
+        if current["status"] == "settled":
+            current["credits"] = repository.credit_summary(db, number)
         context["queue"] = db.execute("""SELECT u.name, coalesce(u.student_no,u.account) AS number,
                 w.state,w.held_until FROM waitlist w JOIN users u ON w.student_id=u.id
                 WHERE w.activity_id=? AND w.state IN ('waiting','held')

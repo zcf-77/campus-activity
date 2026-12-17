@@ -69,16 +69,29 @@ def active_members(db, activity_id):
 def members(db, activity_id, state, query):
     rows = db.execute("""
         SELECT r.id AS registration_id, r.registered_at, r.withdrawn_at,
-               u.name, u.account, u.student_no, u.class_name, c.method, c.checked_at, p.amount
+               u.name, u.account, u.student_no, u.class_name, c.method, c.checked_at, p.original, p.adjustment, p.amount
         FROM registrations r JOIN users u ON u.id=r.student_id
         LEFT JOIN checkins c ON c.registration_id=r.id
-        LEFT JOIN point_records p ON p.checkin_id=c.id
+        LEFT JOIN (
+            SELECT student_id, SUM(CASE WHEN kind='original' THEN amount ELSE 0 END) original,
+                   SUM(CASE WHEN kind='adjustment' THEN amount ELSE 0 END) adjustment, SUM(amount) amount
+            FROM credit_ledger WHERE activity_id=? GROUP BY student_id
+        ) p ON p.student_id=r.student_id AND r.withdrawn_at IS NULL
         WHERE r.activity_id=? AND (r.withdrawn_at IS NOT NULL)=?
         ORDER BY r.registered_at, r.id
-    """, (activity_id, state == "withdrawn"))
+    """, (activity_id, activity_id, state == "withdrawn"))
     return [dict(r) for r in rows if (state != "present" or r["checked_at"])
             and (state != "absent" or not r["checked_at"])
             and (query in r["name"].casefold() or query in (r["student_no"] or r["account"]).casefold())]
+
+
+def credit_summary(db, activity_id):
+    return db.execute("""
+        SELECT COALESCE(SUM(CASE WHEN kind='original' THEN amount ELSE 0 END),0) original,
+               COALESCE(SUM(CASE WHEN kind='adjustment' THEN amount ELSE 0 END),0) adjustment,
+               COALESCE(SUM(amount),0) net
+        FROM credit_ledger WHERE activity_id=?
+    """, (activity_id,)).fetchone()
 
 
 def notices(db, activity_id):
