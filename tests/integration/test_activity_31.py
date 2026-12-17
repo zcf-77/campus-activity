@@ -25,3 +25,16 @@ def test_due_drilldown(app):
     html = page(c, "/me/registrations?status=due")
     assert TITLES[26] in html and TITLES[28] not in html
     assert TITLES[28] in page(c, "/me/registrations?status=active")
+
+
+def test_my_status_and_specific_queue_target(app):
+    c=client(app,"D3","S31")
+    with app.app_context(), transaction() as db:
+        db.execute("UPDATE activities SET wait_enabled=1")
+        db.execute("""INSERT INTO waitlist(activity_id,student_id,joined_at,state)
+                      VALUES(26,33,'2026-12-26 11:00:00','expired')""")
+    path="/me/registrations?status=queue&activity_id=26"
+    assert "候补已过期" in page(c,path)
+    assert client(app,user="S32").get(path).status_code==404
+    assert TITLES[26] in page(client(app,"D6","S30"),"/me/registrations?status=uncredited")
+    assert TITLES[26] not in page(client(app),"/me/registrations?status=uncredited")

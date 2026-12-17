@@ -69,20 +69,34 @@ def detail(id):
 @bp.get("/me/registrations")
 @require("student")
 def mine():
-    if request.args.keys() - {"status", "page"}:
+    if request.args.keys() - {"status", "page", "activity_id"}:
         raise BusinessError("REQ01")
-    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled", "queue", "due", "active"})
+    filters, page = query_filters(request.args, {"all", "upcoming", "running", "ended", "cancelled", "queue", "due", "active", "uncredited"})
     now = clock.now()
     events = read_events(g.user["id"], now, mine=True)
     boundary = clock.next_boundary(events, now)
     status = filters["status"]
-    if status in ("due", "active"):
+    target = request.args.get("activity_id")
+    if target:
+        if not target.isascii() or not target.isdigit() or len(target)>19 or not 0 < int(target) < 2**63:
+            raise BusinessError("REQ04")
+        events = [a for a in events if a["id"] == int(target)]
+        if not events:
+            raise BusinessError("RES01")
+        # 消息可能在用户确认、放弃或过期后才打开，显示最新状态。
+        if status == "queue" and not events[0]["queued"]:
+            status = events[0]["group"]
+    if status == "uncredited":
+        events = [a for a in events if a["active"] and a["status"] == "settled" and not a["credited_at"]]
+    elif status in ("due", "active"):
         key = "can_checkin" if status == "due" else "active"
         events = [a for a in events if a[key]]
         if status == "due":
             events.sort(key=lambda a: a["checkin_end"])
     elif status != "all":
         events = [a for a in events if a["group"] == status]
+    if status in ("queue", "all"):
+        events.sort(key=lambda a: (a["queue"].get("held_until") if a["queued"] else None) or "9999")
     return render_template("registrations/mine.html", **paginate(events, page, 20),
                            server_now=now, boundary=boundary, status=status)
 

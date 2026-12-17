@@ -53,7 +53,7 @@
           {% if server_now < a.checkin_start %}{{ time(a.checkin_start) }} 开始签到
           {% elif a.status=='settled' %}本场未获得积分
           {% else %}签到已截止{% endif %}
-        {% elif a.queue.state=='held' %}请于 {{ a.queue.held_until }} 前确认报名
+        {% elif a.queue.state=='held' %}请于 {{ a.queue.held_until }} 前确认报名<br><span data-deadline="{{ a.queue.held_until }}" data-offer></span>
         {% elif a.queued %}有名额时将通过站内消息通知
         {% elif a.can_wait %}递补后留位 15 分钟，最晚至报名截止
         {% elif not a.eligible %}本活动限 {{ a.audience }}，请<a href="/me/profile">核对个人资料</a>
@@ -62,6 +62,7 @@
         {% elif server_now >= a.reg_end %}报名已截止
         {% else %}名额已满{% endif %}
       </p>
+      {% if a.can_withdraw and a.change_exit %}<p class="hint">活动安排已变更，可在 {{ time(a.start_at,true) }} 前退出。</p>{% endif %}
       {% set action = participation_action(a) %}
       {% if action and not action.submitted %}{% include 'checkins/request.html' %}{% endif %}
       {% if a.can_wait or a.queued %}
@@ -83,7 +84,7 @@
           {{ sign(a) }}
         {% elif a.active %}
           <a class="btn s" href="/me/registrations" data-testid="registrations-mine">我的活动</a>
-          {% if action and action.submitted %}<a class="btn t" href="/me/tickets">查看申请进度</a>
+          {% if action and action.submitted %}<a class="btn t" href="/me/tickets?activity_id={{ a.id }}&amp;kind={{ action.kind }}">查看申请进度</a>
           {% elif action %}
             <button class="t" data-ticket="{{ action.kind }}" data-registration="{{ a.registration_id }}"
                     data-title="{{ a.title }}" data-deadline="{{ action.deadline }}">{{ '申请补签' if action.kind=='makeup' else '积分申诉' }}</button>

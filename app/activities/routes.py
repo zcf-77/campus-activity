@@ -207,7 +207,9 @@ def cover(id):
         if g.user["id"] != a["owner_id"]:
             raise BusinessError("RES01")
     elif a["status"] == "draft" or (a["status"] == "cancelled" and not db.execute(
-            "SELECT 1 FROM registrations WHERE activity_id=? AND student_id=?", (id, g.user["id"])
+            """SELECT 1 FROM registrations WHERE activity_id=? AND student_id=?
+           UNION ALL SELECT 1 FROM waitlist WHERE activity_id=? AND student_id=?""",
+        (id, g.user["id"], id, g.user["id"])
     ).fetchone()):
         raise BusinessError("RES01")
     return send_from_directory(Path(current_app.config["MEDIA_ROOT"]), a["cover_key"])

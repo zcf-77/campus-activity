@@ -48,3 +48,6 @@ a.list:hover,.list a:hover,.overview a:hover {color:var(--b)}
   .student-filter.card:has(.period-picker) [type=search] {grid-column:auto}
   .period-picker {grid-row:2}
 }
+
+.mine .event-note {display:block;white-space:normal;overflow-wrap:anywhere;max-width:24em;margin-top:4px}
+.mine tr:target {background:#f3f7ff;scroll-margin-top:88px}
