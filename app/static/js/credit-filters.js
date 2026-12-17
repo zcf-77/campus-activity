@@ -20,7 +20,15 @@ for (const form of document.querySelectorAll("form[data-live-filter]")) {
     }
     form.requestSubmit();
   });
-  form.addEventListener("search", () => form.requestSubmit());
+  form.addEventListener("keydown", event => {
+    if (event.target.type === "search" && event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  form.addEventListener("search", event => {
+    if (!event.target.value && new URLSearchParams(location.search).get("q")) form.requestSubmit();
+  }, true);
   form.addEventListener("formdata", e => {
     for (const [key, val] of [...e.formData]) if (!val) e.formData.delete(key);
   });

@@ -38,3 +38,31 @@ def test_my_status_and_specific_queue_target(app):
     assert client(app,user="S32").get(path).status_code==404
     assert TITLES[26] in page(client(app,"D6","S30"),"/me/registrations?status=uncredited")
     assert TITLES[26] not in page(client(app),"/me/registrations?status=uncredited")
+
+
+def test_role_inbox_and_scoped_unread(app):
+    from app.common.v2 import notify
+    from tests.support import payload
+    c=client(app,"D1","S02")
+    m=client(app,user="M1")
+    with app.app_context(), transaction() as db:
+        first=notify(db,"campus","学院活动","学院安排",[4],"notice:1",scope="甲院")
+        second=notify(db,"system","现场核对","查看名单",[1],"full:26",26)
+    assert "学院通知" in page(c,"/home")
+    root="/api/me/messages"
+    assert payload(c.get(root+"?kind=college"))["filtered_unread"]==1
+    assert payload(c.get(root+"?kind=campus"))["filtered_unread"]==0
+    assert payload(c.get(f"{root}/{first}"))["kind"]=="college"
+    assert payload(m.get(f"{root}/{second}"))["url"]=="/admin/attendance?activity_id=26"
+    assert "现场核对" in page(m,"/admin/messages")
+    assert c.get("/admin/messages").status_code==403
+
+
+def test_cancelled_waiter_message_has_destination(app):
+    from tests.acceptance.activity_checks import API, cancel_request, lineup
+    from tests.support import post, payload, scalar
+    c, waiter, _, owner=lineup(app)
+    payload(post(owner, API+"/cancel", cancel_request(owner)))
+    number=scalar(app,"SELECT id FROM notifications WHERE event_key='activity-cancel:26'")
+    url=payload(waiter.get(f"/api/me/messages/{number}"))["url"]
+    assert "取消原因" in page(waiter,url)

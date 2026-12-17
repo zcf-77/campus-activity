@@ -26,8 +26,13 @@
     }
   };
   function update(row, result) {
-    all.disabled = !result.unread_count;
-    all.dataset.through = result.through_id;
+    if (row?.classList.contains("new")) {
+      const count = Math.max(0, Number(all.dataset.unread) - 1);
+      all.dataset.unread = String(count);
+      document.getElementById("filtered-count").textContent = count + " 条未读";
+      all.disabled = !count;
+    }
+
     row?.classList.remove("new");
     if (filter.checked) {
       const remove = () => {
@@ -56,7 +61,7 @@
       link.hidden = !result.url;
       if (result.url) {
         link.href = result.url;
-        link.textContent = result.url.startsWith("/me/registrations?status=queue") ? "查看候补" : ({"/me/points":"查看积分","/me/tickets":"查看申请"})[result.url] || "查看活动";
+        link.textContent = result.link_label;
       }
       dialog.showModal();
       if (!result.read_at || row?.classList.contains("new")) {

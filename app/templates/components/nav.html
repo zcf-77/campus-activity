@@ -79,7 +79,7 @@
   <div id="bell-items" aria-live="polite"></div>
   <div class="actions">
     <button class="t" id="bell-retry">刷新</button>
-    {% if not admin %}<a class="btn s" href="/me/messages">查看全部消息</a>{% endif %}
+    <a class="btn s" href="{{ '/admin/messages' if admin else '/me/messages' }}">查看全部消息</a>
   </div>
 {% endcall %}
 {% call modal('bell-content','消息详情') %}

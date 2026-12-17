@@ -12,6 +12,16 @@ ROOT = "/api/me/messages"
 @bp.get("/me/messages")
 @require("student")
 def page():
+    return render_inbox()
+
+
+@bp.get("/admin/messages")
+@require("admin")
+def admin_page():
+    return render_inbox()
+
+
+def render_inbox():
     selected = request.args.get("notice_id", type=int)
     if "notice_id" in request.args:
         if not selected or not 0 < selected < 2**63:

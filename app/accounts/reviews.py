@@ -11,6 +11,10 @@ from .admins import CAPS, grant
 from .policy import can
 
 review_handlers = {}
+EVENTS = {"submit": "提交申请", "apply":"提交申请", "claim":"认领办理", "supplement":"要求补充",
+          "provide":"补交说明", "approve":"审核通过", "reject":"未通过", "withdraw":"撤回申请",
+          "expire":"逾期结案", "release":"转回待认领"}
+
 KINDS = {"permission": "权限申请", "recovery": "账号恢复", "makeup": "补签", "appeal": "积分申诉"}
 STATES = {"pending": "待审核", "approved": "已通过", "rejected": "已拒绝",
           "supplement": "待补充", "expired": "逾期结案", "withdrawn": "已撤回"}
@@ -117,6 +121,33 @@ def deadlines(db):
                        ids, f"ticket:alert:{t['id']}:{level}")
 
 
+def ticket_filters(args):
+    if (args.keys() - {"q", "activity_id", "kind", "state", "id"} or len(args.get("q","")) > 100
+            or (args.get("kind") and args["kind"] not in KINDS)
+            or (args.get("state") and args["state"] not in {*STATES, "open"})):
+        raise BusinessError("REQ04")
+    for field in ("id","activity_id"):
+        raw = args.get(field, "")
+        if raw and (not raw.isascii() or not raw.isdecimal() or len(raw)>19 or int(raw)<1):
+            raise BusinessError("REQ04")
+
+
+def matches(t, admin, args):
+    if any(args.get(k) and args[k] != str(t[k]) for k in ("kind","id","activity_id")):
+        return False
+    state = args.get("state")
+    if state == "open":
+        if t["state"] not in ("pending","supplement"):
+            return False
+    elif state and state != t["state"]:
+        return False
+    text = [t["title"], KINDS[t["kind"]], CAPS.get(t["capability"]), t["scope"], str(t["id"])]
+    if admin:
+        text.extend([t["name"],t["account"]])
+    q = args.get("q","").strip().casefold()
+    return not q or any(q in str(s).casefold() for s in text if s)
+
+
 @bp.get("/admin/reviews")
 @bp.get("/api/admin/reviews")
 @bp.get("/me/tickets")
@@ -125,13 +156,14 @@ def list_tickets():
     admin = "/admin/" in request.path
     if admin and g.user["role"] != "admin":
         raise BusinessError("AUTH03")
+    ticket_filters(request.args)
     with transaction() as db:
         deadlines(db)
         items = []
         for row in db.execute(QUERY+" ORDER BY t.id DESC"):
             if not (eligible(row) if admin else row["applicant_id"] == g.user["id"]):
                 continue
-            if any(request.args.get(k) and request.args[k] != str(row[k]) for k in ("kind","state","id")):
+            if not matches(row,admin,request.args):
                 continue
             t = dict(row)
             if admin:
@@ -153,7 +185,7 @@ def list_tickets():
             items.append(t)
         if request.path.startswith("/api/"):
             return ok(dict(items=items))
-    return render_template("accounts/reviews.html", items=items, admin=admin, kinds=KINDS, states=STATES,
+    return render_template("accounts/reviews.html", items=items, admin=admin, kinds=KINDS, states=STATES, events=EVENTS,
                                caps=CAPS, colleges=db.execute("SELECT name FROM units WHERE kind='college' AND enabled=1").fetchall())
 
 

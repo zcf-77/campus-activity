@@ -35,9 +35,11 @@ def messages(filters):
     if kind:
         sql += " AND (CASE WHEN n.kind='campus' AND n.scope!='全校' THEN 'college' ELSE n.kind END)=?"
         args.append(kind)
+    db = get_db()
+    stats["filtered_unread"] = db.execute("SELECT count(*)" + sql +
+        " AND r.read_at IS NULL AND n.withdrawn_at IS NULL", args).fetchone()[0]
     if unread == "1":
         sql += " AND r.read_at IS NULL AND n.withdrawn_at IS NULL"
-    db = get_db()
     count = db.execute("SELECT count(*)" + sql, args).fetchone()[0]
     page = min(page, max(1, (count+19)//20))
     items = db.execute("""
@@ -49,35 +51,66 @@ def messages(filters):
     return {**stats, "items": [dict(row) for row in items], "total": count, "page": page}
 
 
+def destination(db, row):
+    uid = g.user["id"]
+    admin = g.user["role"] == "admin"
+    aid = row["activity_id"]
+    key = row["event_key"] if row["kind"] == "system" else ""
+    parts = (key or "").split(":")
+    topic = parts[0]
+    if topic == "ticket" and len(parts) >= 3:
+        number = parts[2] if parts[1] in ("new", "alert", "provide", "release") else parts[1]
+        if number.isdecimal():
+            ticket = db.execute("SELECT applicant_id FROM tickets WHERE id=?", (number,)).fetchone()
+            if ticket and ticket[0] == uid:
+                return f"/me/tickets?id={number}", "查看申请"
+            if ticket and admin:
+                from app.accounts.reviews import eligible, QUERY
+                record = db.execute(QUERY+" WHERE t.id=?", (number,)).fetchone()
+                if record and eligible(record):
+                    return f"/admin/reviews?id={number}", "前往审核"
+        return None, None
+    if admin and topic in ("transfer", "transfer-result"):
+        return "/admin", "查看工作台"
+    if admin and topic == "review-plan" and parts[-1].isdecimal():
+        return f"/admin/notices#plan-{parts[-1]}", "核对定时通知"
+    activity = db.execute("SELECT status,owner_id FROM activities WHERE id=?", (aid,)).fetchone()
+    if not activity:
+        return None, None
+    if admin:
+        if activity["owner_id"] != uid:
+            return None, None
+        if topic == "pending" and activity["status"] == "published":
+            return f"/admin/settlements?activity_id={aid}", "核对结算"
+        if topic in ("full", "checkin-open"):
+            return f"/admin/attendance?activity_id={aid}", "查看名单"
+        return f"/admin/activities/{aid}", "管理活动"
+    if topic in ("queue.hold", "queue.close", "student-deadline"):
+        return f"/me/registrations?status=queue&activity_id={aid}#offer-{aid}", "查看候补"
+    if topic == "credit":
+        return f"/me/points?activity_id={aid}", "查看积分"
+    if activity["status"] in ("published", "settled") or (activity["status"] == "cancelled"
+            and db.execute("""SELECT 1 FROM registrations WHERE student_id=? AND activity_id=?
+                           UNION ALL SELECT 1 FROM waitlist WHERE student_id=? AND activity_id=?""",
+                           (uid, aid, uid, aid)).fetchone()):
+        return f"/activities/{aid}?from=messages", "查看活动"
+    return None, None
+
+
 def detail(nid):
     db = get_db()
-    row = db.execute("SELECT n.id,n.kind,n.activity_id,n.title,n.body,n.sent_at,r.read_at" +
-                     JOIN + " AND n.id=? AND n.withdrawn_at IS NULL", (g.user["id"], nid)).fetchone()
+    row = db.execute("""SELECT n.id,n.kind,n.activity_id,n.title,n.body,n.sent_at,r.read_at,
+                        n.event_key,n.scope""" + JOIN + " AND n.id=? AND n.withdrawn_at IS NULL",
+                     (g.user["id"], nid)).fetchone()
     if not row:
         raise BusinessError("RES01")
-    aid = row["activity_id"]
-    url = None
-    activity = db.execute("SELECT status,owner_id FROM activities WHERE id=?", (aid,)).fetchone()
-    if activity and g.user["role"] == "admin" and activity["owner_id"] == g.user["id"]:
-        url = f"/admin/activities/{aid}"
-    if activity and g.user["role"] == "student":
-        if row["kind"] == "system" and row["title"] == "候补已留位" and db.execute(
-            "SELECT 1 FROM waitlist WHERE student_id=? AND activity_id=? AND state='held' AND held_until>?",
-            (g.user["id"], aid, now())).fetchone():
-            url = f"/me/registrations?status=queue#offer-{aid}"
-        elif row["kind"] == "system" and "积分到账" in row["title"]:
-            url = "/me/points"
-        elif activity["status"] in ("published", "settled") or (activity["status"] == "cancelled"
-                and db.execute("SELECT 1 FROM registrations WHERE student_id=? AND activity_id=?",
-                               (g.user["id"], aid)).fetchone()):
-            url = f"/activities/{aid}?from=messages"
-    if row["kind"] == "system" and any(word in row["title"] for word in ("申请","申诉","审核")):
-        url = "/me/tickets" if g.user["role"] == "student" else "/admin/reviews"
-    if row["title"] in ("待办提醒","超时待办") and g.user["role"]=="admin":
-        url="/admin/reviews"
-    if row["title"]=="定时通知待复核" and g.user["role"]=="admin":
-        url="/admin/notices"
-    return {**row, "url": url}
+    url, label = destination(db, row)
+    result = dict(row)
+    result.pop("event_key")
+    scope = result.pop("scope")
+    if result["kind"] == "campus" and scope != "全校":
+        result["kind"] = "college"
+    return {**result, "url": url, "link_label": label}
 
 
 def mark(nid):

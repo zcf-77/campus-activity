@@ -44,10 +44,13 @@ def unbooked(db, uid, now):
 
 def history(db, uid, now, args):
     tab = args.get("status","all")
+    selected = args.get("activity_id","")
+    if selected and (not selected.isascii() or not selected.isdecimal() or len(selected)>19 or int(selected)<1):
+        raise BusinessError("REQ04")
     q = args.get("q","").strip()
     category = args.get("category","")
     page = args.get("page","1")
-    if (args.keys() - {"category","status","period","q","page","from_date","to_date"}
+    if (args.keys() - {"activity_id","category","status","period","q","page","from_date","to_date"}
             or tab not in TABS or len(q)>100 or (category and category not in CATEGORIES)
             or len(page)>8 or not page.isascii() or not page.isdecimal() or not int(page)):
         raise BusinessError("REQ04")
@@ -108,6 +111,7 @@ def history(db, uid, now, args):
         if row["action"] and now < row["due"]:
             upcoming.append(row["due"])
         if ((tab=="all" or row["group"]==tab or (tab=="uncredited" and row.get("settled_at")))
+                and (not selected or str(row["activity_id"])==selected)
                 and (not category or category==row["category"]) and q.casefold() in row["title"].casefold()
                 and start <= row["stamp"][:10] <= end):
             hits.append(row)

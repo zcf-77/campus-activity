@@ -1,0 +1,34 @@
+.ticket-head .credit-filter{margin:0}
+.ticket-head .credit-search{flex:1 1 260px}
+.ticket-card{overflow-wrap:anywhere}
+.ticket-heading{min-width:0;flex:1}
+.ticket-heading h2{font-size:19px;margin-top:4px}
+.ticket-heading a{text-decoration:none;color:inherit}
+.ticket-heading a:hover{color:var(--b)}
+.ticket-badge{align-self:flex-start;border-radius:20px;padding:5px 12px;font-weight:600;font-size:14px;background:#eff3f8;color:#56677f}
+.ticket-badge[data-state=pending]{background:#eaf2ff;color:#2056b1}
+.ticket-badge[data-state=supplement]{background:#fff1da;color:#955300}
+.ticket-badge[data-state=rejected]{background:#fff1f1;color:#ac3535}
+.ticket-badge[data-state=approved]{background:#e0f6eb;color:#126f51}
+.ticket-note{margin:12px 0;padding:10px 16px;background:#f5f8fc;border-radius:10px}
+.ticket-note p{margin:0}
+.ticket-note strong{display:block;color:#955300}
+.ticket-copy,.ticket-person{white-space:pre-wrap;margin:12px 0}
+.ticket-trace summary{cursor:pointer;color:var(--m);padding:8px 0}
+.ticket-trace ol{padding-left:10px;list-style:none}
+.ticket-trace li{position:relative;border-left:2px solid var(--l);padding:0 0 16px 20px}
+.ticket-trace li::before{position:absolute;content:"";width:10px;height:10px;top:6px;left:-6px;border-radius:50%;background:#aac4f1}
+.ticket-trace li:last-child{border-color:transparent;padding-bottom:0}
+.ticket-trace li:last-child::before{background:var(--b)}
+.ticket-trace time{color:var(--m);font-size:13px;margin-left:16px}
+.ticket-card form{margin-top:10px}
+.ticket-card form label{margin:10px 0}
+.ticket-card form :is(button,input),#apply select{margin-top:8px}
+#apply select{display:block;width:100%}
+#apply [hidden]{display:none}
+@media(max-width:640px){
+  .ticket-head .credit-filter select{flex:1}
+  .ticket-trace time{display:block;margin-left:0}
+  .ticket-heading h2{font-size:17px}
+  .ticket-card .row{gap:8px}
+}

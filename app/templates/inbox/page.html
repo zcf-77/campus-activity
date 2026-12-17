@@ -14,16 +14,16 @@
 {% block content %}
 <div class="row between mb">
   <h1>消息中心</h1>
-  <button id="mark-all" data-through="{{ records.through_id }}" {{ 'disabled' if not records.unread_count }}>全部已读</button>
+  <button id="mark-all" data-through="{{ records.through_id }}" data-unread="{{ records.filtered_unread }}" {{ 'disabled' if not records.filtered_unread }}>{{ '本类全部已读' if kind else '全部已读' }}</button>
 </div>
 <section class="card" id="messages" data-selected="{{ selected or '' }}">
   <nav class="tabs" aria-label="通知类型">
-    <a class="btn {{ 'active' if not kind }}" href="{{ url_for('inbox.page',unread=unread) }}">全部</a>
+    <a class="btn {{ 'active' if not kind }}" href="{{ url_for(request.endpoint,unread=unread) }}">全部</a>
     {% for key, label in kinds.items() %}
-    <a class="btn {{ 'active' if kind==key }}" href="{{ url_for('inbox.page',kind=key,unread=unread) }}">{{ label }}</a>
+    <a class="btn {{ 'active' if kind==key }}" href="{{ url_for(request.endpoint,kind=key,unread=unread) }}">{{ label }}</a>
     {% endfor %}
   </nav>
-  <label><input type="checkbox" id="only-unread" {% if unread=='1' %}checked{% endif %}>仅看未读</label>
+  <label><input type="checkbox" id="only-unread" {% if unread=='1' %}checked{% endif %}>仅看未读</label>　<small id="filtered-count">{{ records.filtered_unread }} 条未读</small>
   {% for row in records['items'] %}
   <div class="list {{ 'new' if not row.read_at }}">
     <div class="grow">
@@ -36,9 +36,9 @@
   {% else %}<p class="center">{{ '暂无未读消息' if unread=='1' else '暂无消息' }}</p>{% endfor %}
   {% if records.total>20 %}
   <div class="right mt">
-    {% if records.page>1 %}<a class="btn" href="{{ url_for('inbox.page',kind=kind,unread=unread,page=records.page-1) }}">上一页</a>{% endif %}
+    {% if records.page>1 %}<a class="btn" href="{{ url_for(request.endpoint,kind=kind,unread=unread,page=records.page-1) }}">上一页</a>{% endif %}
     第 {{ records.page }} 页
-    {% if records.page*20<records.total %}<a class="btn" href="{{ url_for('inbox.page',kind=kind,unread=unread,page=records.page+1) }}">下一页</a>{% endif %}
+    {% if records.page*20<records.total %}<a class="btn" href="{{ url_for(request.endpoint,kind=kind,unread=unread,page=records.page+1) }}">下一页</a>{% endif %}
   </div>
   {% endif %}
 </section>

@@ -3,7 +3,7 @@ from selenium.webdriver.support.ui import Select
 
 from tests.conftest import app, load_snapshot
 from tests.support import client, page, payload, post
-from credit_checks import adjustment, ticket
+from credit_checks import adjustment, ticket, decide
 from credit_edge_checks import driver, p
 
 
@@ -48,3 +48,36 @@ def test_points_mobile_filter(app,p):
     finally:
         p.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
             dict(width=1440,height=900,deviceScaleFactor=1,mobile=False))
+
+
+def test_application_filters(app):
+    tid = ticket(app)
+    student = client(app,user="S28")
+    base = "/me/tickets?activity_id=26&kind=makeup&q=培训"
+    assert "签到时断网" in page(student,base+"&state=open")
+    assert "暂无相关申请" in page(client(app),base)
+    assert "暂无相关申请" in page(student,"/me/tickets?q=其他")
+    payload(decide(app,tid,"supplement","请补充到场时间"))
+    text=page(student,"/me/tickets?state=supplement")
+    assert "补充截止 2026-12-27 14:30:00" in text and "请补充到场时间" in text
+    assert "提交申请" in text and "要求补充" in text
+    assert student.get("/me/tickets?state=bad").status_code==422
+    c=client(app,"D6")
+    assert "社区服务" not in page(c,"/me/points?activity_id=26")
+
+
+def test_admin_permission_modal(app,p):
+    load_snapshot(app,"D0")
+    p.login("admin02")
+    p.go("/me/tickets")
+    p.find("[data-open=apply-permission]").click()
+    Select(p.find("#apply [name=capability]")).select_by_value("school")
+    assert not p.driver.find_element("css selector","#apply [name=scope]").is_displayed()
+    p.find("#apply [name=reason]").send_keys("跨学院活动协调")
+    p.find("#apply .s").click()
+    p.wait.until(lambda d:"/me/tickets?id=" in d.current_url)
+    assert "校级管理" in p.find(".ticket-card").text
+    assert "提交申请" in p.find(".ticket-trace ol").text
+    Select(p.find("select[name=kind]")).select_by_value("makeup")
+    p.wait.until(lambda d:"kind=makeup" in d.current_url)
+    assert "暂无相关申请" in p.find("main").text
