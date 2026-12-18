@@ -107,6 +107,8 @@ def revoke(id):
             db.execute("""UPDATE tickets SET assignee_id=NULL,version=version+1 WHERE assignee_id=?
                           AND kind IN ('recovery','permission') AND state IN ('pending','supplement')""",(row["user_id"],))
         db.execute("UPDATE grants SET revoked_at=? WHERE id=?",(now(),id))
+        from .reviews import reassign_invalid
+        reassign_invalid(db)
         audit(db,"revoke","user",row["user_id"],{"grant":id})
         return ok({"id":id})
 

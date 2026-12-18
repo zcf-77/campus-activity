@@ -101,10 +101,8 @@ def dashboard():
     db = get_db()
     reviews = db.execute("""SELECT count(*) FROM dispatch_plans
         WHERE owner_id=? AND state='review'""", (g.user["id"],)).fetchone()[0]
-    assignments = db.execute("""
-        SELECT count(*) FROM tickets t LEFT JOIN activities a ON a.id=t.activity_id
-        WHERE coalesce(t.assignee_id,a.owner_id)=? AND t.state='pending'
-    """, (g.user["id"],)).fetchone()[0]
+    from app.accounts.reviews import pending_count
+    assignments = pending_count(db, g.user["id"])
     unique_people = db.execute("""
         SELECT count(DISTINCT r.student_id) FROM registrations r JOIN activities a ON a.id=r.activity_id
         WHERE a.owner_id=? AND a.status IN ('published','settled') AND r.withdrawn_at IS NULL

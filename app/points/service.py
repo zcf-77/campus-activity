@@ -1,5 +1,6 @@
 import sqlite3
 
+from app.accounts.reviews import expire_makeups
 from app.activities.repository import mark_settled, owned
 from app.checkins.requests import deadline
 from app.common import clock, v2
@@ -24,6 +25,8 @@ def _eligible(db, activity_id: int, owner_id: int, now: str) -> dict:
         raise BusinessError("ACT10")
     if activity["status"] == "draft":
         raise BusinessError("SET01")
+    if activity["status"] == "published":
+        expire_makeups(db, activity_id)
     if activity["status"] != "settled" and now < activity["end_at"]:
         raise BusinessError("SET02")
     if activity["status"] != "settled" and (now < deadline(activity["end_at"]) or pending(db, activity_id)):

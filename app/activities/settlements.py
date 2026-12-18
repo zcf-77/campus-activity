@@ -4,8 +4,8 @@ from app.common import clock
 from app.common.access import require
 from app.common.errors import BusinessError
 from app.db import get_db
+from app.accounts.reviews import expire_makeups
 from app.checkins.requests import deadline
-from app.points.service import pending
 from . import bp
 from .routes import _all, _date, _paginate, _positive
 
@@ -20,9 +20,11 @@ def settlements():
     start, end = _date("from_date"), _date("to_date")
     if status not in ("pending", "settled") or (end and end < start):
         raise BusinessError("REQ04")
-    gate = args.get("gate", "")
-    if gate and (status != "pending" or gate not in ("ready","waiting","blocked")):
+    gate = args.get("gate","")
+    if gate and (status != "pending" or gate not in ("ready","blocked","waiting")):
         raise BusinessError("REQ04")
+    if status == "pending":
+        expire_makeups(get_db())
     number = _positive("activity_id") if args.get("activity_id") else None
     now = clock.now()
     rows = _all(now)
@@ -35,12 +37,21 @@ def settlements():
                start <= a[field][:10] and (not end or a[field][:10] <= end)]
     upcoming = [clock.next_boundary(rows, now)]
     if status == "pending":
+        tickets = {}
+        for ticket in get_db().execute("""
+                SELECT t.id, t.activity_id, t.due_at FROM tickets t JOIN activities a ON a.id=t.activity_id
+                WHERE a.owner_id=? AND t.kind='makeup' AND t.state IN ('pending','supplement') ORDER BY t.id
+                """, (g.user["id"],)):
+            tickets.setdefault(ticket["activity_id"], []).append(ticket["id"])
+            if ticket["due_at"] and ticket["due_at"] > now:
+                upcoming.append(ticket["due_at"])
         for a in matches:
             a["eligible_at"] = deadline(a["end_at"])
-            a["pending_tickets"] = pending(get_db(), a["id"])
+            a["ticket_ids"] = tickets.get(a["id"], [])
+            a["pending_tickets"] = len(a["ticket_ids"])
+            a["gate"] = "blocked" if a["ticket_ids"] else ("waiting" if a["eligible_at"] > now else "ready")
             if a["eligible_at"] > now:
                 upcoming.append(a["eligible_at"])
-            a["gate"] = "blocked" if a["pending_tickets"] else ("waiting" if a["eligible_at"] > now else "ready")
         if gate:
             matches = [a for a in matches if a["gate"] == gate]
     if status == "settled":
@@ -63,5 +74,5 @@ def settlements():
             a["changes"] = [e for e in adjustments if e["activity_id"] == a["id"]]
             a["net"] = a["total"] + sum(e["amount"] for e in a["changes"])
     return render_template("points/management.html", status=status, activities=options,
-                           selected=number, server_now=now, boundary=min(filter(None, upcoming), default=""),
+                           gate=gate, selected=number, server_now=now, boundary=min(filter(None, upcoming), default=""),
                            **_paginate(matches))

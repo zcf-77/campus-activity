@@ -21,7 +21,7 @@ STATES = {"pending": "待审核", "approved": "已通过", "rejected": "已拒�
 QUERY = """SELECT t.id,t.kind,t.applicant_id,t.activity_id,t.registration_id,t.record_id,t.assignee_id,
                   CASE WHEN t.kind='permission' THEN t.scope END AS scope,t.capability,t.state,t.reason,
                   t.comment,t.media_key IS NOT NULL AS attached,t.due_at,t.submitted_at,t.closed_at,t.version,
-                  a.owner_id,a.title,u.name,u.account,h.name AS handler
+                  a.owner_id,a.title,u.name,u.account,u.student_no,u.college,h.name AS handler
            FROM tickets t JOIN users u ON t.applicant_id=u.id LEFT JOIN activities a ON t.activity_id=a.id
            LEFT JOIN users h ON h.id=t.assignee_id """
 
@@ -93,17 +93,70 @@ def change(db, t, action, state, note, actor):
     if actor != t["applicant_id"]:
         notify(db, "system", KINDS[t["kind"]]+" · "+STATES[state], note or "请在我的申请中查看进度",
                [t["applicant_id"]], f"ticket:{tid}:{t['version']}", t["activity_id"])
+    if action == "provide":
+        handler = t["assignee_id"] or t["owner_id"]
+        if handler and handler != t["applicant_id"]:
+            notify(db, "system", "申请已补充", f"{KINDS[t['kind']]} #{tid} 已补充说明，请继续审核。",
+                   [handler], f"ticket:provide:{tid}:{t['version']}", t["activity_id"])
     audit(db, action, "ticket", tid, {"state":state})
     return dict(id=tid, status=state, version=t["version"]+1)
 
 
-def deadlines(db):
-    for t in db.execute(QUERY+" WHERE t.state='supplement' AND t.due_at<=?", (now(),)).fetchall():
+def reassign_invalid(db):
+    """上级授权变更后，未办结事项回到当前负责人。"""
+    for t in db.execute(QUERY+""" WHERE t.kind IN ('makeup','appeal')
+            AND t.state IN ('pending','supplement') AND t.assignee_id IS NOT NULL
+            AND t.assignee_id<>a.owner_id""").fetchall():
+        if t["assignee_id"] in supervisors(db,t):
+            continue
+        tid = t["id"]
+        db.execute("UPDATE tickets SET assignee_id=NULL,version=version+1 WHERE id=?", (tid,))
+        db.execute("""INSERT INTO ticket_events(ticket_id,actor_id,action,from_state,to_state,comment,created_at)
+                    VALUES(?,NULL,'release',?,?,?,?)""",
+                   (tid,t["state"],t["state"],"办理人权限已变更，转回负责人",now()))
+        notify(db, "system", "申请已转回", f"请跟进《{t['title']}》的{KINDS[t['kind']]}申请 #{tid}。",
+               [t["owner_id"]], f"ticket:release:{tid}:{t['version']}", t["activity_id"])
+        audit(db,"release","ticket",tid,dict(previous=t["assignee_id"],owner=t["owner_id"]))
+
+
+def pending_count(db, uid):
+    """工作台和审核中心共享待我处理口径，含当前可认领的事项。"""
+    if uid != g.user["id"] or g.user["role"] != "admin":
+        raise BusinessError("AUTH03")
+    if db.in_transaction:
+        reassign_invalid(db)
+    else:
+        with transaction() as tx:
+            reassign_invalid(tx)
+    return sum(eligible(t) and (may_handle(t) or may_claim(t))
+               for t in db.execute(QUERY+" WHERE t.state='pending'"))
+
+
+def expire_makeups(db, activity_id=None):
+    sql = QUERY+""" WHERE t.kind='makeup' AND t.state='supplement' AND t.due_at<=?
+                  AND (? IS NULL OR t.activity_id=?)"""
+    if not db.in_transaction:
+        if db.execute(sql, (now(),activity_id,activity_id)).fetchone():
+            with transaction() as locked:
+                expire_makeups(locked, activity_id)
+        return
+    for t in db.execute(sql, (now(),activity_id,activity_id)).fetchall():
         change(db, t, "expire", "expired", "补充时间已过。结算后如未到账，请在七天内从我的活动提交积分申诉。", None)
+
+
+def deadlines(db):
+    expire_makeups(db)
+    reassign_invalid(db)
     for t in db.execute(QUERY+" WHERE t.state='pending' AND t.submitted_at<=?", (after(-86400),)).fetchall():
+        latest = db.execute("""SELECT id,created_at FROM ticket_events WHERE ticket_id=?
+                             AND action='provide' ORDER BY id DESC LIMIT 1""", (t["id"],)).fetchone()
+        since = latest["created_at"] if latest else t["submitted_at"]
+        if since > after(-86400):
+            continue
+        suffix = f":{latest['id']}" if latest else ""
         who = t["assignee_id"] or t["owner_id"]
         for level in (1,2):
-            if level == 2 and t["submitted_at"] > after(-172800):
+            if level == 2 and since > after(-172800):
                 continue
             if level == 1 and who:
                 ids = [who]
@@ -118,11 +171,17 @@ def deadlines(db):
             if ids:
                 notify(db, "system", "待办提醒" if level == 1 else "超时待办",
                        f"{KINDS[t['kind']]} #{t['id']} 已等待 {level*24} 小时",
-                       ids, f"ticket:alert:{t['id']}:{level}")
+                       ids, f"ticket:alert:{t['id']}:{level}{suffix}")
 
 
-def ticket_filters(args):
-    if (args.keys() - {"q", "activity_id", "kind", "state", "id"} or len(args.get("q","")) > 100
+def ticket_filters(args, admin):
+    valid = {"q", "activity_id", "kind", "state", "id"}
+    if admin:
+        from app.checkins.exports import dates
+        valid.update({"from_date","to_date","college","tab"})
+        dates(args)
+    if (args.keys() - valid or len(args.get("q","")) > 100 or len(args.get("college","")) > 100
+            or args.get("tab","all") not in ("mine", "supplement", "closed", "all")
             or (args.get("kind") and args["kind"] not in KINDS)
             or (args.get("state") and args["state"] not in {*STATES, "open"})):
         raise BusinessError("REQ04")
@@ -143,7 +202,18 @@ def matches(t, admin, args):
         return False
     text = [t["title"], KINDS[t["kind"]], CAPS.get(t["capability"]), t["scope"], str(t["id"])]
     if admin:
-        text.extend([t["name"],t["account"]])
+        text.extend([t["name"],t["account"],t["student_no"]])
+        if args.get("college") and t["college"] != args["college"]:
+            return False
+        if not args.get("from_date","") <= t["submitted_at"][:10] <= (args.get("to_date") or "9999-12-31"):
+            return False
+        tab = args.get("tab")
+        if tab == "mine" and not (t["state"] == "pending" and (may_handle(t) or may_claim(t))):
+            return False
+        if tab == "supplement" and t["state"] != "supplement":
+            return False
+        if tab == "closed" and t["state"] in ("pending","supplement"):
+            return False
     q = args.get("q","").strip().casefold()
     return not q or any(q in str(s).casefold() for s in text if s)
 
@@ -156,16 +226,27 @@ def list_tickets():
     admin = "/admin/" in request.path
     if admin and g.user["role"] != "admin":
         raise BusinessError("AUTH03")
-    ticket_filters(request.args)
+    ticket_filters(request.args,admin)
     with transaction() as db:
         deadlines(db)
-        items = []
+        items, departments = [], set()
+        settlement_id = None
+        aid = request.args.get("activity_id")
+        if admin and aid and request.args.get("kind") == "makeup" and db.execute(
+                "SELECT id FROM activities WHERE id=? AND owner_id=? AND status='published'",
+                (aid,g.user["id"])).fetchone():
+            settlement_id = int(aid)
         for row in db.execute(QUERY+" ORDER BY t.id DESC"):
             if not (eligible(row) if admin else row["applicant_id"] == g.user["id"]):
                 continue
+            if admin and row["college"]:
+                departments.add(row["college"])
             if not matches(row,admin,request.args):
                 continue
             t = dict(row)
+            if not admin:
+                t.pop("college")
+                t.pop("student_no")
             if admin:
                 t["may_claim"] = may_claim(t)
                 t["may_handle"] = may_handle(t)
@@ -186,6 +267,7 @@ def list_tickets():
         if request.path.startswith("/api/"):
             return ok(dict(items=items))
     return render_template("accounts/reviews.html", items=items, admin=admin, kinds=KINDS, states=STATES, events=EVENTS,
+                               departments=sorted(departments), tab=request.args.get("tab","all"),settlement_id=settlement_id,
                                caps=CAPS, colleges=db.execute("SELECT name FROM units WHERE kind='college' AND enabled=1").fetchall())
 
 
@@ -241,6 +323,7 @@ def decide(tid):
     uid = g.user["id"]
     verb = request.path.split("/")[-1]
     with transaction() as db:
+        reassign_invalid(db)
         t = ticket(db,tid,admin)
         def execute():
             if type(data.get("version")) != int or t["version"] != data["version"]:

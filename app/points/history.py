@@ -2,6 +2,7 @@
 from calendar import monthrange
 from datetime import date
 
+from app.accounts.reviews import expire_makeups
 from app.checkins.exports import dates
 from app.checkins.requests import deadline
 from app.common.errors import BusinessError
@@ -54,6 +55,7 @@ def history(db, uid, now, args):
             or tab not in TABS or len(q)>100 or (category and category not in CATEGORIES)
             or len(page)>8 or not page.isascii() or not page.isdecimal() or not int(page)):
         raise BusinessError("REQ04")
+    expire_makeups(db)
     settings = current(db)
     term = settings["term_start"], settings["term_end"]
     start, end = date_range(args, now[:10],term)

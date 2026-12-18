@@ -12,6 +12,13 @@
   </nav>
   <form class="row query-row mb">
     <input type="hidden" name="status" value="{{ status }}">
+    {% if not settled %}
+      <select name="gate" aria-label="结算条件">
+        {% for key,label in [('', '全部条件'),('ready','可结算'),('blocked','待处理补签'),('waiting','补签窗口未结束')] %}
+          <option value="{{ key }}" {% if gate==key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
     <select name="activity_id" aria-label="选择活动" style="max-width:min(100%,280px)">
       <option value="">全部活动</option>
       {% for a in activities %}
@@ -51,7 +58,10 @@
             </td>
             <td data-k="操作">
               {% if not settled and (a.pending_tickets or a.eligible_at > server_now) %}
-                {% if a.pending_tickets %}<a href="/admin/reviews">待审补签 {{ a.pending_tickets }} 条</a>{% endif %}
+                {% if a.pending_tickets %}
+                  <a href="/admin/reviews?activity_id={{ a.id }}&amp;kind=makeup&amp;state=open">待审补签 {{ a.pending_tickets }} 条</a>
+                  <p>{% for tid in a.ticket_ids[:3] %}<a href="/admin/reviews?id={{ tid }}">#{{ tid }}</a> {% endfor %}{% if a.pending_tickets>3 %}…{% endif %}</p>
+                {% endif %}
                 {% if a.eligible_at > server_now %}<p>{{ time(a.eligible_at,true) }} 开放结算</p>{% endif %}
               {% else %}<button class="{{ 't' if settled else 's' }}" data-id="{{ a.id }}"
                 data-preview="/api/admin/activities/{{ a.id }}/settlement" data-title="{{ a.title }}"

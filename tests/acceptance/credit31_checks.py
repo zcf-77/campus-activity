@@ -81,3 +81,90 @@ def test_admin_permission_modal(app,p):
     Select(p.find("select[name=kind]")).select_by_value("makeup")
     p.wait.until(lambda d:"kind=makeup" in d.current_url)
     assert "暂无相关申请" in p.find("main").text
+
+
+def test_supplement_renews_attention_and_search(app):
+    from app.inbox.reminders import scan
+    from tests.conftest import set_clock
+    from tests.support import scalar
+    from credit_full_checks import db_exec
+    tid = ticket(app)
+    db_exec(app, "UPDATE users SET college='甲院',student_no='001028' WHERE id=30")
+    owner = client(app,user="M1")
+    queue = "/api/admin/reviews"
+    def items(query):
+        return payload(owner.get(queue + "?" + query))["items"]
+    assert items("tab=mine&college=甲院&q=001028&from_date=2026-12-26")[0]["id"]==tid
+    assert not items("tab=closed") and not items("college=乙院") and not items("from_date=2026-12-27")
+    set_clock(app,"27 14:31:00")
+    with app.app_context():
+        scan()
+    payload(decide(app,tid,"supplement","说明具体时间"))
+    assert not items("tab=mine") and items("tab=supplement")[0]["id"]==tid
+    set_clock(app,"27 18:00:00")
+    payload(post(client(app,user="S28"),f"/api/me/tickets/{tid}/supplement",dict(version=2,reason="14点入场")))
+    assert items("tab=mine&q=测试学生28")[0]["id"]==tid
+    assert scalar(app,"SELECT count(*) FROM notifications WHERE event_key LIKE 'ticket:provide:%'")==1
+    set_clock(app,"28 17:59:59")
+    with app.app_context():
+        scan()
+    assert scalar(app,"SELECT count(*) FROM notifications WHERE event_key LIKE 'ticket:alert:%'")==1
+    set_clock(app,"28 18:00:00")
+    with app.app_context():
+        scan()
+        scan()
+    assert scalar(app,"SELECT count(*) FROM notifications WHERE event_key LIKE 'ticket:alert:%'")==2
+    payload(decide(app,tid,"approve","核实到场",3))
+    assert items("tab=closed&q=培训")[0]["state"]=="approved"
+
+
+def test_reassign_after_revocation(app):
+    from tests.support import TOKEN, scalar
+    from credit_full_checks import supervisor
+    tid = ticket(app)
+    manager = supervisor(app,4,"school")
+    system = supervisor(app,5,"system")
+    owner = client(app,user="M1")
+    url=f"/api/admin/reviews/{tid}"
+    payload(post(manager,url+"/claim",dict(version=1)))
+    assert not payload(owner.get("/api/admin/reviews?tab=mine"))["items"]
+    gid=scalar(app,"SELECT id FROM grants WHERE user_id=104")
+    payload(system.delete(f"/api/admin/grants/{gid}",json={},headers={"X-CSRF-Token":TOKEN}))
+    assert scalar(app,"SELECT assignee_id FROM tickets WHERE id=?",(tid,)) is None
+    assert scalar(app,"SELECT count(*) FROM notifications WHERE event_key LIKE 'ticket:release:%'")==1
+    assert payload(owner.get("/api/admin/reviews?tab=mine"))["items"][0]["version"]==3
+    payload(post(manager,url+"/decision",dict(version=2,action="approve")),404,"RES01")
+    payload(decide(app,tid,"approve","已接回",3))
+
+
+def test_lapsed_makeup_does_not_block_settlement(app):
+    from tests.support import SETTLE, scalar
+    from tests.conftest import set_clock
+    tid = ticket(app)
+    payload(decide(app,tid,"supplement","说明"))
+    owner = client(app,user="M1")
+    set_clock(app,"26 16:01:00")
+    html = page(owner,"/admin/settlements?status=pending&gate=blocked")
+    assert f"/admin/reviews?id={tid}" in html and "activity_id=26&amp;kind=makeup&amp;state=open" in html
+    set_clock(app,"27 16:00:00")
+    assert payload(owner.get(SETTLE))["count"]==27
+    assert scalar(app,"SELECT state FROM tickets")=="expired"
+    assert "志愿服务培训" in page(owner,"/admin/settlements?gate=ready")
+    assert "暂无待结算活动" in page(owner,"/admin/settlements?gate=blocked")
+    assert payload(post(owner,SETTLE))["total"]==54
+
+
+def test_approval_queue_from_blocked_event(app,p):
+    from tests.conftest import set_clock
+    tid = ticket(app)
+    set_clock(app,"27 16:00:00")
+    p.login("admin01")
+    p.go("/admin/settlements?gate=blocked")
+    p.find("td a[href*='kind=makeup']").click()
+    assert f"#{tid}" in p.find(".ticket-card").text
+    p.find("[name=comment]").send_keys("现场已核实")
+    p.find("[value=approve]").click()
+    p.wait.until(lambda d: "暂无相关申请" in d.find_element("css selector","main").text)
+    assert "返回积分管理" in p.find("main").text
+    p.find("[href*='tab=closed']").click()
+    assert "已通过" in p.find(".ticket-badge").text

@@ -138,6 +138,9 @@ def submit_request():
 
 
 def close_manual(db, rid, number, uid, reason, stamp):
+    from app.accounts.reviews import expire_makeups, reassign_invalid
+    expire_makeups(db)
+    reassign_invalid(db)
     pending = outstanding(db, rid, "makeup")
     if pending:
         if pending["assignee_id"] not in (None,uid):
