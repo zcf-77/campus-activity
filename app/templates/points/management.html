@@ -10,7 +10,7 @@
       <a href="?status={{ key }}" class="btn t {{ 'active' if status==key }}" {% if status==key %}aria-current="page"{% endif %}>{{ name }}</a>
     {% endfor %}
   </nav>
-  <form class="row query-row mb">
+  <form class="row query-row settle-query mb">
     <input type="hidden" name="status" value="{{ status }}">
     {% if not settled %}
       <select name="gate" aria-label="结算条件">
@@ -19,21 +19,22 @@
         {% endfor %}
       </select>
     {% endif %}
-    <select name="activity_id" aria-label="选择活动" style="max-width:min(100%,280px)">
+    <select name="activity_id" aria-label="选择活动">
       <option value="">全部活动</option>
       {% for a in activities %}
         <option value="{{ a.id }}" {% if a.id==selected %}selected{% endif %}>{{ a.title }} · {{ time(a.start_at) }}</option>
       {% endfor %}
     </select>
-    <div class="row">
-      <span>{{ '结算日期' if settled else '活动结束日' }}</span>
-      <input type="date" name="from_date" value="{{ request.args.get('from_date','') }}" aria-label="起始日期" style="margin:0;width:165px">
-      <span>至</span>
-      <input type="date" name="to_date" value="{{ request.args.get('to_date','') }}" aria-label="截止日期" style="margin:0;width:165px">
+    <div class="range-fields">
+      {% set basis = '结算' if settled else '活动结束' %}
+      <label>{{ basis }}起始日<input type="date" name="from_date" value="{{ request.args.get('from_date','') }}"></label>
+      <label>{{ basis }}截止日<input type="date" name="to_date" value="{{ request.args.get('to_date','') }}"></label>
     </div>
+    <div class="actions">
     <button class="s">查询</button>
     <a class="btn t" href="?status={{ status }}">重置</a>
     {% if settled and items %}<button type="button" id="export-ledger">导出记录</button>{% endif %}
+    </div>
   </form>
   {% if items %}
     {% if settled %}<p>按结算日期列出场次，净额和导出记录包含这些场次后续的积分调整。</p>{% endif %}

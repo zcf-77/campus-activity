@@ -9,7 +9,7 @@
     button.addEventListener("click", () => {
       current = button.dataset;
       token = null;
-      requestKey = crypto.randomUUID();
+      requestKey = newRequestKey();
       reason.value = "";
       reason.readOnly = false;
       error.textContent = "";

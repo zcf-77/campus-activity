@@ -44,3 +44,26 @@ form.stats-filter .btn.t {display:inline-flex;align-items:center;padding-inline:
 
 form.stats-filter > label {display:grid;gap:var(--field-gap)}
 form.stats-filter > label > :is(input,select) {margin:0}
+
+form.settle-query .range-fields {
+  display:grid;grid-template-columns:repeat(2,minmax(158px,1fr));gap:12px;
+}
+form.settle-query .range-fields label {display:grid;gap:8px;min-width:0}
+form.settle-query .range-fields label input {margin:0;min-width:0}
+form.settle-query > select {flex:1 1 150px;max-width:310px}
+form.settle-query .actions {gap:8px}
+form.credit-filter a.btn.t {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+form.credit-filter > .row > :is(input,select,a.btn),
+form.credit-filter summary {height:44px}
+form.credit-filter summary {line-height:28px}
+form.settle-query .actions {margin-top:0}
+@media(max-width:820px) {
+  .ticket-head form.credit-filter .credit-search {flex:1 0 100%}
+  .ticket-head form.credit-filter select {flex:1 1 calc(50% - 6px);min-width:112px}
+  .ticket-head form.credit-filter .credit-dates:not([open]) {flex:1 1 calc(50% - 6px)}
+  .ticket-head form.credit-filter summary {padding-inline:6px}
+}

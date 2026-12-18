@@ -1,4 +1,10 @@
-async function apiRequest(path, body, method = "POST", key = crypto.randomUUID()) {
+function newRequestKey() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("");
+}
+
+async function apiRequest(path, body, method = "POST", key = newRequestKey()) {
   const options = {signal: AbortSignal.timeout(10000), headers: {Accept: "application/json"}, cache: "no-store"};
   if (body !== undefined) {
     options.method = method;
@@ -86,7 +92,7 @@ async function downloadExport(path, params) {
   dialog.remove();
   if (dialog.returnValue !== "ok") return;
   const response = await fetch(path, {
-    method: "POST", headers: {"Content-Type":"application/json", "Idempotency-Key":crypto.randomUUID(),
+    method: "POST", headers: {"Content-Type":"application/json", "Idempotency-Key":newRequestKey(),
       "X-CSRF-Token":document.querySelector('meta[name="csrf-token"]').content},
     body: JSON.stringify({...params, preview_token:state.preview_token}), signal:AbortSignal.timeout(30000)
   });

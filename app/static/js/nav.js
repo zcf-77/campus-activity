@@ -33,6 +33,7 @@
     if (!screen.hidden) side.querySelector("a").focus();
   });
   screen.addEventListener("click", close);
+  side.querySelector(".drawer-close").addEventListener("click", close);
   document.addEventListener("keydown", event => {
     if (!screen.hidden && event.key === "Escape") close();
   });

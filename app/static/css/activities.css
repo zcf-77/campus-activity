@@ -23,7 +23,7 @@
 .windows .error {grid-column:2;margin-bottom:6px}
 .activity-form input,.activity-form textarea {scroll-margin-bottom:108px}
 .activity-form .error:not(:empty) {padding:6px 0}
-.activity-form .actions {position:sticky;bottom:0;z-index:1;background:white;margin:0 -12px;padding:14px 12px max(14px,env(safe-area-inset-bottom));box-shadow:0 -1px var(--border)}
+.activity-form .actions {position:sticky;bottom:0;z-index:1;background:white;margin:0 -12px;padding:14px 12px;box-shadow:0 -1px var(--border)}
 .activity-form .actions a {margin-right:auto}
 .manage-title {justify-content:flex-start;margin-bottom:22px}
 .manage-title h1 {min-width:0}

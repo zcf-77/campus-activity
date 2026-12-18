@@ -119,7 +119,7 @@
     try {
       const result = await apiRequest(root+"/preview", data);
       data.preview_token = result.preview_token;
-      key = crypto.randomUUID();
+      key = newRequestKey();
       check.querySelector("h3").textContent = data.title;
       check.querySelector("p").textContent = data.body;
       check.querySelector("b").textContent = result.scope+" · "+result.count+" 人";

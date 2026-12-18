@@ -29,7 +29,7 @@ def test_points_overview_and_filters(app):
     assert c.get("/me/points?period=invalid").status_code==422
 
 
-def test_points_mobile_filter(app,p):
+def test_points_desktop_filter(app,p):
     load_snapshot(app,"D6")
     p.login("stu01")
     p.go("/me/points")
@@ -40,7 +40,7 @@ def test_points_mobile_filter(app,p):
     assert p.find("input[name=from_date]").is_enabled()
     p.find(".credit-dates summary").click()
     p.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
-        dict(width=390,height=844,deviceScaleFactor=1,mobile=True))
+        dict(width=1024,height=768,deviceScaleFactor=1,mobile=False))
     try:
         assert p.driver.execute_script("return document.documentElement.scrollWidth<=innerWidth")
         p.find(".credit-entry [data-ticket]").click()

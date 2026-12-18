@@ -12,7 +12,7 @@ def configuration(mode, overrides=None):
     if mode not in PORTS:
         raise ValueError("未知运行环境")
     settings = {
-        "RELEASE": "3.0", "DEMO_INBOX": mode == "demo",
+        "RELEASE": "3.1", "DEMO_INBOX": mode == "demo",
         "MODE": mode, "TESTING": mode == "test",
         "DATABASE": str(INSTANCE / f"{mode}.db"),
         "PORT": PORTS[mode], "HOST": "127.0.0.1",

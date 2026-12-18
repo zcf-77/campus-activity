@@ -73,7 +73,7 @@
     control.disabled = true;
     try {
       preview = await apiRequest(button.dataset.preview);
-      key = crypto.randomUUID();
+      key = newRequestKey();
       render(preview);
       control.disabled = false;
       control.textContent = preview.status === "settled" ? "发放明细" :

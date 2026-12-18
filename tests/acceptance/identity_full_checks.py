@@ -314,13 +314,13 @@ def test_q028(app):
 def test_q030(app):
     admin,c,_=permission_setup(app)
     gid=payload(post(admin,"/api/admin/grants",dict(user_id=2,capability="college",scope="法学院")))["id"]
-    assert 'value="college"' in page(c,"/admin/notices")
+    assert '<option value="college">学院通知</option>' in page(c,"/admin/notices")
     token=payload(post(c,NOTICES+"/preview",notice()))["preview_token"]
     payload(admin.delete(f"/api/admin/grants/{gid}",json={},headers=headers()))
     before=scalar(app,"SELECT count(*) FROM recipients")
     payload(post(c,NOTICES,dict(notice(),preview_token=token)),403,"AUTH03")
     assert scalar(app,"SELECT count(*) FROM recipients")==before
-    assert 'value="college"' not in page(c,"/admin/notices")
+    assert '<option value="college">学院通知</option>' not in page(c,"/admin/notices")
 
 
 def test_q032(app):

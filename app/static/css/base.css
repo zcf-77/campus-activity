@@ -132,10 +132,7 @@ dialog::backdrop {background:#0e213b77;backdrop-filter:blur(2px)}
 .brand {font-size:18px}
 .row,.right {gap:9px}
 .right {flex-wrap:wrap}
-main,.admin main {padding:18px 0 100px;width:92%}
-.nav {position:fixed;bottom:0;left:0;right:0;height:68px;background:white;z-index:4;justify-content:space-around;gap:0;border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom)}
-.nav :is(button,a.btn) {font-size:13px;flex:1;display:grid;justify-items:center;align-content:center;gap:3px}
-.nav .active {border-color:transparent}
+main,.admin main {padding:18px 0 36px;width:92%}
 .grid,.split,.half,.login {grid-template-columns:minmax(0,1fr);gap:12px}
 .stats {gap:10px}
 .card {padding:16px}
@@ -158,8 +155,6 @@ h3 {font-size:16px}
 .tabs :is(button,a.btn) {padding:7px 10px}
 .stat {padding:13px}
 .stat .badge {display:none}
-.pinned {bottom:71px}
-.admin .pinned {bottom:8px}
 .admin .wrap {gap:5px}
 .admin .right {gap:3px}
 .tbl {overflow:visible}
@@ -179,19 +174,11 @@ label input[type=checkbox] {min-height:0}
 .info {font-size:13px}
 }
 
-.admin .sidebar .hidePC {display:none}
 .sticky {position:sticky;top:14px}
-.tinyActions {display:none}
 .nav :is(button,a.btn) {pointer-events:auto}
-.nav :is(button,a.btn) svg {display:none}
 
-@media (max-width:1100px) {.admin .sidebar .hidePC {display:flex}
-}
 
-@media (max-width:800px) {.nav :is(button,a.btn) svg {display:block}
-.tinyActions {display:flex;position:fixed;bottom:68px;left:0;right:0;background:white;padding:10px 18px;border-top:1px solid #dce4f1;z-index:5}
-.deskActions {display:none}
-.student-detail main {padding-bottom:155px}
+@media (max-width:800px) {
 .admin .sticky {position:static}
 .admin .masthead .wrap {gap:2px}
 .login .hero p {width:49%}
@@ -232,9 +219,16 @@ dialog h2 {flex:1}
 dialog .close {font-size:24px;line-height:1}
 dialog dd {margin:0}
 button.secondary,.plain {color:var(--b);background:white}
-.masthead .nav a:last-child {display:none}
 .masthead .wrap,.profile-entry {flex-wrap:nowrap}
 .profile-entry {gap:9px}
+body:not(.admin) .masthead .wrap {height:auto;min-height:76px;flex-wrap:wrap}
+body:not(.admin) .masthead .right {flex-wrap:wrap}
+.nav a.btn {min-height:76px}
+@media (max-width:960px) {
+  body:not(.admin) .masthead .wrap {padding-top:10px;gap:6px}
+  .masthead .nav {order:1;flex:1 0 100%;height:auto;flex-wrap:wrap}
+  .nav a.btn {min-height:42px}
+}
 .profile-entry .hide {max-width:9em;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .avatar {object-fit:cover}
 .admin.collapsed {padding-left:0}
@@ -250,11 +244,6 @@ button.drawer-screen {position:fixed;inset:0;background:#10274177;border:0;z-ind
 .admin .sidebar {z-index:11}
 .admin .title {font-size:17px}
 @media (max-width:800px) {
-  .masthead .nav a:nth-child(4) {display:none}
-  .masthead .nav a:last-child {display:grid}
-  .masthead .nav {height:calc(68px + env(safe-area-inset-bottom))}
-  .tinyActions {bottom:calc(68px + env(safe-area-inset-bottom))}
-  .student-detail main {padding-bottom:calc(155px + env(safe-area-inset-bottom))}
   .masthead .right {gap:5px;flex-wrap:nowrap}
   .masthead .btn {min-width:0}
   .masthead .btn span {white-space:nowrap}

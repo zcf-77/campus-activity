@@ -16,8 +16,6 @@ dd {margin:0;font-weight:600}
   .headline .poster {aspect-ratio: 3.8 / 1}
   .event-name {padding:16px}
   .participation {grid-area:auto;position:static}
-  .event-actions {position:fixed;bottom:calc(68px + env(safe-area-inset-bottom));left:0;right:0;
-    z-index:5;background:white;border-top:1px solid var(--l);padding:10px 4%}
   .event-actions>* {padding-inline:8px}
   .schedule {gap:7px 12px;font-size:13px}
 }

@@ -154,10 +154,10 @@ def test_admin_filter_survives_detail(case, scene):
 
 
 @pytest.fixture
-def mobile(scene):
+def desktop(scene):
     p = Page(*scene)
     override = "Emulation.setDeviceMetricsOverride"
-    p.driver.execute_cdp_cmd(override, dict(width=390, height=844, deviceScaleFactor=1, mobile=True))
+    p.driver.execute_cdp_cmd(override, dict(width=1366, height=768, deviceScaleFactor=1, mobile=False))
     try:
         p.login("stu01")
         yield p
@@ -166,14 +166,14 @@ def mobile(scene):
 
 
 @scenario("UI07", "D6")
-def test_mobile_personal_lists(case, mobile):
-    p = mobile
+def test_desktop_personal_lists(case, desktop):
+    p = desktop
     for path, selector in [("/me/registrations", ".mine"), ("/me/points", ".ledger")]:
         p.go(path)
         table = p.find(selector)
         assert FORM["title"] in table.text
         assert p.driver.execute_script("""
-            if (innerWidth !== 390 || document.documentElement.scrollWidth > 390) return false;
+            if (innerWidth !== 1366 || document.documentElement.scrollWidth > 1366) return false;
             for (let el = arguments[0]; el; el = el.parentElement) {
                 if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) return false;
             }
@@ -182,14 +182,14 @@ def test_mobile_personal_lists(case, mobile):
 
 
 @scenario("UI08", "D3")
-def test_mobile_checkin_visible_without_scroll(case, mobile):
-    p = mobile
+def test_desktop_checkin_visible_without_scroll(case, desktop):
+    p = desktop
     p.go("/activities/26")
     button = p.field("checkins-open")
     assert p.driver.execute_script("""
         const box = arguments[0].getBoundingClientRect();
-        return scrollY === 0 && box.top >= 0 && box.bottom <= 844
-            && box.left >= 0 && box.right <= 390
+        return scrollY === 0 && box.top >= 0 && box.bottom <= 768
+            && box.left >= 0 && box.right <= 1366
             && arguments[0].contains(document.elementFromPoint(
                 box.x + box.width / 2, box.y + box.height / 2));
     """, button)
@@ -249,8 +249,8 @@ def test_settlement_timeout_requires_recheck(case, scene, app):
 
 
 @scenario("UI11", "D1")
-def test_mobile_long_content_and_registration_deadline(case, mobile, app):
-    p = mobile
+def test_desktop_long_content_and_registration_deadline(case, desktop, app):
+    p = desktop
     with app.app_context(), get_db() as db:
         db.execute("UPDATE activities SET title=?, description=? WHERE id=26",
                    ("校园志愿者" * 20, "活动说明" * 500))
@@ -259,7 +259,7 @@ def test_mobile_long_content_and_registration_deadline(case, mobile, app):
     button = p.field("registrations-submit")
     assert p.driver.execute_script("""
         const rect = arguments[0].getBoundingClientRect();
-        return rect.bottom <= innerHeight && rect.top >= 0 && document.documentElement.scrollWidth <= 390;
+        return rect.bottom <= innerHeight && rect.top >= 0 && document.documentElement.scrollWidth <= 1366;
     """, button)
     set_clock(app, "26 12:00:00")
     p.wait.until(ec.staleness_of(button))

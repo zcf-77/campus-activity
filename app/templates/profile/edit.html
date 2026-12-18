@@ -1,9 +1,13 @@
 <div class="row between"><h2>基本资料</h2><button id="edit-info" class="t">编辑</button></div>
+{% set identifier = person.account if admin else person.student_no or person.account %}
 {% set fields=[('name','姓名'),('identifier','工号' if admin else '学号'),('gender','性别')]+([('department','所属单位'),('job','岗位')] if admin else [('college','学院'),('major','专业'),('entry_year','入学年份'),('class_name','班级')])+[('intro','个人简介')] %}
 {% set lists={'department':'departments','college':'colleges','major':'majors','entry_year':'grades','class_name':'classes'} %}
 <div id="read-info">
+{% if identifier != person.account %}
+<div class="list"><span class="grow">登录账号</span><span>{{ person.account }}</span></div>
+{% endif %}
 {% for key,label in fields %}
-<div class="list"><span class="grow">{{ label }}</span><span style="max-width:65%;overflow-wrap:anywhere">{{ (person.account if key=='identifier' else person[key]) or '未填写' }}</span></div>
+<div class="list"><span class="grow">{{ label }}</span><span style="max-width:65%;overflow-wrap:anywhere">{{ (identifier if key=='identifier' else person[key]) or '未填写' }}</span></div>
 {% endfor %}
 </div>
 <form id="edit-profile" hidden>
@@ -15,7 +19,7 @@
 <label>{{ label }}
 {% if key=='intro' %}<textarea name="intro" maxlength="500">{{ person.intro or '' }}</textarea>
 {% else %}
-<input name="{{ key }}" value="{{ (person.account if key=='identifier' else person[key]) or '' }}" {% if key in lists %}list="{{ lists[key] }}"{% endif %} {% if key in ['identifier','name'] %}required{% endif %} {% if key=='entry_year' %}type="number" min="1900"{% endif %}>
+<input name="{{ key }}" value="{{ (identifier if key=='identifier' else person[key]) or '' }}" {% if key in lists %}list="{{ lists[key] }}"{% endif %} {% if key in ['identifier','name'] %}required{% endif %} {% if key=='entry_year' %}type="number" min="1900"{% endif %}>
 {% endif %}</label>
 {% endfor %}
 <label id="sensitive" hidden>当前密码<input name="current_password" type="password" autocomplete="current-password"></label>

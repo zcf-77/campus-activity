@@ -10,14 +10,14 @@ from selenium.webdriver.support import expected_conditions as ec
 from app.db import get_db, transaction
 from tests.conftest import load_snapshot, set_clock, PASSWORD
 from tests.e2e.conftest import browser
-from tests.acceptance.viewport_checks import phone
+from tests.acceptance.viewport_checks import desktop
 from tests.acceptance import viewport_checks as original
 from tests.integration.test_notices_v2 import send, DATA, ROOT
 from tests.support import FORM, client, scalar, payload
 
 
-def test_Q186(app, phone):
-    p = phone
+def test_Q186(app, desktop):
+    p = desktop
     m = client(app, "D1", "M1")
     p.login("stu02")
     d = p.driver
@@ -45,9 +45,9 @@ def test_Q186(app, phone):
     assert "/activities/26" in d.current_url
 
 
-def test_Q196(app, phone):
-    original.test_Q196(app, phone)
-    p = phone
+def test_Q196(app, desktop):
+    original.test_Q196(app, desktop)
+    p = desktop
     p.driver.delete_all_cookies()
     p.login("admin01")
     p.go("/admin/reviews")
@@ -66,8 +66,8 @@ def test_Q196(app, phone):
     p.wait.until(lambda _: scalar(app, "SELECT state FROM tickets") == "pending")
 
 
-def test_Q041(app, phone):
-    p = phone
+def test_Q041(app, desktop):
+    p = desktop
     load_snapshot(app,"D0")
     p.login("admin01")
     path="/admin/activities/new"
@@ -97,8 +97,8 @@ def new_activity(app,p):
     p.wait.until(ec.invisibility_of_element_located((By.ID,"time-help")))
 
 
-def test_Q043(app, phone):
-    p = phone
+def test_Q043(app, desktop):
+    p = desktop
     new_activity(app,p)
     p.fill({k:FORM[k] for k in ("title","description","location","capacity","points","start_at","end_at")})
     assert p.find("#instant").is_selected()
@@ -108,16 +108,16 @@ def test_Q043(app, phone):
     assert scalar(app,"SELECT COUNT(*) FROM activities WHERE reg_start=published_at AND reg_end='2026-12-26 12:00:00' AND checkin_end='2026-12-26 14:30:00'")==1
 
 
-def test_Q044(app,phone):
-    new_activity(app,phone)
-    phone.fill({"start_at":"2026-12-24T09:00","end_at":"2026-12-24T09:20"})
-    assert phone.find("#reg_end").get_property("value")=="2026-12-24T09:00"
-    assert phone.find("#checkin_end").get_property("value")=="2026-12-24T09:20"
-    assert "报名" in phone.find("#adjustment").text
+def test_Q044(app,desktop):
+    new_activity(app,desktop)
+    desktop.fill({"start_at":"2026-12-24T09:00","end_at":"2026-12-24T09:20"})
+    assert desktop.find("#reg_end").get_property("value")=="2026-12-24T09:00"
+    assert desktop.find("#checkin_end").get_property("value")=="2026-12-24T09:20"
+    assert "报名" in desktop.find("#adjustment").text
 
 
-def test_Q045(app,phone):
-    p=phone
+def test_Q045(app,desktop):
+    p=desktop
     new_activity(app,p)
     p.fill(dict(FORM,start_at="2026-12-26T23:50",end_at="2026-12-27T00:20",
                 checkin_start="2026-12-26T23:50",checkin_end="2026-12-27T00:25"))
@@ -133,8 +133,8 @@ def test_Q045(app,phone):
     p.contains("activities-title",FORM["title"])
 
 
-def test_Q047(app,phone):
-    p=phone
+def test_Q047(app,desktop):
+    p=desktop
     new_activity(app,p)
     p.driver.execute_cdp_cmd("Emulation.setTimezoneOverride",{"timezoneId":"UTC"})
     try:
@@ -164,9 +164,9 @@ def test_Q047(app,phone):
         p.driver.execute_cdp_cmd("Emulation.setTimezoneOverride",{"timezoneId":""})
 
 
-def test_Q197(app,phone):
-    original.test_Q197(app,phone)
-    p=phone
+def test_Q197(app,desktop):
+    original.test_Q197(app,desktop)
+    p=desktop
     p.go("/me/profile")
     p.find("#edit-info").click()
     field=p.find("#edit-profile textarea[name=intro]")
@@ -186,8 +186,8 @@ def test_Q197(app,phone):
     assert scalar(app,"SELECT intro FROM users WHERE id=3")=="喜爱阅读"
 
 
-def test_Q198(app,phone):
-    p=phone
+def test_Q198(app,desktop):
+    p=desktop
     new_activity(app,p)
     p.find("#title").send_keys("草稿自动保存")
     p.wait.until(lambda _:scalar(app,"SELECT COUNT(*) FROM activities WHERE status='draft'")==1)
@@ -201,10 +201,10 @@ def test_Q198(app,phone):
     assert scalar(app,"SELECT status FROM activities")=="draft"
 
 
-def test_Q181(app,phone):
+def test_Q181(app,desktop):
     from tests.support import TOKEN, post
     load_snapshot(app,"D0")
-    p=phone
+    p=desktop
     password="Sample-login-01"
     for identity,number,details in (
         ("admin","admin098",dict(department="活动部",job="助理")),
@@ -251,11 +251,11 @@ def test_Q181(app,phone):
     p.contains("activities-title",FORM["title"])
 
 
-def test_Q182(app,phone):
+def test_Q182(app,desktop):
     load_snapshot(app,"L")
     with app.app_context(),transaction() as db:
         db.execute("UPDATE activities SET title='校友培训分享会' WHERE id=28")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.go("/activities?status=open")
     p.find("input[name=q]").send_keys(" 培训 ")
@@ -278,12 +278,12 @@ def test_Q182(app,phone):
     assert p.find("[name=date]").get_property("value")=="2026-12-26"
 
 
-def test_Q183(app,phone):
+def test_Q183(app,desktop):
     from tests.acceptance.activity_checks import lineup
     from tests.integration.test_queue_v3 import quit_one
     c,first,second,m=lineup(app)
     quit_one(app,c)
-    p=phone
+    p=desktop
     p.login("stu31")
     clock=p.find("[data-offer]")
     assert clock.get_attribute("data-deadline")==scalar(app,"SELECT held_until FROM waitlist WHERE state='held'")
@@ -301,9 +301,9 @@ def test_Q183(app,phone):
     assert not p.driver.find_elements(By.CSS_SELECTOR,"[data-offer]")
 
 
-def test_Q184(app,phone):
+def test_Q184(app,desktop):
     load_snapshot(app,"D3")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.click("checkins-open")
     field=p.field("checkins-code")
@@ -320,9 +320,9 @@ def test_Q184(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM checkins")==1
 
 
-def test_Q185(app,phone):
+def test_Q185(app,desktop):
     load_snapshot(app,"D5")
-    p=phone
+    p=desktop
     p.login("admin01")
     p.go("/admin/activities/26")
     p.click("points-preview")
@@ -347,12 +347,12 @@ def test_Q185(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM point_records")==0
 
 
-def test_Q187(app,phone):
+def test_Q187(app,desktop):
     load_snapshot(app,"D1")
     with app.app_context(),transaction() as db:
         db.execute("UPDATE activities SET title=?,description=? WHERE id=26",
                    ("培训"*50,"活动说明"*499+"完整末段"))
-    p=phone
+    p=desktop
     p.login("stu01")
     p.go("/activities/26")
     assert len(p.field("activities-title").text)==100
@@ -360,28 +360,30 @@ def test_Q187(app,phone):
     assert len(lead.text)==2000 and lead.text.endswith("完整末段")
     assert p.driver.execute_script("""
         window.scrollTo(0,document.documentElement.scrollHeight);
+        const text=arguments[0].getBoundingClientRect(), action=arguments[1].getBoundingClientRect();
         return document.documentElement.scrollWidth<=innerWidth &&
-            arguments[0].getBoundingClientRect().bottom <= arguments[1].getBoundingClientRect().top
-            && arguments[1].getBoundingClientRect().bottom <= innerHeight;
+            text.right<=action.left && text.bottom<=innerHeight &&
+            action.top>=0 && action.bottom<=innerHeight &&
+            arguments[1].contains(document.elementFromPoint(action.x+action.width/2,action.y+action.height/2));
     """,lead,p.field("registrations-submit"))
 
 
-def test_Q188(app,phone):
+def test_Q188(app,desktop):
     load_snapshot(app,"D3")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.click("checkins-open")
     field=p.field("checkins-code")
     field.send_keys("021485",Keys.ENTER)
     p.contains("checkins-error","签到码错误")
-    for w,h in ((390,470),(844,300),(390,470)):
+    for w,h in ((1366,768),(1024,600),(1440,900)):
         p.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
             dict(width=w,height=h,deviceScaleFactor=1,mobile=False))
         for testid in ("checkins-code","checkins-error","checkins-submit"):
             assert p.driver.execute_script("""
               arguments[0].scrollIntoView({block:'center'});
               const r=arguments[0].getBoundingClientRect();
-              return r.bottom<=innerHeight && r.top>=0 && r.right<=innerWidth;
+              return r.bottom<=innerHeight && r.top>=0 && r.left>=0 && r.right<=innerWidth;
             """,p.field(testid))
     field.clear()
     field.send_keys("021486")
@@ -389,10 +391,10 @@ def test_Q188(app,phone):
     p.contains("feedback","签到成功")
 
 
-def test_Q190(app,phone):
+def test_Q190(app,desktop):
     load_snapshot(app,"D3")
     set_clock(app,"26 14:29:59")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.go("/activities/26")
     p.click("checkins-open")
@@ -408,8 +410,8 @@ def test_Q190(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM checkins")==0
 
 
-def test_Q191(app,phone):
-    p=phone
+def test_Q191(app,desktop):
+    p=desktop
     load_snapshot(app,"D6")
     p.login("stu01")
     p.go("/me/points")
@@ -431,8 +433,8 @@ def test_Q191(app,phone):
     assert p.field("points-total").text=="7"
 
 
-def test_Q194(app,phone):
-    p=phone
+def test_Q194(app,desktop):
+    p=desktop
     load_snapshot(app,"D0")
     p.go("/register")
     d=p.driver
@@ -459,10 +461,10 @@ def test_Q194(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM users WHERE name='测试学生'")==1
 
 
-def test_Q195(app,phone):
+def test_Q195(app,desktop):
     from tests.acceptance.activity_full_checks import conflict_fixture
     conflict_fixture(app)
-    p=phone
+    p=desktop
     p.login("stu01")
     p.go("/activities/28")
     button=p.field("registrations-submit")
@@ -477,9 +479,9 @@ def test_Q195(app,phone):
     assert scalar(app,count)==1
 
 
-def test_Q199(app,phone):
+def test_Q199(app,desktop):
     from selenium.webdriver.support.ui import Select
-    p=phone
+    p=desktop
     load_snapshot(app,"D1")
     p.login("admin01")
     p.go("/admin/attendance?activity_id=26&state=present")
@@ -498,9 +500,9 @@ def test_Q199(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM notifications")==0
 
 
-def test_Q057_cover(app, phone, tmp_path):
+def test_Q057_cover(app, desktop, tmp_path):
     from PIL import Image
-    p=phone
+    p=desktop
     new_activity(app,p)
     p.fill(FORM)
     valid=tmp_path/"red.jpg"

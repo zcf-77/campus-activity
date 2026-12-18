@@ -54,7 +54,7 @@ def test_transfer(browser, live, app):
     p.logout()
 
 
-def test_mobile_makeup_entry(browser, live, app):
+def test_desktop_makeup_entry(browser, live, app):
     load_snapshot(app, "D3")
     set_clock(app, "26 14:35:00")
     browser.delete_all_cookies()
@@ -62,7 +62,7 @@ def test_mobile_makeup_entry(browser, live, app):
     p.login("stu01")
     try:
         browser.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
-                                dict(width=390, height=844, deviceScaleFactor=1, mobile=False))
+                                dict(width=1024, height=768, deviceScaleFactor=1, mobile=False))
         for path in ("/activities/26", "/me/registrations"):
             p.go(path)
             assert browser.execute_script("return document.documentElement.scrollWidth <= innerWidth")

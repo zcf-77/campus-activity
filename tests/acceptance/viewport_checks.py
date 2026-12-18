@@ -10,13 +10,13 @@ from tests.support import FORM, scalar
 
 
 @pytest.fixture
-def phone(app,browser):
+def desktop(app,browser):
     server = make_server("127.0.0.1", 0, app, threaded=True)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
     browser.delete_all_cookies()
     browser.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
-        dict(width=390,height=844,deviceScaleFactor=1,mobile=False))
+        dict(width=1366,height=768,deviceScaleFactor=1,mobile=False))
     try:
         yield Page(browser,f"http://127.0.0.1:{server.server_port}")
     finally:
@@ -25,9 +25,9 @@ def phone(app,browser):
         server.server_close()
 
 
-def test_Q192(app,phone):
+def test_Q192(app,desktop):
     load_snapshot(app,"D0")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.find(".agenda a[href='/activities']").click()
     p.find("input[name=q]").send_keys("不存在",Keys.ENTER)
@@ -40,10 +40,10 @@ def test_Q192(app,phone):
     assert p.driver.current_url.endswith("/activities")
 
 
-def test_Q196(app,phone):
+def test_Q196(app,desktop):
     load_snapshot(app,"D3")
     set_clock(app,"26 14:30:00")
-    p=phone
+    p=desktop
     p.login("stu28")
     p.go("/me/registrations")
     trigger=p.find("[data-ticket=makeup]")
@@ -59,9 +59,9 @@ def test_Q196(app,phone):
     assert "请核实到场记录" in p.find("main").text
 
 
-def test_Q189(app,phone):
+def test_Q189(app,desktop):
     load_snapshot(app,"D0")
-    p=phone
+    p=desktop
     p.login("admin01")
     p.go("/admin/activities/new")
     p.click("activities-help")
@@ -76,9 +76,9 @@ def test_Q189(app,phone):
     assert scalar(app,"SELECT COUNT(*) FROM activities WHERE status='published'")==0
 
 
-def test_Q189_list(app,phone):
+def test_Q189_list(app,desktop):
     load_snapshot(app,"D5")
-    p=phone
+    p=desktop
     p.login("admin01")
     p.go("/admin/activities/26")
     p.click("points-preview")
@@ -89,9 +89,9 @@ def test_Q189_list(app,phone):
     assert scalar(app,"SELECT count(*) FROM point_records")==0
 
 
-def test_Q197(app,phone):
+def test_Q197(app,desktop):
     load_snapshot(app,"D0")
-    p=phone
+    p=desktop
     p.login("stu01")
     p.go("/me/profile")
     p.find("[data-open=contact]").click()
@@ -114,9 +114,9 @@ def test_Q197(app,phone):
     assert scalar(app,"SELECT email FROM users WHERE id=3")=="offline@example.org"
 
 
-def test_Q193(app,phone):
+def test_Q193(app,desktop):
     load_snapshot(app,"D1")
-    p=phone
+    p=desktop
     p.login("stu01")
     d=p.driver
     d.execute_script('''

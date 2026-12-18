@@ -17,12 +17,12 @@
       error.textContent = "";
       form.querySelector("h3").textContent = button.textContent.trim() + " · " + source.title;
       form.querySelector("p").textContent = "申请截止 " + source.deadline;
-      key = crypto.randomUUID();
+      key = newRequestKey();
       modal.showModal();
       form.elements.reason.focus();
     };
   }
-  form.oninput = () => { key = crypto.randomUUID(); error.textContent = ""; };
+  form.oninput = () => { key = newRequestKey(); error.textContent = ""; };
   form.elements.evidence.onchange = event => {
     clear();
     const file = event.target.files[0];

@@ -75,7 +75,8 @@ def test_q144(app):
 def test_q145(app):
     owner=client(app,"D0","M1")
     html=page(owner,STATS+"?from_date=2026-01-01&to_date=2026-01-02")
-    assert "当前范围暂无活动" in html and 'href="/admin/statistics">重置' in html
+    assert "所选范围没有匹配的活动" in html and 'href="/admin/statistics">重置' in html
+    assert 'href="/admin/statistics">清除筛选' in html
     assert "当前范围暂无活动" in page(owner,STATS)
     with app.app_context():
         add_activity(get_db())
