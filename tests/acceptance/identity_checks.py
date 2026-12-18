@@ -1,6 +1,6 @@
 from selenium.webdriver.support.ui import Select
 from tests.conftest import app,load_snapshot,set_clock
-from tests.e2e.conftest import browser
+from tests.e2e.conftest import browser, reset_login
 from tests.acceptance.account_checks import add_grant
 from tests.support import client, payload, post, scalar
 from app.db import get_db
@@ -18,9 +18,7 @@ def live(app,browser):
     thread.start()
     origin=f"http://127.0.0.1:{server.server_port}"
     try:
-        browser.get(origin+"/login")
-        browser.delete_all_cookies()
-        browser.execute_script("sessionStorage.clear();localStorage.clear()")
+        reset_login(browser, origin)
         yield origin
     finally:
         server.shutdown()

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 from selenium import webdriver
+from selenium.common.exceptions import WebDriverException
+from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.edge.service import Service
 from werkzeug.serving import make_server
 
@@ -53,13 +55,33 @@ def browser():
         driver.quit()
 
 
+def reset_login(browser, origin):
+    # 端口不同的本机测试服务仍共享 Cookie，先清除旧会话再访问登录页。
+    browser.execute_cdp_cmd("Network.clearBrowserCookies", {})
+    try:
+        browser.get(origin + "/login")
+        WebDriverWait(browser, 6, poll_frequency=.1).until(lambda driver: driver.execute_script("""
+            if (location.origin !== arguments[0] || location.pathname !== "/login" ||
+                document.readyState !== "complete" || !document.querySelector("[name=account]")) {
+              return false;
+            }
+            sessionStorage.clear();
+            localStorage.clear();
+            return true;
+        """, origin))
+    except WebDriverException as exc:
+        exc.add_note(f"登录页准备失败，预期 {origin}/login，当前 {browser.current_url}")
+        evidence = Path(os.environ.get("CAMPUS_EVIDENCE", "evidence"))
+        evidence.mkdir(parents=True, exist_ok=True)
+        browser.save_screenshot(str(evidence / datetime.now().strftime("login-%Y%m%d-%H%M%S-%f.png")))
+        raise
+
+
 @pytest.fixture
 def scene(app, browser, live, request):
     case = request.node.callspec.params["case"]
     load_snapshot(app, case["precondition"])
-    browser.get(live)
-    browser.delete_all_cookies()
-    browser.execute_script("sessionStorage.clear()")
+    reset_login(browser, live)
     yield browser, live
     if getattr(request.node, "failed", False):
         evidence = Path(os.environ.get("CAMPUS_EVIDENCE", "evidence")) / datetime.now().strftime("%Y%m%d-%H%M%S")
