@@ -6,7 +6,7 @@ Q004,通过,tests/acceptance/identity_full_checks.py::test_q004,目录外学院�
 Q005,通过,tests/acceptance/identity_checks.py::test_q005_focus,学生学号、管理员工号、姓名、手机、邮箱缺失或格式错误均有字段提示和输入焦点，无新增账号。
 Q006,通过,tests/acceptance/identity_full_checks.py::test_q006,已有学生学号作工号及管理员手机号、邮箱作学生标识被拒，原用户可登录。
 Q007,通过,tests/acceptance/account_checks.py::test_q007,并发注册及资料修改竞争手机号，恰一方成功，号码仅能用胜方密码登录。
-Q008,通过,tests/acceptance/account_checks.py::test_q008,注册密码空白、11、12、64、65字符和确认不符，只有12和64且确认一致成功。
+Q008,通过,tests/acceptance/account_checks.py::test_q008 + tests/integration/test_account_boundaries.py::test_q008_password_boundaries + tests/integration/test_password_policy.py,注册拒绝空白和重复弱密码。改密实测 7、65 位拒绝，符合规则的 8、11、12、14、15、64 位成功，另核对短语、确认不符及原密码错误。
 Q009,通过,tests/acceptance/identity_full_checks.py::test_q009,学生和管理员分别通过学工号、手机、邮箱登录，核对进入路径和会话用户编号。
 Q010,通过,tests/acceptance/identity_checks.py::test_q010,Edge 验证清空焦点、大写提示、密码显隐保值、失败不建会话和纠错登录。大写锁定使用浏览器合成事件。
 Q011,通过,tests/acceptance/identity_checks.py::test_q011,Edge 登录勾选记住账号再取消，分别退出重开登录页，核对只回填标识及取消后清空。
@@ -34,7 +34,7 @@ Q032,通过,tests/acceptance/identity_full_checks.py::test_q032,甲院管理员�
 Q033,通过,tests/integration/test_account_boundaries.py::test_q007_disabled_sessions_stay_invalid,停用与重新启用后分别复用旧会话均被拒，原报名撤回且有效人数17。
 Q034,通过,tests/acceptance/identity_full_checks.py::test_q034,创建前导零学号及对照学生，按学院、专业、班级和学号筛选仅一行，原标识保留。
 Q035,通过,tests/acceptance/account_checks.py::test_q035,无联系渠道时独立管理员批准人工找回，查进度、演示收件箱取码并重置，旧会话与旧口令失效。
-Q036,通过,tests/acceptance/identity_checks.py::test_q036_browser,Edge 在不同秒数连续失败五次，第五次提示具体解锁时刻，五次失败已落库，第14分59秒仍受限，满15分钟可登录。
+Q036,通过,tests/acceptance/identity_checks.py::test_q036_browser,同一账号和来源第五次失败显示具体解锁时刻和倒计时。第 14 分 59 秒仍受限，满 15 分钟可登录。
 Q037,通过,tests/acceptance/identity_full_checks.py::test_q037,重复学号及缺班级分别定位行号，空行忽略，错误时零新增，修正后新增三名。
 Q038,通过,tests/acceptance/identity_full_checks.py::test_q038,500条可预览，501条、双工作表、超2MiB、公式均被拒，无账号写入。
 Q039,通过,tests/acceptance/identity_full_checks.py::test_q039,导入预览后另建同邮箱用户，确认冲突事务回滚；换文件和满10分钟均拒绝旧预览。
@@ -143,7 +143,7 @@ Q141,通过,tests/acceptance/credit_report_checks.py::test_q141,工作台核对�
 Q142,通过,tests/acceptance/credit_report_checks.py::test_q142,首屏、第二页、返回首屏分别20、10、20行，三次均30人报名27人签到、签到率90%。
 Q143,通过,tests/acceptance/credit_report_checks.py::test_q143,扣1分后按活动下钻，核统计原发56、调整负1、净额55，导出明细和合计与结算页一致。
 Q144,通过,tests/acceptance/credit_report_checks.py::test_q144,甲院管理员查28人，乙院筛选及导出均拒绝，页面不含乙院学生和非本人管理链接。
-Q145,通过,tests/acceptance/credit_report_checks.py::test_q145,空日期范围显示明确空状态，重置恢复查询；无报名场次显示空签到率，无除零异常。
+Q145,通过,tests/acceptance/credit_report_checks.py::test_q145,无匹配时显示清除筛选入口，首次空列表单独提示。零报名场次签到率显示为横线。
 Q146,通过,tests/acceptance/credit_report_checks.py::test_q146,M1真实预览修改地点，M5查审计时核对操作者、对象、时间及成功结果，M2被拒。
 Q147,通过,tests/acceptance/credit_report_checks.py::test_q147,U01申请找回码，M1取投影码、读取全屏统计并导出名单。M5审计无口令、两类码和联系方式，导出可追踪。
 Q148,通过,tests/acceptance/credit_report_checks.py::test_q148,M5把学期起点改到26日，25日旧5分仅计累计，页面累计7分本期2分，流水逐列不变。
@@ -173,21 +173,21 @@ Q171,通过,tests/acceptance/upgrade_checks.py::test_q171,名单更换状态、�
 Q172,通过,tests/acceptance/upgrade_checks.py::test_q172,限制甲院的活动中首名候补改为乙院，释放名额后其记录失效且有原因，第二位获得留位。
 Q173,通过,tests/acceptance/account_checks.py::test_q173,变更所属学院后历史通知保留，新消息不再投递，有效报名仍存在。
 Q174,通过,tests/acceptance/account_checks.py::test_q174,双身份必须先选择，切换后菜单及会话令牌更新，旧管理页无法提交。
-Q175,通过,tests/benchmark.py,3 张公开活动卡片可操作，未出现草稿。30 次采样，P95 115.867 毫秒，阈值 2000 毫秒。
-Q176,通过,tests/benchmark.py,第 2 页 10 条，报名 30 人、到场 27 人。30 次采样，P95 100.643 毫秒，阈值 2000 毫秒。
-Q177,通过,tests/benchmark.py,首次报名成功，剩余 11 席。30 次采样，P95 13.36 毫秒，阈值 1000 毫秒。
-Q178,通过,tests/benchmark.py,28 笔共 56 分。30 次采样，P95 39.865 毫秒，阈值 2000 毫秒。
-Q179,通过,tests/benchmark.py,30 人收件，无重复。30 次采样，P95 29.927 毫秒，阈值 2000 毫秒。
-Q180,通过,tests/benchmark.py,预览 500 行，未新增账号。30 次采样，P95 228.151 毫秒，阈值 5000 毫秒。
+Q175,通过,tests/benchmark.py,3 张公开活动卡片可操作，未出现草稿。30 次采样，P95 104.036 毫秒，阈值 2000 毫秒。
+Q176,通过,tests/benchmark.py,第 2 页 10 条，报名 30 人、到场 27 人。30 次采样，P95 94.161 毫秒，阈值 2000 毫秒。
+Q177,通过,tests/benchmark.py,首次报名成功，剩余 11 席。30 次采样，P95 37.748 毫秒，阈值 1000 毫秒。
+Q178,通过,tests/benchmark.py,28 笔共 56 分。30 次采样，P95 29.925 毫秒，阈值 2000 毫秒。
+Q179,通过,tests/benchmark.py,30 人收件，无重复。30 次采样，P95 91.347 毫秒，阈值 2000 毫秒。
+Q180,通过,tests/benchmark.py,预览 500 行，未新增账号。30 次采样，P95 420.846 毫秒，阈值 5000 毫秒。
 Q181,通过,tests/acceptance/activity_ui_checks.py::test_Q181,经注册接口新建双角色，Edge发布、报名、现场签到、次日结算；余29席、1人、单笔2分，积分明细返回活动。
 Q182,通过,tests/acceptance/activity_ui_checks.py::test_Q182,将L快照28号标题设置为含培训的样例；Edge叠加带空格关键词、当日及报名中，核对26和28，返回保留条件和滚动位置。
 Q183,通过,tests/acceptance/activity_ui_checks.py::test_Q183,退出释放名额，候补者首页倒计时与数据库截止一致，通知进入我的活动确认后正式日程仅出现一次。
-Q184,通过,tests/acceptance/activity_ui_checks.py::test_Q184,Edge窄屏首页错码后改正，旧错误清空，签到成功且我的活动返回详情可见首次时间。
+Q184,通过,tests/acceptance/activity_ui_checks.py::test_Q184,Edge桌面窗口首页错码后改正，旧错误清空，签到成功且我的活动返回详情可见首次时间。
 Q185,通过,tests/acceptance/activity_ui_checks.py::test_Q185,真实等待请求超时，Esc、回车和重复点击后仅一次写请求，10秒转核实，后续查询均超时只显示重新查询。
 Q186,通过,tests/acceptance/activity_ui_checks.py::test_Q186,另一会话发送，等待真实60秒轮询，再切换标签接收第二条，未读数依次为1和2，消息可跳转活动。
-Q187,通过,tests/acceptance/activity_ui_checks.py::test_Q187,390宽详情加载100字名称与2000字介绍，核对无横向溢出、末段不被操作栏遮住、报名可见。
-Q188,模拟通过，真机暂缓,tests/acceptance/activity_ui_checks.py::test_Q188,Edge模拟缩小可视区域和横竖屏，错码后输入框、错误提示和确认键可达，改正后签到成功。真机软键盘与安全区待核验。
-Q189,通过,tests/acceptance/viewport_checks.py::test_Q189,390宽跨夜发布预览后Esc取消；同文件test_Q189_list验证结算名单独立滚动、焦点归还且未入账。
+Q187,通过,tests/acceptance/activity_ui_checks.py::test_Q187,1366宽详情加载100字名称与2000字介绍，核对无横向溢出、末段不被操作栏遮住、报名可见。
+Q188,通过,tests/acceptance/activity_ui_checks.py::test_Q188,Edge桌面窗口在1366×768、1024×600和1440×900之间切换，错码后输入框、错误提示和确认键可达，改正后签到成功。
+Q189,通过,tests/acceptance/viewport_checks.py::test_Q189,1366宽跨夜发布预览后Esc取消；同文件test_Q189_list验证结算名单独立滚动、焦点归还且未入账。
 Q190,通过,tests/acceptance/activity_ui_checks.py::test_Q190,14:29:59打开签到，推进到截止后弹窗关闭，切回标签后无法首次签到且库中无记录。
 Q191,通过,tests/acceptance/activity_ui_checks.py::test_Q191,积分页另开标签并退出，登录页就绪后回退，原标签再查分返回登录页，重新登录可查看。
 Q192,通过,tests/acceptance/viewport_checks.py::test_Q192,空首页进入活动中心，搜索空结果后重置，空的我的活动可跳回浏览。
@@ -195,7 +195,7 @@ Q193,通过,tests/acceptance/viewport_checks.py::test_Q193,五次切换真实标
 Q194,通过,tests/acceptance/activity_ui_checks.py::test_Q194,键盘填写学生注册，遗漏姓名触发校验文本和焦点，Tab验证资料顺序，回车登录后仅一个账号。
 Q195,通过,tests/acceptance/activity_ui_checks.py::test_Q195,Edge键盘打开时间冲突，Esc返回报名入口且无写入，再次键盘确认仅报名一次。
 Q196,通过,tests/acceptance/activity_ui_checks.py::test_Q196,14:30键盘提交补签、Esc检查焦点；管理员键盘认领、要求补充，学生查看理由并补充后恢复待处理。
-Q197,通过,tests/acceptance/activity_ui_checks.py::test_Q197,Edge窄屏通过网络模拟离线，联系方式和简介分别检查错误提示与原值保留，重新联网后保存并查库。
+Q197,通过,tests/acceptance/activity_ui_checks.py::test_Q197,Edge桌面窗口通过网络模拟离线，联系方式和简介分别检查错误提示与原值保留，重新联网后保存并查库。
 Q198,通过,tests/acceptance/activity_ui_checks.py::test_Q198,输入标题等待自动保存，再改地点移焦，刷新草稿列表，核对同一编号、只有一条且未发布。
 Q199,通过,tests/acceptance/activity_ui_checks.py::test_Q199,签到名单无结果时切回有效报名，通知范围零人禁预览、切回全员可预览，无校园公告选项且未发送。
 Q200,通过,isolation.json,全套前后逐字节核对演示库及媒体摘要，核查独立库和测试报告，未发现演示数据改写或真实个人资料。

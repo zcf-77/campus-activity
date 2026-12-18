@@ -1,4 +1,4 @@
-# V3.0 页面、接口与数据约束
+# V3.1 页面、接口与数据约束
 
 ## 请求规则
 
@@ -37,7 +37,7 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 
 学生管理按 student_manage 或学院范围授权。/api/admin/students 支持 POST 建档，下级 /{id} 支持 GET、PATCH。POST /{id}/status-preview、/{id}/status、/{id}/reset-password 分别核对影响、切换状态和重置密码。GET /template 下载模板，POST /import-preview、/import 两步导入同一份工作簿。
 
-## V3.0 业务衔接
+## V3.1 业务衔接
 
 - 通知管理支持活动、学院与全校范围。/api/admin/notices 下的 /audience 计算受众，/drafts 存稿，/{id}/remind 与 /{id}/withdraw 处理提醒和撤回。定时发送重新核对收件人和授权，范围改变转待复核。
 - /me/tickets 汇总个人申请，/admin/reviews 处理有权办理的工单。待审、待补充的补签单都会阻止结算。活动结束满 24 小时后才能结算。积分申诉窗口为相应到账或结算后的 7 天，差额另记流水。
@@ -55,3 +55,11 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 - 同一来源与规范化账号在 15 分钟内连续登录失败 5 次，第五次返回 AUTH02，限流期间返回 AUTH08。提示给出第五次失败后满 15 分钟的北京时间，业务错误字段为 errors.retry_at。受限重试不延长锁定，到点即可重新登录。
 - 学院、专业、年级、班级按所属关系联动。组织资料不授予管理权限。只有新建演示库会初始化演示授权，旧库升级保留原权限。
 - 通知范围变化后重新计算人数。发送时重核名单，即使人数相同也要复核成员变化。补签和申诉允许授权上级主动认领，原经办人不能沿用旧页审批。系统设置权限本身不赋予认领权。
+
+## 查询范围和访问入口
+
+- POST /api/auth/register/check 分步预检，POST /api/auth/register 在落库时复核唯一性。密码 8～64 位，8～14 位满足四类中三类，长短语也要经过常见弱密码与个人标识检查。修改登录标识或密码后，相关旧凭据失效。
+- 管理员所属单位用 unit_type 区分 college 与 department，名称存于 department。报名组织存入 registration_snapshots，存量信息注明 migration 或 first_profile。后续资料变化不覆盖已知归属。
+- GET /me/points 默认显示全部，status 取 all、credited、pending、adjustment 或 uncredited，q 按活动名查询。period 支持 term、1m 和 3m，自定义日期可留空。待到账不计入实际余额。
+- GET /admin/messages 查看管理员收件，/admin/notices 管理发件。GET /admin/reviews?tab=mine 与工作台共用待办口径。GET /admin/settlements?status=pending 的 gate 可选 ready、blocked、waiting。已结算的导出按所选批次归集后续调整。
+- 演示和自动化测试分别监听 127.0.0.1 的 5000 和 5001 端口。配置校验拒绝非回环地址。
