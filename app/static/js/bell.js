@@ -51,10 +51,13 @@
   }
 
   function render(messages) {
+    const focused = dialog.open && items.contains(document.activeElement) ? document.activeElement : null;
+    const index = Array.from(items.children).indexOf(focused);
     items.replaceChildren();
     if (!messages.length) items.textContent = "暂无消息";
     for (const message of messages) {
       const entry = document.createElement("button");
+      entry.dataset.id = message.id;
       entry.textContent = message.title;
       entry.disabled = !!message.withdrawn_at;
       entry.classList.toggle("unread", !message.read_at);
@@ -63,6 +66,13 @@
       entry.append(meta);
       entry.addEventListener("click", () => showMessage(message.id, entry));
       items.append(entry);
+    }
+    if (focused) {
+      const entries = Array.from(items.children);
+      const next = entries.find(el => !el.disabled && el.dataset.id === focused.dataset.id)
+        || entries.slice(index).find(el => !el.disabled)
+        || entries.slice(0, index).reverse().find(el => !el.disabled) || dialog.querySelector(".close");
+      next.focus();
     }
   }
 
@@ -81,7 +91,11 @@
       render(data.items);
     } catch (error) {
       if (error.code === "AUTH01") stopped = true;
-      else items.textContent = "无法更新最近消息，请刷新重试。";
+      else {
+        const restore = dialog.open && items.contains(document.activeElement);
+        items.textContent = "无法更新最近消息，请刷新重试。";
+        if (restore) dialog.querySelector(".close").focus();
+      }
     } finally {
       pending = false;
       retry.disabled = false;
