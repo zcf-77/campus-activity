@@ -39,6 +39,15 @@ def _result(db, activity: dict, replayed: bool) -> dict:
     for member in members:
         member.pop("student_id")
     manual = sum(m["method"] == "manual" for m in members)
+    changes = []
+    if activity["status"] == "settled":
+        changes = [dict(r) for r in db.execute("""
+            SELECT p.ticket_id,p.amount,p.credited_at,u.name,coalesce(u.student_no,u.account) AS student_no
+            FROM credit_ledger p JOIN users u ON p.student_id=u.id
+            WHERE p.activity_id=? AND p.kind='adjustment' ORDER BY p.credited_at DESC,p.id DESC
+        """, (activity["id"],))]
+    original = sum(member["amount"] for member in members)
+    adjustment_total = sum(c["amount"] for c in changes)
     operator = db.execute("SELECT name FROM users WHERE id=?", (activity["settled_by"],)).fetchone()
     return {
         "activity_id": activity["id"],
@@ -52,7 +61,10 @@ def _result(db, activity: dict, replayed: bool) -> dict:
         "absent": activity["registered_count"] - len(members),
         "settled_by": operator[0] if operator else None,
         "points": activity["points"],
-        "total": sum(member["amount"] for member in members),
+        "total": original,
+        "adjustments": changes,
+        "adjustment_total": adjustment_total,
+        "net_total": original + adjustment_total,
         "settled_at": activity["settled_at"],
         "members": members,
         "replayed": replayed,

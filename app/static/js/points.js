@@ -34,13 +34,36 @@
       item.append(person, amount);
       list.append(item);
     }
+    if (data.adjustments.length) {
+      const summary = document.getElementById("batch-summary");
+      const amount = data.adjustment_total;
+      const line = document.createElement("p");
+      line.textContent = "原发 " + data.total + " 分　调整 " + (amount>0?"+":"") + amount + " 分　净额 " + data.net_total + " 分";
+      summary.append(line);
+      for (const item of data.adjustments) {
+        const row = document.createElement("li");
+        row.className = "list";
+        const who = document.createElement("div");
+        who.className = "grow";
+        who.textContent = item.name + "　" + item.student_no;
+        const link = document.createElement("a");
+        link.href = "/admin/reviews?id=" + item.ticket_id;
+        link.textContent = "申诉 #" + item.ticket_id + " · " + item.credited_at;
+        link.style.display = "block";
+        who.append(link);
+        const delta = document.createElement("b");
+        delta.textContent = (item.amount > 0 ? "+" : "") + item.amount + " 分";
+        row.append(who,delta);
+        list.append(row);
+      }
+    }
     const details = dialog.querySelector("details");
-    details.hidden = !data.count;
+    details.hidden = !data.count && !data.adjustments.length;
     details.open = false;
     dialog.querySelector("[data-empty]").hidden = !!data.count || paid;
     confirm.hidden = paid;
     confirm.textContent = data.count ? "确认结算" : "完成零人结算";
-    download.hidden = !paid || !data.count;
+    download.hidden = !paid || details.hidden;
     dialog.querySelector(".actions [data-close]").textContent = paid ? "关闭" : "取消";
   }
 

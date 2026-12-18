@@ -58,12 +58,12 @@ def rows(db, aid, data):
     result = db.execute("""SELECT a.title,COALESCE(u.student_no,u.account),u.name,u.class_name,
                                   p.amount,p.credited_at,
                                   CASE p.kind WHEN 'adjustment' THEN '申诉调整' ELSE '结算发放' END,
-                                  p.ticket_id
+                                  p.ticket_id, a.settled_at, a.id
         FROM credit_ledger p JOIN users u ON p.student_id=u.id
         JOIN activities a ON a.id=p.activity_id WHERE a.owner_id=? AND a.status='settled'
-        AND (? IS NULL OR a.id=?) AND substr(p.credited_at,1,10) BETWEEN ? AND ?
-        ORDER BY p.credited_at DESC,p.id DESC""", (uid, aid, aid, start, end))
-    return ["活动", "学号", "姓名", "班级", "积分", "到账时间", "类型", "申请编号"], [list(r) for r in result]
+        AND (? IS NULL OR a.id=?) AND substr(a.settled_at,1,10) BETWEEN ? AND ?
+        ORDER BY a.settled_at DESC,a.id DESC,p.credited_at DESC,p.id DESC""", (uid, aid, aid, start, end))
+    return ["活动", "学号", "姓名", "班级", "积分", "到账时间", "类型", "申请编号", "结算时间", "活动编号"], [list(r) for r in result]
 
 
 @bp.post("/api/admin/activities/<int:id>/export-preview")
@@ -83,9 +83,15 @@ def export(id=None):
         state = ["export", id, data, records]
         if request.path.endswith("-preview"):
             target = id or data.get("activity_id") or None
-            return ok(dict(count=len(records), activity_id=target,
-                           activity_title=records[0][0] if target else "全部活动",
-                           preview_token=v2.preview(state)))
+            title = records[0][0] if target else "全部活动"
+            preview = dict(count=len(records), activity_id=target, activity_title=title,
+                           preview_token=v2.preview(state))
+            if data.get("type") != "roster":
+                original = sum(r[4] for r in records if r[6]=="结算发放")
+                changes = sum(r[4] for r in records if r[6]=="申诉调整")
+                preview.update(original=original, changes=changes, net=original+changes,
+                               activity_title=f"{title} · 结算净额 {original+changes} 分")
+            return ok(preview)
         v2.verify(token, state)
 
         def log():
@@ -103,6 +109,24 @@ def export(id=None):
             cell = sheet.cell(index, col, value)
             if isinstance(value, str):
                 cell.data_type = "s"
+    if data.get("type") != "roster":
+        summary = book.create_sheet("按场次核对")
+        summary.append(["活动编号","活动","结算时间","原发积分","调整积分","净积分"])
+        batches = {}
+        for record in records:
+            aid = record[9]
+            batch = batches.setdefault(aid, [aid, record[0], record[8], 0, 0, 0])
+            batch[3 if record[6]=="结算发放" else 4] += record[4]
+            batch[5] += record[4]
+        for batch in batches.values():
+            summary.append(batch)
+            summary.cell(summary.max_row,2).data_type = "s"
+        for col in ("B","C"):
+            summary.column_dimensions[col].width = 30
+        for col in ("A","F","I"):
+            sheet.column_dimensions[col].width = 26
+        summary.freeze_panes = "A2"
+    sheet.freeze_panes = "A2"
     stream = BytesIO()
     book.save(stream)
     stream.seek(0)

@@ -168,3 +168,48 @@ def test_approval_queue_from_blocked_event(app,p):
     assert "返回积分管理" in p.find("main").text
     p.find("[href*='tab=closed']").click()
     assert "已通过" in p.find(".ticket-badge").text
+
+
+def test_adjustment_follows_original_batch_date(app):
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from tests.conftest import set_clock
+    from tests.support import SETTLE
+    tid,manager,url,data = adjustment(app)
+    endpoint="/api/admin/settlements/export"
+    day=dict(from_date="2026-12-27",to_date="2026-12-27")
+    set_clock(app,"29 12:00:00")
+    preview=payload(post(manager,endpoint+"-preview",day))
+    assert preview["net"]==56
+    refreshed=payload(post(manager,url+"/adjustment-preview",dict(target=1,comment=data["comment"])))
+    payload(post(manager,url+"/decision",dict(data,preview_token=refreshed["preview_token"])))
+    payload(post(manager,endpoint,dict(day,preview_token=preview["preview_token"])),409,"REV02")
+    updated=payload(post(manager,endpoint+"-preview",day))
+    assert (updated["original"],updated["changes"],updated["net"])==(56,-1,55)
+    receipt=payload(manager.get(SETTLE))
+    assert receipt["net_total"]==55 and receipt["adjustments"][0]["ticket_id"]==tid
+    report=post(manager,endpoint,dict(day,preview_token=updated["preview_token"]))
+    assert report.status_code==200
+    book=load_workbook(BytesIO(report.data))
+    entries=list(book.active.values)[1:]
+    assert len(entries)==29 and sum(r[4] for r in entries)==55
+    assert entries[0][5].startswith("2026-12-29") and entries[0][8].startswith("2026-12-27")
+    assert list(book["按场次核对"].values)[1][3:]==(56,-1,55)
+    after=dict(from_date="2026-12-29",to_date="2026-12-29")
+    assert post(manager,endpoint+"-preview",after).json["code"]=="EXP01"
+    assert "净额 55 分" in page(manager,"/admin/settlements?status=settled&from_date=2026-12-27&to_date=2026-12-27")
+
+
+def test_receipt_browser(app,p):
+    tid,manager,url,data=adjustment(app)
+    payload(post(manager,url+"/decision",data))
+    p.login("admin01")
+    p.go("/admin/settlements?status=settled&activity_id=26")
+    p.click("points-receipt")
+    assert "净额 55 分" in p.find("#batch-summary").text
+    p.find("dialog[open] details summary").click()
+    link=p.find(f"dialog[open] a[href='/admin/reviews?id={tid}']")
+    assert "申诉" in link.text
+    p.find("#export-batch").click()
+    assert "结算净额 55 分" in p.find("dialog[open] p").text
+    p.find("dialog[open] [value=cancel]").click()

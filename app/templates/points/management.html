@@ -36,9 +36,10 @@
     {% if settled and items %}<button type="button" id="export-ledger">导出记录</button>{% endif %}
   </form>
   {% if items %}
+    {% if settled %}<p>按结算日期列出场次，净额和导出记录包含这些场次后续的积分调整。</p>{% endif %}
     <div class="tbl">
       <table>
-        <thead><tr><th>活动</th><th>{{ '结算时间' if settled else '结束时间' }}</th><th>报名</th><th>签到</th><th>每人积分</th><th>{{ '发放总额' if settled else '预计发放' }}</th><th>操作</th></tr></thead>
+        <thead><tr><th>活动</th><th>{{ '结算时间' if settled else '结束时间' }}</th><th>报名</th><th>签到</th><th>每人积分</th><th>{{ '原发与净额' if settled else '预计发放' }}</th><th>操作</th></tr></thead>
         <tbody>
           {% for a in items %}
           <tr>
@@ -52,7 +53,7 @@
             <td data-k="总额"><b>{{ a.total if settled else a.points * a.checked_count }} 分</b>
               {% if settled and a.changes %}
               <details><summary>净额 {{ a.net }} 分</summary>
-                {% for change in a.changes %}<p>{{ change.name }}　{{ change.amount }} 分<br>申诉 #{{ change.ticket_id }} {{ change.credited_at }}</p>{% endfor %}
+                {% for change in a.changes %}<p>{{ change.name }}　{{ change.amount }} 分<br><a href="/admin/reviews?id={{ change.ticket_id }}">申诉 #{{ change.ticket_id }}</a> {{ change.credited_at }}</p>{% endfor %}
               </details>
               {% endif %}
             </td>
