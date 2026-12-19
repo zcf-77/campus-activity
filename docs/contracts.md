@@ -63,3 +63,10 @@ JSON 响应包含 code、message、data、errors。成功码为 OK，错误定�
 - GET /me/points 默认显示全部，status 取 all、credited、pending、adjustment 或 uncredited，q 按活动名查询。period 支持 term、1m 和 3m，自定义日期可留空。待到账不计入实际余额。
 - GET /admin/messages 查看管理员收件，/admin/notices 管理发件。GET /admin/reviews?tab=mine 与工作台共用待办口径。GET /admin/settlements?status=pending 的 gate 可选 ready、blocked、waiting。已结算的导出按所选批次归集后续调整。
 - 演示和自动化测试分别监听 127.0.0.1 的 5000 和 5001 端口。配置校验拒绝非回环地址。
+
+## 桌面端跨模块约束
+
+- POST /api/admin/units/{id}/map 按来源名称、类型及祖先层级定位人员。学院映射同时更新学生的 college 与 unit_type 为 college 的管理员的 department。双身份匹配多列时 count 和 version 只增加一次。关联人员未迁移时直接改名或停用返回 REV01。
+- 撤权或授权过期后重新检查经办资格。失效的权限及恢复工单认领会释放，保留状态，记录 release 事件并递增版本。待办及超时通知只发送给当前可办理人。旧版本请求返回 REV01，刷新后按新版本认领。
+- 有普通空位时，报名预览绑定本人可用留位。确认成功在同一事务内关联报名与候补，计数只占一席。留位到期导致预览失效返回 REV02。仅余留位时仍需通过递补确认，普通报名返回 REG03。
+- 活动列表与详情按本人、本活动汇总净额。有调整时展示已调整和当前净额，详情使用最近调整时间。个人积分明细保留每笔原发与差额。

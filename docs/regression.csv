@@ -1,0 +1,17 @@
+﻿编号,功能,操作与前提,预期结果,执行状态,测试入口
+R01,最近消息,聚焦第二条，切换标签时新增消息，再撤回原消息,按消息编号恢复，撤回后聚焦可用项,通过,tests/e2e/test_bell_focus.py::test_bell_focus_after_tab_switch_and_withdrawal
+R02,登录准备,从其他文档返回，原会话含 Cookie 及两类浏览器存储,登录页就绪后存储清空，刷新不带入旧账号,通过,tests/e2e/test_browser_setup.py::test_reset_login_from_unrelated_document
+R03,学院停用,停用仍关联学院型管理员的学院,阻止停用，不影响同名部门,通过,tests/integration/test_unit_affiliation.py::test_linked_college_cannot_change_but_unrelated_department_can[change0]
+R04,学院改名,直接修改仍有人员关联的学院名称,阻止改名，人员归属不变,通过,tests/integration/test_unit_affiliation.py::test_linked_college_cannot_change_but_unrelated_department_can[change1]
+R05,学院映射,理学院并入综合学院，含学生及学院型管理员,双方迁入，影响 2 人，源学院停用,通过,tests/integration/test_unit_affiliation.py::test_mapping_college_moves_students_and_admin_only
+R06,同名部门,合并与学院同名的管理部门,只有部门人员迁移，学院归属不变,通过,tests/integration/test_unit_affiliation.py::test_department_mapping_keeps_college_admin
+R07,双身份,同一账号的学生归属和管理单位均属来源学院,两列同步变更，影响人数与版本仅增加一次,通过,tests/integration/test_unit_affiliation.py::test_dual_account_migrates_both_fields_once
+R08,权限审批,临时管理员认领后授权到期，重复扫描提醒,释放认领，有权者可接手；旧版请求被拒，提醒只发给有效人员,通过,tests/integration/test_review_expiry.py::test_expired_assignee_returns_to_queue[permission]
+R09,恢复工单,临时管理员认领恢复单，核对到期前一秒和到期时刻,到期释放并记录事件，原经办人失权，新经办人可办理,通过,tests/integration/test_review_expiry.py::test_expired_assignee_returns_to_queue[recovery]
+R10,待补充,在账号恢复待补充期间手动撤权,保留补充进度，补交后由有权者审批,通过,tests/integration/test_review_expiry.py::test_revoke_during_supplement
+R11,授权续期,已有新授权时撤销旧的过期授权,保留当前经办人，不额外增加工单版本,通过,tests/integration/test_review_expiry.py::test_revoke_expired_grant_keeps_valid_assignment
+R12,普通报名,30 人满额、1 人候补、2 人退出，留位者普通报名,核销本人留位并保留 1 个空位，下一人可成功报名,通过,tests/integration/test_hold_registration.py::test_regular_booking_consumes_own_hold
+R13,过期留位,留位结束前一秒预览，在结束时刻提交,旧预览返回 REV02，过期席位释放，可重新报名,通过,tests/integration/test_hold_registration.py::test_expired_hold_invalidates_regular_preview
+R14,并发报名,同一人并发提交普通报名与确认递补,仅创建一份报名，两个响应指向同一凭证，剩余席位可用,通过,tests/integration/test_hold_registration.py::test_regular_and_queue_confirm_only_book_once
+R15,积分冲正,原发 2 分，调整到 0 分，再恢复到 2 分,详情按最后调整时间显示净额，列表标为已调整，明细保留差额,通过,tests/integration/test_adjusted_display.py::test_zero_and_restored_net_credit
+R16,无原始入账,申诉核准后首次以调整流水补发 2 分,详情及我的活动标为已调整，净额为 2 分,通过,tests/integration/test_adjusted_display.py::test_adjustment_without_original_credit

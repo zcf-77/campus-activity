@@ -22,7 +22,7 @@ Q020,通过,tests/acceptance/identity_full_checks.py::test_q020,双角色修改�
 Q021,通过,tests/acceptance/identity_full_checks.py::test_q021,学生直达活动管理详情、名单、档案、导出预览和下载，均被拒且无敏感字段或附件。
 Q022,通过,tests/acceptance/identity_full_checks.py::test_q022,本人积分可查，越权消息查看和已读、他人申请和撤回、指定他人积分均被拒或返回空，对方未读不变。
 Q023,通过,tests/acceptance/identity_full_checks.py::test_q023,未登录后台重定向，缺少或错误防跨站令牌的活动提交被拒且未新增。
-Q024,通过,tests/acceptance/identity_checks.py::test_q024_picker,建立学院、专业、年级、班级，Edge 刷新注册页逐级核对选项，换学院后旧下级不可选。
+Q024,通过,tests/acceptance/identity_checks.py::test_q024_picker,清理旧会话，核对登录页来源和加载状态。Edge 刷新注册页，学院、专业、年级、班级逐级联动，换学院后旧下级不可选。
 Q025,通过,tests/acceptance/identity_full_checks.py::test_q025,四层同级重名和上级指向下级被拒，绑定班级无法停用；合并迁移后源项停用、历史可追溯且注册目录只列目标项。
 Q026,通过,tests/acceptance/identity_full_checks.py::test_q026,学院权限申请前后分别尝试发送，核对审批状态、实际投递人数和跨院拒绝。
 Q027,通过,tests/acceptance/identity_full_checks.py::test_q027,同一权限重复申请被拒，退回补充后仅一条待办，原因可回查，权限未增加。
@@ -173,12 +173,12 @@ Q171,通过,tests/acceptance/upgrade_checks.py::test_q171,名单更换状态、�
 Q172,通过,tests/acceptance/upgrade_checks.py::test_q172,限制甲院的活动中首名候补改为乙院，释放名额后其记录失效且有原因，第二位获得留位。
 Q173,通过,tests/acceptance/account_checks.py::test_q173,变更所属学院后历史通知保留，新消息不再投递，有效报名仍存在。
 Q174,通过,tests/acceptance/account_checks.py::test_q174,双身份必须先选择，切换后菜单及会话令牌更新，旧管理页无法提交。
-Q175,通过,tests/benchmark.py,3 张公开活动卡片可操作，未出现草稿。30 次采样，P95 104.036 毫秒，阈值 2000 毫秒。
-Q176,通过,tests/benchmark.py,第 2 页 10 条，报名 30 人、到场 27 人。30 次采样，P95 94.161 毫秒，阈值 2000 毫秒。
-Q177,通过,tests/benchmark.py,首次报名成功，剩余 11 席。30 次采样，P95 37.748 毫秒，阈值 1000 毫秒。
-Q178,通过,tests/benchmark.py,28 笔共 56 分。30 次采样，P95 29.925 毫秒，阈值 2000 毫秒。
-Q179,通过,tests/benchmark.py,30 人收件，无重复。30 次采样，P95 91.347 毫秒，阈值 2000 毫秒。
-Q180,通过,tests/benchmark.py,预览 500 行，未新增账号。30 次采样，P95 420.846 毫秒，阈值 5000 毫秒。
+Q175,通过,tests/benchmark.py,3 张公开活动卡片可操作，未出现草稿。30 次采样，P95 99.320 毫秒，阈值 2000 毫秒。
+Q176,通过,tests/benchmark.py,第 2 页 10 条，报名 30 人、到场 27 人。30 次采样，P95 85.970 毫秒，阈值 2000 毫秒。
+Q177,通过,tests/benchmark.py,首次报名成功，剩余 11 席。30 次采样，P95 41.248 毫秒，阈值 1000 毫秒。
+Q178,通过,tests/benchmark.py,28 笔共 56 分。30 次采样，P95 46.488 毫秒，阈值 2000 毫秒。
+Q179,通过,tests/benchmark.py,30 人收件，无重复。30 次采样，P95 34.830 毫秒，阈值 2000 毫秒。
+Q180,通过,tests/benchmark.py,预览 500 行，未新增账号。30 次采样，P95 438.007 毫秒，阈值 5000 毫秒。
 Q181,通过,tests/acceptance/activity_ui_checks.py::test_Q181,经注册接口新建双角色，Edge发布、报名、现场签到、次日结算；余29席、1人、单笔2分，积分明细返回活动。
 Q182,通过,tests/acceptance/activity_ui_checks.py::test_Q182,将L快照28号标题设置为含培训的样例；Edge叠加带空格关键词、当日及报名中，核对26和28，返回保留条件和滚动位置。
 Q183,通过,tests/acceptance/activity_ui_checks.py::test_Q183,退出释放名额，候补者首页倒计时与数据库截止一致，通知进入我的活动确认后正式日程仅出现一次。
@@ -192,10 +192,10 @@ Q190,通过,tests/acceptance/activity_ui_checks.py::test_Q190,14:29:59打开签�
 Q191,通过,tests/acceptance/activity_ui_checks.py::test_Q191,积分页另开标签并退出，登录页就绪后回退，原标签再查分返回登录页，重新登录可查看。
 Q192,通过,tests/acceptance/viewport_checks.py::test_Q192,空首页进入活动中心，搜索空结果后重置，空的我的活动可跳回浏览。
 Q193,通过,tests/acceptance/viewport_checks.py::test_Q193,五次切换真实标签，每次仅一次消息读取及单个60秒定时器，移除会话后检查停止调度。
-Q194,通过,tests/acceptance/activity_ui_checks.py::test_Q194,键盘填写学生注册，遗漏姓名触发校验文本和焦点，Tab验证资料顺序，回车登录后仅一个账号。
+Q194,通过,tests/acceptance/activity_ui_checks.py::test_Q194,键盘完成注册，对空姓名校验和 Tab 顺序逐项断言，等待预检完成并确认焦点进入密码框。另在预检延迟 250 毫秒下复测通过。
 Q195,通过,tests/acceptance/activity_ui_checks.py::test_Q195,Edge键盘打开时间冲突，Esc返回报名入口且无写入，再次键盘确认仅报名一次。
 Q196,通过,tests/acceptance/activity_ui_checks.py::test_Q196,14:30键盘提交补签、Esc检查焦点；管理员键盘认领、要求补充，学生查看理由并补充后恢复待处理。
 Q197,通过,tests/acceptance/activity_ui_checks.py::test_Q197,Edge桌面窗口通过网络模拟离线，联系方式和简介分别检查错误提示与原值保留，重新联网后保存并查库。
 Q198,通过,tests/acceptance/activity_ui_checks.py::test_Q198,输入标题等待自动保存，再改地点移焦，刷新草稿列表，核对同一编号、只有一条且未发布。
 Q199,通过,tests/acceptance/activity_ui_checks.py::test_Q199,签到名单无结果时切回有效报名，通知范围零人禁预览、切回全员可预览，无校园公告选项且未发送。
-Q200,通过,isolation.json,全套前后逐字节核对演示库及媒体摘要，核查独立库和测试报告，未发现演示数据改写或真实个人资料。
+Q200,通过,isolation.json,对比全套运行前后的演示数据库、关键表计数及 254 个媒体文件摘要，结果一致。
