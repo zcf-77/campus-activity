@@ -452,10 +452,13 @@ def test_Q194(app,desktop):
         assert el==d.switch_to.active_element
         el.send_keys(value,Keys.ENTER if key=="email" else Keys.TAB)
     password="Sample-login-01"
-    assert d.switch_to.active_element==p.find("[name=password]")
-    d.switch_to.active_element.send_keys(password,Keys.TAB)
-    assert d.switch_to.active_element==p.find("[name=confirm]")
-    d.switch_to.active_element.send_keys(password,Keys.ENTER)
+    # 邮箱回车会触发异步预检，等页面切换后再核对真实焦点。
+    password_field = p.find("[name=password]")
+    p.wait.until(lambda driver: driver.switch_to.active_element == password_field)
+    password_field.send_keys(password,Keys.TAB)
+    confirm = p.find("[name=confirm]")
+    p.wait.until(lambda driver: driver.switch_to.active_element == confirm)
+    confirm.send_keys(password,Keys.ENTER)
     p.field("auth-password").send_keys(password,Keys.ENTER)
     p.wait.until(ec.url_to_be(p.origin+"/home"))
     assert scalar(app,"SELECT COUNT(*) FROM users WHERE name='测试学生'")==1
