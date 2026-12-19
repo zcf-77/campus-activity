@@ -102,20 +102,36 @@ def change(db, t, action, state, note, actor):
     return dict(id=tid, status=state, version=t["version"]+1)
 
 
+def system_reviewers(db):
+    stamp = now()
+    return {r[0] for r in db.execute("""
+        SELECT DISTINCT u.id FROM users u JOIN grants p ON p.user_id=u.id
+        WHERE u.role='admin' AND u.enabled=1 AND p.capability='system'
+          AND p.revoked_at IS NULL AND p.valid_from<=? AND (p.valid_to IS NULL OR p.valid_to>?)
+    """, (stamp, stamp))}
+
+
 def reassign_invalid(db):
-    """上级授权变更后，未办结事项回到当前负责人。"""
-    for t in db.execute(QUERY+""" WHERE t.kind IN ('makeup','appeal')
-            AND t.state IN ('pending','supplement') AND t.assignee_id IS NOT NULL
-            AND t.assignee_id<>a.owner_id""").fetchall():
-        if t["assignee_id"] in supervisors(db,t):
+    """失效认领退回负责人或系统审核队列，保留原办理进度。"""
+    admins = system_reviewers(db)
+    for t in db.execute(QUERY+""" WHERE t.state IN ('pending','supplement')
+            AND t.assignee_id IS NOT NULL AND (t.kind IN ('permission','recovery')
+            OR t.assignee_id<>a.owner_id)""").fetchall():
+        system = t["kind"] in ("permission","recovery")
+        available = admins - {t["applicant_id"]} if system else supervisors(db,t)
+        if t["assignee_id"] in available:
             continue
         tid = t["id"]
         db.execute("UPDATE tickets SET assignee_id=NULL,version=version+1 WHERE id=?", (tid,))
+        comment = "办理人权限已变更，转回待认领" if system else "办理人权限已变更，转回负责人"
         db.execute("""INSERT INTO ticket_events(ticket_id,actor_id,action,from_state,to_state,comment,created_at)
                     VALUES(?,NULL,'release',?,?,?,?)""",
-                   (tid,t["state"],t["state"],"办理人权限已变更，转回负责人",now()))
-        notify(db, "system", "申请已转回", f"请跟进《{t['title']}》的{KINDS[t['kind']]}申请 #{tid}。",
-               [t["owner_id"]], f"ticket:release:{tid}:{t['version']}", t["activity_id"])
+                   (tid,t["state"],t["state"],comment,now()))
+        recipients = sorted(available) if system else [t["owner_id"]]
+        if recipients:
+            subject = KINDS[t["kind"]] if system else f"《{t['title']}》{KINDS[t['kind']]}申请"
+            notify(db, "system", "申请已转回", f"请跟进{subject} #{tid}。",
+                   recipients, f"ticket:release:{tid}:{t['version']}", t["activity_id"])
         audit(db,"release","ticket",tid,dict(previous=t["assignee_id"],owner=t["owner_id"]))
 
 
@@ -163,11 +179,7 @@ def deadlines(db):
             elif t["kind"] in ("makeup","appeal"):
                 ids = sorted(supervisors(db,t) - {who})
             else:
-                ids = [r[0] for r in db.execute(
-                    """SELECT DISTINCT u.id FROM users u JOIN grants g ON u.id=g.user_id
-                       WHERE u.enabled=1 AND u.id<>? AND g.capability='system' AND g.revoked_at IS NULL
-                       AND g.valid_from<=? AND (g.valid_to IS NULL OR g.valid_to>?)""",
-                    (t["applicant_id"], now(), now()))]
+                ids = sorted(system_reviewers(db) - {t["applicant_id"]})
             if ids:
                 notify(db, "system", "待办提醒" if level == 1 else "超时待办",
                        f"{KINDS[t['kind']]} #{t['id']} 已等待 {level*24} 小时",
