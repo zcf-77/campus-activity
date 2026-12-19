@@ -26,6 +26,11 @@ def prepare(db, a, uid, wid=None):
         (uid, a["id"], a["end_at"], a["start_at"]))]
     batch = db.execute("SELECT MAX(id) FROM registrations WHERE activity_id=? AND student_id=?",
                        (a["id"], uid)).fetchone()[0]
+    # 普通报名有余位时，也要把本人已获留位绑定到预览，避免一次报名占两个名额。
+    if wid is None:
+        row = queue.latest(db, a["id"], uid)
+        if row.get("state") == "held":
+            wid = row["id"]
     return dict(activity_id=a["id"], version=a["version"], batch=batch, conflicts=overlaps, hold=wid)
 
 
@@ -66,8 +71,8 @@ def register(activity_id, student_id, body, wid=None):
                 if state["conflicts"] and body.get("confirmed") is not True:
                     raise BusinessError("REG04")
                 rid = repository.insert(db, activity_id, student_id, now)
-                if wid is not None:
-                    queue.close(db, {"id": wid}, "confirmed", now, rid)
+                if state["hold"] is not None:
+                    queue.close(db, {"id": state["hold"]}, "confirmed", now, rid)
                     a["held"] -= 1
                 a.update(registration_id=rid, registered_at=now, registered_count=a["registered_count"] + 1)
                 v2.audit(db, "register", "registration", rid)
