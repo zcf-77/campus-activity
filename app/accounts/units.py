@@ -36,13 +36,22 @@ def api_units():
 
 
 def matching_users(db, row, name):
-    clauses = [COLS[row["kind"]] + "=?"]
-    values = [name]
+    # 学生学院和管理员所属单位分列存储，同一双身份账号可同时关联二者。
+    kind = row["kind"]
+    args = {"source": name}
+    if kind == "college":
+        return {"college": "college=:source",
+                "department": "department=:source AND unit_type='college'"}, args
+    if kind == "department":
+        return {"department": "department=:source AND COALESCE(unit_type,'department')='department'"}, args
+    column = COLS[kind]
+    clauses = [column + "=:source"]
     while row["parent_id"]:
         row = db.execute("SELECT * FROM units WHERE id=?", (row["parent_id"],)).fetchone()
-        clauses.append(COLS[row["kind"]] + "=?")
-        values.append(row["name"])
-    return " AND ".join(clauses), values
+        parent = COLS[row["kind"]]
+        clauses.append(f"{parent}=:{parent}")
+        args[parent] = row["name"]
+    return {column: " AND ".join(clauses)}, args
 
 
 def check_dependencies(db, row):
@@ -67,10 +76,12 @@ def merge(db, target, source):
         db.execute("UPDATE units SET enabled=0,version=version+1 WHERE id=?", (old["id"],))
         db.execute("""INSERT OR IGNORE INTO unit_aliases SELECT ?,old_name,? FROM unit_aliases
                       WHERE unit_id=? AND old_name<>?""", (uid,now(),old["id"],target["name"]))
-    clause, args = matching_users(db,target,source)
-    col = COLS[target["kind"]]
-    count = db.execute(f"UPDATE users SET {col}=?,version=version+1 WHERE {clause}",
-                       [target["name"],*args]).rowcount
+    fields, args = matching_users(db, target, source)
+    assignments = ", ".join(f"{col}=CASE WHEN {match} THEN :target ELSE {col} END"
+                            for col, match in fields.items())
+    where = " OR ".join(fields.values())
+    count = db.execute(f"UPDATE users SET {assignments},version=version+1 WHERE {where}",
+                       dict(args, target=target["name"])).rowcount
     if not old and not count:
         raise BusinessError("USR01", {"name":"未找到同级单位或使用此名称的人员"})
     db.execute("INSERT OR IGNORE INTO unit_aliases VALUES(?,?,?)", (uid,source,now()))
@@ -118,8 +129,8 @@ def edit_unit(id=None):
                 prev = old["name"]
                 if not enabled or name!=prev:
                     check_dependencies(db,old)
-                    clause,args = matching_users(db,old,prev)
-                    if db.execute("SELECT 1 FROM users WHERE "+clause,args).fetchone():
+                    fields, args = matching_users(db, old, prev)
+                    if db.execute("SELECT 1 FROM users WHERE " + " OR ".join(fields.values()), args).fetchone():
                         raise BusinessError("REV01",{"name":"仍有人员关联，请先迁移后重试"})
                 if name!=prev:
                     db.execute("INSERT OR IGNORE INTO unit_aliases VALUES(?,?,?)", (id,prev,now()))
