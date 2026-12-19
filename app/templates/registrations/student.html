@@ -7,6 +7,7 @@
 
 {% macro stage(a) -%}
   {% if a.status == 'cancelled' %}<span class="chip red">活动已取消</span>
+  {% elif a.adjusted_at %}<span class="chip">积分已调整</span>
   {% elif a.credited_at %}<span class="chip">积分已到账</span>
   {% elif a.checked_at %}<span class="chip">已签到</span>
   {% elif a.can_checkin %}<span class="chip blue">签到中</span>

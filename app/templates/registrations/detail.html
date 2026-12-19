@@ -46,7 +46,8 @@
       {% if a.withdrawn_at and not a.queued %}<p>已于 {{ time(a.withdrawn_at) }} 退出</p>{% endif %}
       {% if a.checked_at %}<p>{{ '管理员补签' if a.method=='manual' else '首次签到' }}　{{ a.checked_at }}</p>{% endif %}
       <p>
-        {% if a.credited_at %}{{ time(a.credited_at) }} 到账 {{ a.amount }} 分
+        {% if a.adjusted_at %}{{ time(a.adjusted_at) }} 调整后 {{ a.amount }} 分
+        {% elif a.credited_at %}{{ time(a.credited_at) }} 到账 {{ a.amount }} 分
         {% elif a.checked_at %}等待活动结算
         {% elif a.can_checkin %}<span data-deadline="{{ a.checkin_end }}"></span>
         {% elif a.active %}

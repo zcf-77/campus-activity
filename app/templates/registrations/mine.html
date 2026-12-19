@@ -45,7 +45,8 @@
               {% endif %}
             </td>
             <td data-k="积分">
-              {% if not a.active %}—{% elif a.credited_at %}+{{ a.amount }} 分 · 已到账
+              {% if not a.active %}—{% elif a.adjusted_at %}{{ a.amount }} 分 · 已调整
+              {% elif a.credited_at %}+{{ a.amount }} 分 · 已到账
               {% elif a.status=='settled' %}未获得{% elif a.checked_at %}待结算
               {% else %}{{ a.points }} 分{% endif %}
             </td>

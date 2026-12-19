@@ -82,7 +82,7 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
                a.status,a.settled_at,a.published_at,a.cancel_reason,a.cover_key,
                COALESCE(a.category,'其他活动') AS category,
                r.id AS registration_id,r.registered_at,r.withdrawn_at,r.change_exit,
-               c.method,c.checked_at,p.amount,p.credited_at,
+               c.method,c.checked_at,p.amount,p.credited_at,p.adjusted_at,
                w.id AS wait_id,
                (SELECT COUNT(*) FROM waitlist WHERE activity_id=a.id AND state='held') AS held,
                (SELECT COUNT(*) FROM registrations
@@ -93,7 +93,8 @@ def read_events(student, now, *, filters=None, mine=False, event_id=None):
           LEFT JOIN waitlist w ON w.id=(
                SELECT MAX(id) FROM waitlist WHERE activity_id=a.id AND student_id=?)
           LEFT JOIN checkins c ON c.registration_id=r.id
-          LEFT JOIN (SELECT activity_id,student_id,SUM(amount) amount,MAX(credited_at) credited_at
+          LEFT JOIN (SELECT activity_id,student_id,SUM(amount) amount,MAX(credited_at) credited_at,
+                              MAX(CASE WHEN kind='adjustment' THEN credited_at END) adjusted_at
                        FROM credit_ledger GROUP BY activity_id,student_id) p
                  ON p.activity_id=a.id AND p.student_id=r.student_id
          WHERE """ + " AND ".join(where)
